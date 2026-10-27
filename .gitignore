@@ -1,0 +1,40 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node · Vite
+node_modules/
+dist/
+.vite/
+coverage/
+*.local
+npm-debug.log*
+pnpm-debug.log*
+
+# Java · Gradle
+.gradle/
+backend/build/
+out/
+*.class
+
+# IDE · OS
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# 로그 · 녹음 (실제 녹음은 커밋하지 않는다)
+*.log
+evaluation/recordings/
+
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 대시보드 최신 기록 (자동으로 받아 오는 파일)
+dashboard/data.local.js

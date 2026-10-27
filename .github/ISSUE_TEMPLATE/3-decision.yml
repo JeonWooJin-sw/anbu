@@ -1,0 +1,34 @@
+name: 결정
+description: 계약 · 범위 · 규칙을 정했을 때 남긴다
+title: "[결정] "
+labels: ["결정", "기록"]
+body:
+  - type: textarea
+    id: decision
+    attributes:
+      label: 결정한 것
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: 이유와 버린 대안
+  - type: input
+    id: goal
+    attributes:
+      label: 목표 항목
+      description: 대시보드의 목표 ID (dashboard/goals.js). 없으면 비워 둔다
+      placeholder: 예) G09
+  - type: input
+    id: who
+    attributes:
+      label: 영향을 받는 사람
+      placeholder: 예) A, BE-A
+  - type: dropdown
+    id: doc
+    attributes:
+      label: 기획서 반영이 필요한가
+      options:
+        - 아니요
+        - 예 — v4 수정 필요
+        - 예 — docs/decisions에 기록 추가

@@ -1,0 +1,54 @@
+name: 작업
+description: 한 사람이 1~3일 안에 끝낼 작업
+title: "[작업] "
+body:
+  - type: dropdown
+    id: owner
+    attributes:
+      label: 담당
+      options:
+        - A · 어르신 앱
+        - B · 보호자 앱 + 인프라
+        - BE-A · AI·대화
+        - BE-B · 데이터·일정
+    validations:
+      required: true
+  - type: input
+    id: goal
+    attributes:
+      label: 목표 항목
+      description: 대시보드의 목표 ID (dashboard/goals.js). 없으면 비워 둔다
+      placeholder: 예) G09
+  - type: input
+    id: connection
+    attributes:
+      label: 연결점 번호
+      description: docs/connection-points.md 참고. 없으면 비워 둔다
+      placeholder: 예) 4, 5
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목표
+      placeholder: 무엇을 만들면 끝나는지 한두 줄
+    validations:
+      required: true
+  - type: input
+    id: spec
+    attributes:
+      label: 기준 문서
+      description: 개발기획서 v4의 절, 화면·기능·시나리오 ID
+      placeholder: 예) v4 기기 연결 절 · E-01 · F-07 · A-01
+  - type: textarea
+    id: files
+    attributes:
+      label: 고칠 파일·폴더
+      placeholder: 예) apps/elder-pwa/src/pages/Pair.tsx
+  - type: textarea
+    id: done
+    attributes:
+      label: 완료 기준
+      placeholder: |
+        - [ ] 만료(410)·오입력·재사용 문구 구분
+        - [ ] 새로고침 후 토큰 유지
+    validations:
+      required: true

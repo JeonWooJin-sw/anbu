@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000" font-family="Noto Sans CJK KR, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#37474F"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7B1FA2"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#78909C"/></marker>
+  </defs>
+  <rect width="1600" height="1000" fill="#FFFFFF"/>
+  <text x="30" y="34" font-size="22" font-weight="700" fill="#1F2933">안부 서비스 소프트웨어 아키텍처</text>
+
+  <!-- Contracts column -->
+  <rect x="25" y="60" width="215" height="730" rx="12" fill="#F7F9FA" stroke="#90A4AE" stroke-width="1.5"/>
+  <text x="132" y="86" font-size="15" font-weight="700" fill="#37474F" text-anchor="middle">공용 계약 · 기준 파일</text>
+  <text x="132" y="106" font-size="12" fill="#546E7A" text-anchor="middle">(버전 관리, 코드가 읽음)</text>
+  <g font-size="12" fill="#37474F">
+    <rect x="42" y="122" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="146" text-anchor="middle" font-weight="700">openapi.yaml</text>
+    <text x="132" y="166" text-anchor="middle">API 계약 → 프론트 TS 타입</text>
+    <rect x="42" y="196" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="220" text-anchor="middle" font-weight="700">observations.json</text>
+    <text x="132" y="240" text-anchor="middle">6개 영역 · 관찰 항목</text>
+    <rect x="42" y="270" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="294" text-anchor="middle" font-weight="700">answer-frames.json</text>
+    <text x="132" y="314" text-anchor="middle">대답 틀 · 좋음/나쁨 고정</text>
+    <rect x="42" y="344" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="368" text-anchor="middle" font-weight="700">catalog.json</text>
+    <text x="132" y="388" text-anchor="middle">질문 예시 · 대체 43개</text>
+    <rect x="42" y="418" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="442" text-anchor="middle" font-weight="700">rules.yaml</text>
+    <text x="132" y="462" text-anchor="middle">알림 규칙 R-01 ~ R-41</text>
+    <rect x="42" y="492" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="516" text-anchor="middle" font-weight="700">danger.yaml</text>
+    <text x="132" y="536" text-anchor="middle">위험 · 부정 · 시점 표현</text>
+    <rect x="42" y="566" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="590" text-anchor="middle" font-weight="700">prompts/</text>
+    <text x="132" y="610" text-anchor="middle">생성 · 이해 · 요약 프롬프트</text>
+    <rect x="42" y="640" width="181" height="62" rx="7" fill="#FFFFFF" stroke="#78909C"/>
+    <text x="132" y="664" text-anchor="middle" font-weight="700">db/migration (Flyway)</text>
+    <text x="132" y="684" text-anchor="middle">테이블 · 제약 · 인덱스</text>
+    <text x="132" y="730" text-anchor="middle" fill="#546E7A">변경은 PR로 프론트·백엔드</text>
+    <text x="132" y="748" text-anchor="middle" fill="#546E7A">양쪽 승인 후 반영</text>
+  </g>
+  <path d="M223,153 H258" fill="none" stroke="#78909C" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+  <path d="M223,450 H278" fill="none" stroke="#78909C" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ag)"/>
+
+  <!-- Clients -->
+  <rect x="260" y="60" width="500" height="140" rx="10" fill="#FFFFFF" stroke="#37474F" stroke-width="1.6"/>
+  <text x="510" y="86" font-size="16" font-weight="700" fill="#1F2933" text-anchor="middle">어르신 PWA (React · TypeScript · Vite)</text>
+  <text x="510" y="110" font-size="12.5" fill="#37474F" text-anchor="middle">대화 상태 머신 (재생 → 듣기 → 처리 → 안전 → 완료)</text>
+  <text x="510" y="130" font-size="12.5" fill="#37474F" text-anchor="middle">Web Audio · 말 끝 감지(VAD) · WAV 녹음 업로드</text>
+  <text x="510" y="150" font-size="12.5" fill="#37474F" text-anchor="middle">서비스 워커: 푸시 표시 · 기본 음성 캐시</text>
+  <text x="510" y="170" font-size="12.5" fill="#37474F" text-anchor="middle">큰 글자·큰 버튼, 서버가 정한 다음 동작만 실행</text>
+  <rect x="800" y="60" width="500" height="140" rx="10" fill="#FFFFFF" stroke="#37474F" stroke-width="1.6"/>
+  <text x="1050" y="86" font-size="16" font-weight="700" fill="#1F2933" text-anchor="middle">보호자 PWA (React · TypeScript · Vite)</text>
+  <text x="1050" y="110" font-size="12.5" fill="#37474F" text-anchor="middle">React Router · TanStack Query (서버 상태)</text>
+  <text x="1050" y="130" font-size="12.5" fill="#37474F" text-anchor="middle">React Hook Form + Zod (입력 검증)</text>
+  <text x="1050" y="150" font-size="12.5" fill="#37474F" text-anchor="middle">등록 · 질문 검토 · 폰 연결 · 오늘 상태</text>
+  <text x="1050" y="170" font-size="12.5" fill="#37474F" text-anchor="middle">기록 · 녹음 재생 · 알림 · 설정 · 삭제</text>
+
+  <!-- Edge -->
+  <rect x="260" y="225" width="1040" height="50" rx="8" fill="#FFF8F0" stroke="#B35F00" stroke-width="1.4"/>
+  <text x="780" y="256" font-size="14" fill="#1F2933" text-anchor="middle"><tspan font-weight="700">같은 HTTPS 주소</tspan>  ·  /elder/  ·  /guardian/  ·  /api/v1/   —   AWS: Caddy   /   로컬: Vite proxy</text>
+  <path d="M510,200 V222" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#a)"/>
+  <path d="M1050,200 V222" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- Spring app -->
+  <rect x="260" y="300" width="1040" height="490" rx="12" fill="#FFFCF7" stroke="#E07B00" stroke-width="2"/>
+  <path d="M780,275 V334" fill="none" stroke="#37474F" stroke-width="2" marker-end="url(#a)"/>
+  <text x="280" y="324" font-size="15" font-weight="700" fill="#B35F00">Spring Boot 애플리케이션 (Java 21 · 기능별 모듈로 나눈 단일 앱)</text>
+  <rect x="280" y="336" width="1000" height="52" rx="8" fill="#FFFFFF" stroke="#B35F00" stroke-width="1.2"/>
+  <text x="780" y="358" font-size="13.5" font-weight="700" fill="#1F2933" text-anchor="middle">API 계층: REST Controllers · Spring Security</text>
+  <text x="780" y="378" font-size="12.5" fill="#37474F" text-anchor="middle">보호자 = 세션 쿠키 + CSRF  /  어르신 = 기기 토큰  ·  모든 요청에서 소유권 검사 (타인 자원은 404)  ·  멱등 키</text>
+
+  <text x="280" y="414" font-size="13" font-weight="700" fill="#37474F">애플리케이션 모듈 (서비스 인터페이스로만 서로 호출)</text>
+  <g font-size="12" fill="#37474F">
+    <rect x="280" y="424" width="192" height="168" rx="8" fill="#FFFFFF" stroke="#546E7A"/>
+    <text x="376" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2933">회원 · 연결</text>
+    <text x="376" y="468" text-anchor="middle" fill="#78909C">guardian · elder</text>
+    <text x="376" y="484" text-anchor="middle" fill="#78909C">pairing · consent</text>
+    <text x="376" y="508" text-anchor="middle">보호자 계정 · 어르신 정보</text>
+    <text x="376" y="526" text-anchor="middle">6자리 연결 코드 · 기기</text>
+    <text x="376" y="544" text-anchor="middle">동의 · AI 고지 기록</text>
+    <text x="376" y="576" text-anchor="middle" font-weight="700" fill="#1565C0">백엔드 B</text>
+
+    <rect x="484" y="424" width="192" height="168" rx="8" fill="#FFFFFF" stroke="#546E7A"/>
+    <text x="580" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2933">질문 준비</text>
+    <text x="580" y="468" text-anchor="middle" fill="#78909C">question-generation</text>
+    <text x="580" y="484" text-anchor="middle" fill="#78909C">question-set · selection</text>
+    <text x="580" y="508" text-anchor="middle">AI 생성 → 검사기 → 대체</text>
+    <text x="580" y="526" text-anchor="middle">보호자 검토 · 음성 생성</text>
+    <text x="580" y="544" text-anchor="middle">매일 최대 7문항 선택</text>
+    <text x="580" y="576" text-anchor="middle" font-weight="700" fill="#1565C0">A 생성 · B 선택</text>
+
+    <rect x="688" y="424" width="192" height="168" rx="8" fill="#FFFFFF" stroke="#C62828" stroke-width="1.4"/>
+    <text x="784" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2933">통화 · 대화 · 안전</text>
+    <text x="784" y="468" text-anchor="middle" fill="#78909C">call · dialog</text>
+    <text x="784" y="484" text-anchor="middle" fill="#78909C">safety</text>
+    <text x="784" y="508" text-anchor="middle">통화 상태 머신</text>
+    <text x="784" y="526" text-anchor="middle">한 턴 처리 · 되묻기 · 후속</text>
+    <text x="784" y="544" text-anchor="middle">안전 확인 (60초, 최대 90초)</text>
+    <text x="784" y="576" text-anchor="middle" font-weight="700" fill="#1565C0">백엔드 A</text>
+
+    <rect x="892" y="424" width="192" height="168" rx="8" fill="#FFFFFF" stroke="#546E7A"/>
+    <text x="988" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2933">판정 · 요약</text>
+    <text x="988" y="468" text-anchor="middle" fill="#78909C">extraction · rules</text>
+    <text x="988" y="484" text-anchor="middle" fill="#78909C">summary</text>
+    <text x="988" y="508" text-anchor="middle">대답 구조화 결과 검증</text>
+    <text x="988" y="526" text-anchor="middle">기록만 / 주의 / 확인 필요</text>
+    <text x="988" y="544" text-anchor="middle">연속일 · 14일 기준 · 요약</text>
+    <text x="988" y="576" text-anchor="middle" font-weight="700" fill="#1565C0">백엔드 B</text>
+
+    <rect x="1096" y="424" width="184" height="168" rx="8" fill="#FFFFFF" stroke="#546E7A"/>
+    <text x="1188" y="448" text-anchor="middle" font-size="14" font-weight="700" fill="#1F2933">일정 · 알림 · 작업</text>
+    <text x="1188" y="468" text-anchor="middle" fill="#78909C">schedule · notification</text>
+    <text x="1188" y="484" text-anchor="middle" fill="#78909C">jobs (워커)</text>
+    <text x="1188" y="508" text-anchor="middle">정시 안부 · 재알림 · 미응답</text>
+    <text x="1188" y="526" text-anchor="middle">푸시 발송 · 하루 요약</text>
+    <text x="1188" y="544" text-anchor="middle">재시도 · 중복 방지</text>
+    <text x="1188" y="576" text-anchor="middle" font-weight="700" fill="#1565C0">백엔드 B</text>
+  </g>
+
+  <text x="280" y="620" font-size="13" font-weight="700" fill="#37474F">저장소 · 어댑터 인터페이스 (외부 업체·인프라는 여기서만 호출)</text>
+  <g font-size="12" fill="#1F2933" text-anchor="middle">
+    <rect x="280" y="630" width="136" height="54" rx="7" fill="#EEF4FB" stroke="#1565C0"/><text x="348" y="652" font-weight="700">Repository</text><text x="348" y="670" fill="#37474F">JPA + 선점 SQL</text>
+    <rect x="424" y="630" width="136" height="54" rx="7" fill="#EEF4FB" stroke="#1565C0"/><text x="492" y="652" font-weight="700">ObjectStorage</text><text x="492" y="670" fill="#37474F">로컬 폴더 / S3</text>
+    <rect x="568" y="630" width="136" height="54" rx="7" fill="#FAF4FC" stroke="#7B1FA2"/><text x="636" y="652" font-weight="700">SttProvider</text><text x="636" y="670" fill="#37474F">음성 → 글자</text>
+    <rect x="712" y="630" width="136" height="54" rx="7" fill="#FAF4FC" stroke="#7B1FA2"/><text x="780" y="652" font-weight="700">LlmProvider</text><text x="780" y="670" fill="#37474F">생성 · 이해 · 요약</text>
+    <rect x="856" y="630" width="136" height="54" rx="7" fill="#FAF4FC" stroke="#7B1FA2"/><text x="924" y="652" font-weight="700">TtsProvider</text><text x="924" y="670" fill="#37474F">질문 음성</text>
+    <rect x="1000" y="630" width="136" height="54" rx="7" fill="#FAF4FC" stroke="#7B1FA2"/><text x="1068" y="652" font-weight="700">PushProvider</text><text x="1068" y="670" fill="#37474F">Web Push · VAPID</text>
+    <rect x="1144" y="630" width="136" height="54" rx="7" fill="#F5F7F8" stroke="#546E7A"/><text x="1212" y="652" font-weight="700">AuthProvider</text><text x="1212" y="670" fill="#37474F">Spring 세션</text>
+  </g>
+
+  <rect x="280" y="702" width="1000" height="72" rx="8" fill="#FDECEA" stroke="#C62828" stroke-width="1.2"/>
+  <text x="780" y="726" font-size="13" font-weight="700" fill="#B71C1C" text-anchor="middle">한 턴 처리 순서 (dialog · safety)</text>
+  <text x="780" y="752" font-size="12.5" fill="#37474F" text-anchor="middle">녹음 업로드 → 소유권 · 중복 확인 → STT → 위험 표현 검사 → 보기 사전 매칭 → (애매할 때만) LLM → 대답 · 진행 상태 원자적 저장 → 다음 동작</text>
+
+  <!-- Right: stores & external -->
+  <rect x="1330" y="300" width="245" height="490" rx="12" fill="#FAFAFA" stroke="#90A4AE" stroke-width="1.5"/>
+  <text x="1452" y="326" font-size="15" font-weight="700" fill="#37474F" text-anchor="middle">저장소 · 외부 서비스</text>
+  <g font-size="12" text-anchor="middle">
+    <rect x="1348" y="340" width="209" height="78" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="1.4"/>
+    <text x="1452" y="364" font-size="14" font-weight="700" fill="#1F2933">PostgreSQL</text>
+    <text x="1452" y="384" fill="#37474F">로컬 Docker / AWS RDS</text>
+    <text x="1452" y="402" fill="#37474F">기록 · 세션 · 작업 대기열</text>
+    <rect x="1348" y="430" width="209" height="62" rx="8" fill="#FFFFFF" stroke="#1565C0" stroke-width="1.4"/>
+    <text x="1452" y="455" font-size="14" font-weight="700" fill="#1F2933">파일 저장소</text>
+    <text x="1452" y="475" fill="#37474F">로컬 폴더 / S3 (비공개)</text>
+    <rect x="1348" y="504" width="209" height="62" rx="8" fill="#FFFFFF" stroke="#7B1FA2" stroke-width="1.4"/>
+    <text x="1452" y="529" font-size="14" font-weight="700" fill="#1F2933">STT · LLM · TTS API</text>
+    <text x="1452" y="549" fill="#37474F">모델은 PoC 결과로 선정</text>
+    <rect x="1348" y="578" width="209" height="62" rx="8" fill="#FFFFFF" stroke="#7B1FA2" stroke-width="1.4"/>
+    <text x="1452" y="603" font-size="14" font-weight="700" fill="#1F2933">Web Push 서비스</text>
+    <text x="1452" y="623" fill="#37474F">FCM · APNs</text>
+  </g>
+  <path d="M1280,657 H1310 V379 H1345" fill="none" stroke="#37474F" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M1310,461 H1345" fill="none" stroke="#37474F" stroke-width="1.8" marker-end="url(#a)"/>
+  <path d="M1310,535 H1345" fill="none" stroke="#7B1FA2" stroke-width="1.8" marker-end="url(#ap)"/>
+  <path d="M1310,609 H1345" fill="none" stroke="#7B1FA2" stroke-width="1.8" marker-end="url(#ap)"/>
+  <path d="M1557,609 H1588 V130 H1302" fill="none" stroke="#7B1FA2" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#ap)"/>
+  <text x="1440" y="122" font-size="12.5" font-weight="700" fill="#7B1FA2" text-anchor="middle">푸시 알림</text>
+
+  <!-- principles -->
+  <rect x="25" y="815" width="1550" height="165" rx="12" fill="#F7F9FA" stroke="#B0BEC5" stroke-width="1.5"/>
+  <text x="45" y="842" font-size="15" font-weight="700" fill="#37474F">설계 원칙</text>
+  <g font-size="13" fill="#37474F">
+    <text x="45" y="870">• <tspan font-weight="700">AI와 규칙의 분리:</tspan> LLM은 질문 생성(코드가 정한 틀 안)·대답 이해·요약까지, 알림 여부는 규칙(rules.yaml)이 판정한다.</text>
+    <text x="45" y="896">• <tspan font-weight="700">통화 중에는 생성하지 않음:</tspan> 질문과 음성은 설정 때 만들어 보호자가 검토한다. 통화 중에는 미리 만든 음성을 재생하고 대답만 이해한다.</text>
+    <text x="45" y="922">• <tspan font-weight="700">끊겨도 일관성 유지:</tspan> 턴 저장은 멱등 처리, 알림·요약·음성 생성은 같은 트랜잭션에서 DB 작업 테이블에 넣고 워커가 재시도한다.</text>
+    <text x="45" y="948">• <tspan font-weight="700">교체 가능한 경계:</tspan> 외부 AI·저장소·인증은 어댑터 뒤에 두어, 같은 코드로 로컬(Docker·폴더)과 AWS(RDS·S3)를 설정만 바꿔 실행한다.</text>
+    <text x="45" y="974">• <tspan font-weight="700">개인정보 최소 전송:</tspan> 외부 AI에 이름·전화·주소를 보내지 않고, 로그에 대화 원문·녹음·토큰을 남기지 않는다.</text>
+  </g>
+</svg>

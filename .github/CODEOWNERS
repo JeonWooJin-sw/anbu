@@ -1,0 +1,18 @@
+# 폴더별 담당자. PR이 이 경로를 건드리면 담당자가 리뷰어로 자동 지정된다.
+# 첫 PR에서 각자 GitHub 아이디를 넣고 해당 줄의 맨 앞 '#'을 지운다.
+# 아래쪽 줄이 위쪽 줄보다 우선한다.
+
+# * 는 기본값: 어디에도 안 걸리는 파일(docs 등)은 전원 중 1명
+# *                       @A아이디 @B아이디 @BEA아이디 @BEB아이디
+
+# /apps/elder-pwa/        @A아이디
+# /apps/guardian-pwa/     @B아이디
+# /infra/local/           @B아이디
+# /infra/aws/             @A아이디
+# /scripts/               @B아이디
+# /packages/ui/           @A아이디 @B아이디
+# /evaluation/            @BEA아이디
+# /.github/               @B아이디
+# /backend/               @BEA아이디 @BEB아이디
+# /packages/catalog/      @BEA아이디 @BEB아이디
+# /packages/contracts/    @A아이디 @B아이디 @BEA아이디 @BEB아이디

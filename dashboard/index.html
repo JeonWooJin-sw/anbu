@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안부 개발 현황</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{
+  --bg:#f5f5f7; --card:#ffffff; --card-2:#fbfbfd; --ink:#1d1d1f; --ink-2:#424245; --ink-3:#6e6e73; --ink-4:#a1a1a6;
+  --hair:rgba(0,0,0,.08); --fill:rgba(118,118,128,.12); --fill-2:rgba(118,118,128,.08);
+  --blue:#0071e3; --green:#28a745; --orange:#f56300; --red:#e30000; --purple:#8944ab; --teal:#0e8fa3; --indigo:#5856d6; --pink:#e3175d;
+  --pA:#30a14e; --pB:#0071e3; --pBEA:#8944ab; --pBEB:#e07800;
+  --mid:#e3175d; --fin:#0e8fa3;
+  --shadow:0 1px 2px rgba(0,0,0,.04), 0 6px 24px rgba(0,0,0,.05);
+  --nav:rgba(245,245,247,.72);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#000; --card:#1c1c1e; --card-2:#242426; --ink:#f5f5f7; --ink-2:#d1d1d6; --ink-3:#98989d; --ink-4:#636366;
+    --hair:rgba(255,255,255,.1); --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.16);
+    --blue:#2997ff; --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --purple:#bf5af2; --teal:#40c8e0; --indigo:#5e5ce6; --pink:#ff375f;
+    --pA:#30d158; --pB:#2997ff; --pBEA:#bf5af2; --pBEB:#ff9f0a;
+    --mid:#ff375f; --fin:#40c8e0;
+    --shadow:0 0 0 1px rgba(255,255,255,.04);
+    --nav:rgba(0,0,0,.66);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#000; --card:#1c1c1e; --card-2:#242426; --ink:#f5f5f7; --ink-2:#d1d1d6; --ink-3:#98989d; --ink-4:#636366;
+  --hair:rgba(255,255,255,.1); --fill:rgba(118,118,128,.24); --fill-2:rgba(118,118,128,.16);
+  --blue:#2997ff; --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --purple:#bf5af2; --teal:#40c8e0; --indigo:#5e5ce6; --pink:#ff375f;
+  --pA:#30d158; --pB:#2997ff; --pBEA:#bf5af2; --pBEB:#ff9f0a;
+  --mid:#ff375f; --fin:#40c8e0;
+  --shadow:0 0 0 1px rgba(255,255,255,.04);
+  --nav:rgba(0,0,0,.66);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard Variable",Pretendard,"Noto Sans KR",system-ui,sans-serif;
+  font-size:15px;line-height:1.47;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;font-feature-settings:"tnum" 1;overflow-x:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 55%,transparent);outline-offset:2px;border-radius:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* nav */
+.nav{position:sticky;top:0;z-index:40;background:var(--nav);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid var(--hair)}
+.nav-in{max-width:1100px;margin:0 auto;height:52px;display:flex;align-items:center;gap:24px;padding:0 22px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600;font-size:17px;letter-spacing:-.02em;white-space:nowrap}
+.logo i{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--mid),#ff7a59);display:grid;place-items:center}
+.links{display:flex;gap:22px;margin-left:auto;font-size:13px}
+.links a{color:var(--ink-2);text-decoration:none;opacity:.85}
+.links a:hover{opacity:1}
+.icon-btn{width:30px;height:30px;border:0;border-radius:50%;background:transparent;cursor:pointer;display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn:hover{background:var(--fill-2)}
+
+.wrap{max-width:1100px;margin:0 auto;padding:0 22px 140px}
+section{padding-top:64px}
+.eyebrow{font-size:14px;font-weight:600;color:var(--ink-3);letter-spacing:-.005em}
+.h1{font-size:clamp(34px,5.4vw,56px);line-height:1.07;font-weight:700;letter-spacing:-.035em;margin:6px 0 12px}
+.h1 em{font-style:normal;color:var(--mid)}
+.lede{font-size:clamp(17px,2vw,21px);line-height:1.38;color:var(--ink-3);font-weight:500;letter-spacing:-.02em;max-width:720px;margin:0}
+.lede b{color:var(--ink);font-weight:600}
+.h2{font-size:clamp(26px,3.4vw,36px);font-weight:700;letter-spacing:-.03em;line-height:1.12;margin:0 0 6px}
+.sub{color:var(--ink-3);font-size:16px;margin:0 0 24px;letter-spacing:-.015em}
+.card{background:var(--card);border-radius:22px;box-shadow:var(--shadow)}
+
+/* overview */
+.ov{display:grid;grid-template-columns:1.05fr 1fr;gap:18px;margin-top:36px}
+.rings{padding:30px;display:flex;align-items:center;gap:30px}
+.ring-svg{width:200px;height:200px;flex:none}
+.ring-svg circle{fill:none;stroke-linecap:round;transition:stroke-dashoffset .9s cubic-bezier(.3,.8,.2,1)}
+.ring-legend{display:flex;flex-direction:column;gap:18px;min-width:0}
+.rl .k{font-size:13px;font-weight:600;color:var(--ink-3);display:flex;align-items:center;gap:7px}
+.rl .k i{width:9px;height:9px;border-radius:50%}
+.rl .v{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
+.rl .v small{font-size:17px;color:var(--ink-3);font-weight:600;margin-left:2px}
+.rl .d{font-size:13px;color:var(--ink-3)}
+.ms{display:grid;grid-template-rows:1fr 1fr;gap:18px}
+.msc{padding:22px 24px;display:flex;flex-direction:column;gap:12px}
+.msc-h{display:flex;align-items:center;gap:10px}
+.msc-h b{font-size:17px;letter-spacing:-.02em}
+.msc-h .date{color:var(--ink-3);font-size:13px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.chip.ok{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.chip.warn{background:color-mix(in srgb,var(--orange) 15%,transparent);color:var(--orange)}
+.chip.bad{background:color-mix(in srgb,var(--red) 13%,transparent);color:var(--red)}
+.chip.idle{background:var(--fill-2);color:var(--ink-3)}
+.chip.done{background:color-mix(in srgb,var(--blue) 13%,transparent);color:var(--blue)}
+.msc-h .chip{margin-left:auto}
+.stack{display:flex;height:8px;border-radius:8px;overflow:hidden;background:var(--fill-2)}
+.stack i{display:block;height:100%;transition:width .8s cubic-bezier(.3,.8,.2,1)}
+.counts{display:flex;gap:18px;font-size:13px;color:var(--ink-3);flex-wrap:wrap}
+.counts span{display:inline-flex;align-items:center;gap:6px}
+.counts i{width:8px;height:8px;border-radius:2px;display:inline-block}
+.counts b{color:var(--ink);font-weight:600}
+
+/* recs */
+.people{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.pc{padding:22px 22px 10px}
+.pc-h{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:-.02em;flex:none}
+.pc-h b{display:block;font-size:17px;letter-spacing:-.02em}
+.pc-h small{color:var(--ink-3);font-size:13px}
+.pc-h .chip{margin-left:auto}
+.rec{display:grid;grid-template-columns:30px 1fr auto;gap:12px;padding:13px 0;border-top:1px solid var(--hair);align-items:start}
+.rec:first-of-type{border-top:0}
+.rec .ic{width:30px;height:30px;border-radius:9px;display:grid;place-items:center}
+.rec .t{font-weight:600;letter-spacing:-.015em}
+.rec .why{color:var(--ink-3);font-size:13px;margin-top:2px}
+.rec .tag{font-size:11.5px;font-weight:600;color:var(--ink-3);background:var(--fill-2);padding:3px 8px;border-radius:7px;white-space:nowrap;margin-top:2px}
+.pc .empty{padding:18px 0 14px;color:var(--ink-3);font-size:14px;display:flex;gap:10px;align-items:center}
+.note{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink-3);margin:18px 2px 0}
+
+/* path */
+.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;color:var(--ink-2);white-space:nowrap}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12),0 0 0 .5px rgba(0,0,0,.04)}
+.path-card{padding:22px 0 18px;overflow:hidden}
+.path-top{display:flex;align-items:center;gap:14px;padding:0 24px 8px;flex-wrap:wrap}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--ink-3);margin-left:auto;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.path-scroll{overflow-x:auto;padding:0 24px;scrollbar-width:thin}
+.path-svg text{font-family:inherit}
+.stage-label{font-size:12px;font-weight:600;fill:var(--ink-3);letter-spacing:-.01em}
+.node rect{transition:fill .4s, stroke .4s}
+.node{cursor:default}
+
+/* goals list */
+.goals-head{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.group{margin-top:22px}
+.group-h{font-size:13px;color:var(--ink-3);font-weight:600;margin:0 0 7px 18px;text-transform:none}
+.list{border-radius:16px;overflow:hidden}
+.row{display:grid;grid-template-columns:26px 1fr auto;gap:12px;align-items:center;padding:12px 18px;background:var(--card);position:relative}
+.row+.row::before{content:"";position:absolute;top:0;left:56px;right:0;height:1px;background:var(--hair)}
+.row .st{width:22px;height:22px}
+.row .tt{font-weight:600;letter-spacing:-.015em;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row .tt .p{font-size:11px;font-weight:700;color:var(--ink-3);border:1px solid var(--hair);border-radius:5px;padding:0 5px}
+.row .cr{font-size:13px;color:var(--ink-3);margin-top:1px}
+.owners{display:flex;gap:4px;align-items:center}
+.owners .av{width:auto;min-width:24px;height:24px;padding:0 5px;border-radius:12px;font-size:9.5px;border:2px solid var(--card)}
+.owners .av+.av{margin-left:-8px}
+.row .state{font-size:13px;color:var(--ink-3);min-width:56px;text-align:right}
+
+/* signals & log */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.box{padding:8px 22px}
+.sig{display:grid;grid-template-columns:10px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--hair)}
+.sig:first-child{border-top:0}
+.sig .dot{margin-top:6px}
+.sig b{font-weight:600;letter-spacing:-.015em;display:block}
+.sig span{color:var(--ink-3);font-size:13px}
+.log{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:12px 0;border-top:1px solid var(--hair);align-items:center}
+.log:first-child{border-top:0}
+.log .when{font-size:12px;color:var(--ink-3);font-weight:600;text-align:center;line-height:1.2}
+.log .when b{display:block;font-size:17px;color:var(--ink);letter-spacing:-.02em}
+.log .what{display:flex;gap:10px;align-items:center}
+.log .av{width:auto;min-width:28px;height:26px;padding:0 6px;border-radius:13px;font-size:10px;flex:none}
+.log .what div{min-width:0}
+.log .what b{font-weight:600;letter-spacing:-.015em;display:block;font-size:14px}
+.log .what span{font-size:12.5px;color:var(--ink-3)}
+.muted{color:var(--ink-3);font-size:14px;padding:18px 0}
+
+/* dock */
+.dock{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:50;display:flex;align-items:center;gap:10px;
+  padding:6px 6px 6px 14px;border-radius:999px;background:color-mix(in srgb,var(--card) 78%,transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);
+  box-shadow:0 10px 40px rgba(0,0,0,.16),0 0 0 .5px var(--hair);max-width:calc(100vw - 24px)}
+.dock .lbl{font-size:12px;font-weight:700;color:var(--ink-3);white-space:nowrap}
+.dock .seg{background:var(--fill-2);border-radius:999px;padding:3px}
+.dock .seg button{border-radius:999px;padding:7px 14px}
+
+.fade{animation:fade .45s ease}
+@keyframes fade{from{opacity:.25;transform:translateY(6px)}}
+
+@media (max-width:900px){
+  .ov{grid-template-columns:1fr}
+  .people,.two{grid-template-columns:1fr}
+  .links{display:none}
+  .icon-btn{margin-left:auto}
+}
+@media (max-width:560px){
+  .wrap{padding:0 16px 150px}
+  .nav-in{padding:0 16px}
+  .rings{flex-direction:column;align-items:flex-start;padding:22px}
+  .ring-svg{width:170px;height:170px;align-self:center}
+  .dock{flex-direction:column;align-items:stretch;border-radius:22px;padding:8px;gap:6px;bottom:12px;width:calc(100vw - 24px)}
+  .dock .lbl{text-align:center}
+  .dock .seg{display:grid;grid-template-columns:repeat(4,1fr)}
+  .dock .seg button{padding:7px 4px;font-size:12px}
+  .row{grid-template-columns:24px 1fr;}
+  .row .side{grid-column:2;display:flex;gap:10px;align-items:center}
+}
+
+/* 레포 버전 추가 */
+.banner{display:flex;align-items:center;gap:16px;justify-content:space-between;padding:16px 20px;margin-top:28px;font-size:14px}
+.btn{display:inline-flex;align-items:center;padding:8px 16px;border-radius:999px;background:var(--blue);color:#fff;text-decoration:none;font-weight:600;font-size:13px;white-space:nowrap}
+.btn.ghost{background:var(--fill-2);color:var(--ink)}
+.muted-s{color:var(--ink-3);font-size:13px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;background:var(--fill-2);padding:1px 6px;border-radius:6px}
+.more{margin-top:12px;border:0;background:transparent;color:var(--blue);font-weight:600;font-size:14px;cursor:pointer;padding:6px 2px}
+.foot{margin-top:56px;color:var(--ink-4);font-size:12px;text-align:center}
+.gid{font-size:11px;font-weight:700;color:var(--ink-4);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.side{display:flex;gap:14px;align-items:center}
+.log .x{font-size:12.5px;color:var(--ink-2);margin-top:4px}
+.log .x.hand{color:var(--blue)}
+.log .x.diff{color:var(--orange)}
+.log a{color:inherit;text-decoration:none}
+.log a:hover{text-decoration:underline}
+.dock[hidden]{display:none}
+.dock-x{border:0;background:transparent;color:var(--blue);font-weight:600;font-size:12.5px;cursor:pointer;padding:6px 10px;white-space:nowrap}
+@media (max-width:560px){.banner{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <div class="logo"><i aria-hidden="true"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="M3 12h3l2.5-6 4 12 3-8 1.5 2H21"/></svg></i>안부 개발 현황</div>
+    <nav class="links" aria-label="섹션">
+      <a href="#overview">개요</a><a href="#recs">다음 추천</a><a href="#path">경로</a><a href="#goals">목표 항목</a><a href="#signals">신호 · 기록</a>
+    </nav>
+    <button class="icon-btn" id="themeBtn" aria-label="밝기 모드 바꾸기">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="banner"></div>
+  <section id="overview" style="padding-top:40px">
+    <div class="eyebrow" id="todayLabel"></div>
+    <h1 class="h1" id="headline"></h1>
+    <p class="lede" id="lede"></p>
+    <div class="ov">
+      <div class="card rings">
+        <svg class="ring-svg" viewBox="0 0 200 200" role="img" aria-label="목표 진행 링">
+          <circle cx="100" cy="100" r="84" stroke="var(--mid)" stroke-opacity=".16" stroke-width="22"/>
+          <circle id="ringMid" cx="100" cy="100" r="84" stroke="var(--mid)" stroke-width="22" transform="rotate(-90 100 100)"/>
+          <circle cx="100" cy="100" r="58" stroke="var(--fin)" stroke-opacity=".16" stroke-width="22"/>
+          <circle id="ringFin" cx="100" cy="100" r="58" stroke="var(--fin)" stroke-width="22" transform="rotate(-90 100 100)"/>
+        </svg>
+        <div class="ring-legend" id="ringLegend"></div>
+      </div>
+      <div class="ms" id="milestones"></div>
+    </div>
+  </section>
+
+  <section id="recs">
+    <h2 class="h2">다음에 하면 좋은 일</h2>
+    <p class="sub">추천이에요. 다르게 가도 괜찮아요. 이유를 보고 고르면 돼요.</p>
+    <div class="people" id="people"></div>
+    <div class="note"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01" stroke-linecap="round"/></svg>
+      추천 순서: 막힌 일 → 넘겨받은 일 → 다른 사람을 풀어 주는 일 → 진행 중인 일 → 마감이 가까운 일. 줄 수나 커밋 수로 사람을 비교하지 않아요.</div>
+  </section>
+
+  <section id="path">
+    <h2 class="h2">목표까지의 경로</h2>
+    <p class="sub">선은 "먼저 끝나야 하는 일"이에요. 진하게 표시된 길이 지금 일정을 붙잡고 있는 길이에요.</p>
+    <div class="card path-card">
+      <div class="path-top">
+        <div class="seg" id="pathSeg" role="group" aria-label="마일스톤">
+          <button data-m="mid" aria-pressed="true">중간 MVP</button><button data-m="final" aria-pressed="false">최종 MVP</button>
+        </div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--green)"></i>완료</span>
+          <span><i class="dot" style="background:var(--blue)"></i>진행 중</span>
+          <span><i class="dot" style="background:var(--orange)"></i>막힘</span>
+          <span><i class="dot" style="background:var(--ink-4)"></i>시작 전</span>
+        </div>
+      </div>
+      <div class="path-scroll"><svg class="path-svg" id="pathSvg"></svg></div>
+    </div>
+  </section>
+
+  <section id="goals">
+    <div class="goals-head">
+      <div><h2 class="h2">목표 항목</h2><p class="sub" style="margin:0">작업이 아니라 목표만 정해 둬요. 어떻게 갈지는 맡은 사람이 정해요. 목표 바꾸기: <code>dashboard/goals.js</code> PR</p></div>
+      <div class="seg" id="goalSeg" role="group" aria-label="마일스톤">
+        <button data-m="mid" aria-pressed="true">중간 MVP</button><button data-m="final" aria-pressed="false">최종 MVP</button>
+      </div>
+    </div>
+    <div id="goalList"></div>
+  </section>
+
+  <section id="signals">
+    <div class="two">
+      <div>
+        <h2 class="h2" style="font-size:26px">살펴볼 신호</h2>
+        <p class="sub" style="font-size:15px">사람이 아니라 목표 기준으로 봐요.</p>
+        <div class="card box" id="sigList"></div>
+      </div>
+      <div>
+        <h2 class="h2" style="font-size:26px">기록</h2>
+        <p class="sub" style="font-size:15px">PR · 이슈 템플릿에서 자동으로 쌓여요.</p>
+        <div class="card box" id="logList"></div>
+        <button class="more" id="moreBtn" hidden>기록 모두 보기</button>
+      </div>
+    </div>
+  </section>
+  <footer class="foot" id="foot"></footer>
+</main>
+
+<div class="dock" id="dock" role="group" aria-label="예시 시나리오" hidden>
+  <span class="lbl">예시 시나리오</span>
+  <div class="seg" id="scenSeg"></div>
+  <button class="dock-x" id="exitSample" aria-label="예시 닫고 실제 기록 보기">실제 기록</button>
+</div>
+<script>
+/* 불러오는 순서: goals.js(목표) → data.js(레포의 기본값) → data.local.js(최신 기록, 있으면) → 예시 모드면 sample-data.js */
+const SAMPLE = /[?&#]sample\b/.test(location.search + location.hash);
+function load(src){ return new Promise(res => { const s = document.createElement("script"); s.src = src; s.onload = () => res(true); s.onerror = () => res(false); document.head.appendChild(s); }); }
+(async () => {
+  const okGoals = await load("goals.js");
+  if (!okGoals || !window.ANBU_GOALS){ document.getElementById("banner").innerHTML = `<div class="card banner"><b>goals.js를 찾지 못했어요.</b> dashboard 폴더에서 index.html을 열어 주세요.</div>`; return; }
+  await load("data.js"); const base = window.ANBU_DATA;
+  const local = await load("data.local.js");
+  if (SAMPLE) await load("sample-data.js");
+  boot(local ? window.ANBU_DATA : base, local);
+})();
+
+/* ───────────── 공통 ───────────── */
+let CFG, PEOPLE, GOALS, G, MS, S, ST, LOCAL = false;
+const ROLES = ["A","B","BEA","BEB"];
+const days = (a,b) => Math.round((new Date(b+"T00:00:00") - new Date(a+"T00:00:00"))/864e5);
+const fmt = d => { const x=new Date(d+"T00:00:00"); return `${x.getMonth()+1}월 ${x.getDate()}일 ${"일월화수목금토"[x.getDay()]}요일`; };
+const md = d => { const x=new Date(d+"T00:00:00"); return {m:x.getMonth()+1, d:x.getDate()}; };
+const todayISO = () => { const n=new Date(); return new Date(n - n.getTimezoneOffset()*6e4).toISOString().slice(0,10); };
+const esc = s => String(s ?? "").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const lbl = k => PEOPLE[k] ? PEOPLE[k].label : (k==="ALL" ? "전원" : "@"+k);
+const st = id => ST[id] || "todo";
+const isDone = id => st(id)==="done";
+const ready = g => g.d.every(isDone);
+const credit = id => ({done:1, doing:.5, blocked:.25}[st(id)] || 0);
+const dependents = id => GOALS.filter(g=>g.d.includes(id) && !isDone(g.id));
+const goalsOf = r => Object.keys(r.goals || {}).filter(id=>G[id]);
+
+function progress(m){
+  const gs = GOALS.filter(g=>g.m===m), c = {done:0,doing:0,blocked:0,todo:0};
+  gs.forEach(g=>c[st(g.id)]++);
+  return {n:gs.length, ...c, pct: gs.length ? Math.round(gs.reduce((a,g)=>a+credit(g.id),0)/gs.length*100) : 0};
+}
+function pace(m){
+  const {start, end} = MS[m], p = progress(m);
+  if (p.pct===100) return {cls:"done", txt:"완료"};
+  if (S.today < start) return {cls:"idle", txt:"대기"};
+  const exp = Math.min(100, Math.max(0, days(start,S.today)/days(start,end)*100));
+  if (exp < 3) return {cls:"ok", txt:"막 시작"};
+  const gap = p.pct - exp;
+  return gap >= -8 ? {cls:"ok", txt:"순항"} : gap >= -20 ? {cls:"warn", txt:"주의"} : {cls:"bad", txt:"지연"};
+}
+
+/* ───────────── 추천 (규칙 기반, 이유를 항상 설명) ───────────── */
+function recommendFor(P){
+  const recs = [];
+  GOALS.filter(g=>g.o.includes(P) && !isDone(g.id)).forEach(g=>{
+    const s = st(g.id);
+    if (!(ready(g) || s==="doing" || s==="blocked")) return;
+    let score = 0, why = [], tag = "", icon = "go";
+    const others = [...new Set(dependents(g.id).flatMap(x=>x.o).filter(o=>o!==P))];
+    const hand = S.handoffs.find(h=>h.to===P && h.goal===g.id);
+    if (hand && s!=="blocked"){ tag="넘겨받음"; icon="hand"; }
+    if (s==="blocked"){ score += 9; tag="막힘"; icon="block";
+      const helper = S.handoffs.find(h=>h.goal===g.id && h.from===P);
+      why.push(helper ? `${lbl(helper.to)}의 도움을 기다리는 중이에요` : "막힌 이유를 이슈로 공유해 주세요"); }
+    if (others.length){ score += 3*others.length; if(!tag){tag="풀어 주기"; icon="unlock";} why.push(`끝나면 ${others.map(lbl).join(" · ")}의 다음 일이 열려요`); }
+    if (hand){ score += 5; why.unshift(`${lbl(hand.from)}: "${hand.text}"`); }
+    if (s==="doing"){ score += 2; if(!tag){tag="이어서";} if(!why.length) why.push("진행 중이에요. 끝까지 이어서 하면 좋아요"); }
+    if (g.m==="mid"){ score += 3; if(!why.length) why.push(`중간 발표 ${g.p||""} · ${Math.max(0,days(S.today, MS.mid.end))}일 남음`); if(!tag){tag="마감"; icon="clock";} }
+    else { if(!why.length) why.push("최종 MVP 항목"); if(!tag) tag="최종"; }
+    recs.push({t:g.t, score, why: why.slice(0,2).join(" · "), tag, icon});
+  });
+  S.handoffs.filter(h=>h.to===P && !(h.goal && G[h.goal] && G[h.goal].o.includes(P))).forEach(h=>{
+    recs.push({t: h.goal && G[h.goal] ? G[h.goal].t : `${lbl(h.from)}의 요청`, score:10, why:`${lbl(h.from)}: "${h.text}"${h.days?` · ${h.days}일째`:""}`, tag:"도와주기", icon:"hand", help:true});
+  });
+  if (!recs.some(r=>!r.help)){
+    const next = GOALS.filter(g=>g.o.includes(P) && !isDone(g.id) && !ready(g)).sort((a,b)=>(a.m===b.m?0:a.m==="mid"?-1:1) || a.s-b.s)[0];
+    if (next){
+      const wait = next.d.filter(d=>!isDone(d)).map(d=>G[d]);
+      const who = [...new Set(wait.flatMap(w=>w.o))].filter(o=>o!==P);
+      recs.push({t:`기능 노트 먼저 쓰기 · ${next.t}`, score:1, tag:"준비", icon:"clock",
+        why:`${wait.map(w=>`'${w.t}'`).join(", ")}${who.length?`(${who.map(lbl).join(" · ")})`:""}이(가) 끝나면 시작할 수 있어요. 그 전에 어떻게 만들지 정리해 두면 좋아요`});
+    }
+  }
+  recs.sort((a,b)=>b.score-a.score);
+  const out = recs.slice(0,3);
+  if (out.length < 3){
+    GOALS.filter(g=>st(g.id)==="doing" && !g.o.includes(P) && !out.find(r=>r.t===g.t)).slice(0, 3-out.length)
+      .forEach(g=>out.push({t:g.t, why:`${g.o.map(lbl).join(" · ")} 진행 중 · 리뷰나 실기기 테스트로 함께할 수 있어요`, tag:"함께하기", icon:"people", help:true}));
+  }
+  return out;
+}
+function criticalPath(m){
+  const memo = {}, L = id => { if (memo[id]!=null) return memo[id];
+    const deps = G[id].d.filter(d=>G[d] && G[d].m===m);
+    return memo[id] = (isDone(id)?0:1) + (deps.length? Math.max(...deps.map(L)) : 0); };
+  const ends = GOALS.filter(g=>g.m===m && !GOALS.some(x=>x.m===m && x.d.includes(g.id)));
+  if (!ends.length) return {nodes:new Set(), edges:new Set(), len:0};
+  const end = ends.reduce((a,b)=>L(a.id)>=L(b.id)?a:b).id;
+  if (L(end)===0) return {nodes:new Set(), edges:new Set(), len:0};
+  const nodes = new Set([end]), edges = new Set(); let cur = end;
+  for(;;){ const deps = G[cur].d.filter(d=>G[d] && G[d].m===m && L(d)>0); if(!deps.length) break;
+    const nx = deps.reduce((a,b)=>L(a)>=L(b)?a:b); edges.add(nx+">"+cur); nodes.add(nx); cur = nx; }
+  return {nodes, edges, len:L(end)};
+}
+
+/* ───────────── 그리기 도구 ───────────── */
+const ICON = {
+  unlock:'<path d="M7 11V7a5 5 0 0 1 9.6-2"/><rect x="4" y="11" width="16" height="10" rx="2.5"/>',
+  hand:'<path d="M7 12l3 3 7-8"/><circle cx="12" cy="12" r="9.5"/>',
+  go:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  block:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  people:'<circle cx="9" cy="9" r="3.2"/><circle cx="17" cy="10" r="2.6"/><path d="M3.5 19c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5M15 15c2.3 0 4.2 1.2 5 4"/>'
+};
+const TAGC = {"준비":"--indigo","풀어 주기":"--blue","넘겨받음":"--green","이어서":"--indigo","마감":"--pink","막힘":"--orange","도와주기":"--teal","함께하기":"--teal","최종":"--fin"};
+const icon = (k,c) => `<span class="ic" style="background:color-mix(in srgb,var(${c}) 14%,transparent);color:var(${c})"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[k]||ICON.go}</svg></span>`;
+const av = (k, style="") => k==="ALL"
+  ? `<span class="av" style="background:conic-gradient(var(--pA) 0 25%,var(--pB) 0 50%,var(--pBEA) 0 75%,var(--pBEB) 0);${style}">전원</span>`
+  : PEOPLE[k] ? `<span class="av" style="background:var(--p${k});${style}">${PEOPLE[k].label}</span>`
+  : `<span class="av" style="background:var(--ink-4);${style}">${esc(String(k).slice(0,2))}</span>`;
+const STATUS = {
+  done:   {c:"--green",  txt:"완료",   svg:'<circle cx="11" cy="11" r="10" fill="var(--green)"/><path d="m6.5 11.2 3 3 6-6.4" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'},
+  doing:  {c:"--blue",   txt:"진행 중", svg:'<circle cx="11" cy="11" r="9" fill="none" stroke="var(--blue)" stroke-width="2"/><path d="M11 2a9 9 0 0 1 0 18z" fill="var(--blue)"/>'},
+  blocked:{c:"--orange", txt:"막힘",   svg:'<circle cx="11" cy="11" r="10" fill="var(--orange)"/><path d="M6.5 11h9" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'},
+  todo:   {c:"--ink-4",  txt:"시작 전", svg:'<circle cx="11" cy="11" r="9" fill="none" stroke="var(--ink-4)" stroke-width="2"/>'}
+};
+
+/* ───────────── 렌더 ───────────── */
+function renderOverview(){
+  const pm = progress("mid"), pf = progress("final");
+  const dMid = days(S.today, MS.mid.end), dFin = days(S.today, MS.final.end);
+  document.getElementById("todayLabel").textContent = fmt(S.today) + " 기준";
+  const H = document.getElementById("headline"), Lp = document.getElementById("lede");
+  if (pm.pct===100 && pf.pct===100){
+    H.innerHTML = `중간도, 최종도.<br><em>모두 끝났어요.</em>`;
+    Lp.innerHTML = `목표 항목 <b>${pm.n+pf.n}개를 모두 완료</b>했어요.${dFin>0?` 최종 발표까지 ${dFin}일, 이제 다듬고 리허설만 남았어요.`:""}`;
+  } else if (pm.pct===100){
+    H.innerHTML = `중간 MVP 완료.<br>최종까지 <em>${Math.max(0,dFin)}일.</em>`;
+    Lp.innerHTML = `최종 MVP <b>${pf.n}개 중 ${pf.done}개 완료</b>, ${pf.doing+pf.blocked}개 진행 중이에요. 기능 스위치를 하나씩 켜면서 가요.`;
+  } else if (pm.pct===0 && pm.doing===0 && pm.blocked===0){
+    H.innerHTML = dMid>0 ? `중간 발표까지 <em>${dMid}일.</em><br>이제 시작이에요.` : `중간 MVP를<br><em>시작해 볼까요.</em>`;
+    Lp.innerHTML = `중간 MVP 목표 <b>${pm.n}개</b>, 최종 MVP 목표 <b>${pf.n}개</b>가 기다리고 있어요. 먼저 시작할 수 있는 일부터 아래에 추천해 뒀어요.`;
+  } else {
+    const p = pace("mid"), cp = criticalPath("mid");
+    H.innerHTML = `중간 발표까지 <em>${Math.max(0,dMid)}일.</em><br>${p.cls==="ok"?"순조로워요.":p.cls==="warn"?"조금 서두를 때예요.":"속도를 올려야 해요."}`;
+    Lp.innerHTML = `중간 MVP <b>${pm.n}개 중 ${pm.done}개 완료</b>, ${pm.doing+pm.blocked}개 진행 중이에요. 발표까지 남은 경로는 <b>${cp.len}단계</b>예요.`;
+  }
+  const ring = (id, r, pct) => { const el = document.getElementById(id), C = 2*Math.PI*r;
+    el.style.strokeDasharray = C; el.style.opacity = pct ? 1 : 0; requestAnimationFrame(()=>{ el.style.strokeDashoffset = C*(1-pct/100); }); };
+  ring("ringMid", 84, pm.pct); ring("ringFin", 58, pf.pct);
+  document.getElementById("ringLegend").innerHTML = `
+    <div class="rl"><div class="k"><i style="background:var(--mid)"></i>${MS.mid.name}</div><div class="v">${pm.pct}<small>%</small></div><div class="d">${dMid>0?`${MS.mid.label} · D-${dMid}`:`${MS.mid.label} 지남`}</div></div>
+    <div class="rl"><div class="k"><i style="background:var(--fin)"></i>${MS.final.name}</div><div class="v">${pf.pct}<small>%</small></div><div class="d">${dFin>0?`${MS.final.label} · D-${dFin}`:`${MS.final.label} 지남`}</div></div>`;
+  const ms = m => { const p = progress(m), pa = pace(m), w = x => (p.n ? x/p.n*100 : 0).toFixed(2)+"%";
+    return `<div class="card msc"><div class="msc-h"><b>${MS[m].name}</b><span class="date">${MS[m].label}</span><span class="chip ${pa.cls}">${pa.txt}</span></div>
+      <div class="stack"><i style="width:${w(p.done)};background:var(--green)"></i><i style="width:${w(p.doing)};background:var(--blue)"></i><i style="width:${w(p.blocked)};background:var(--orange)"></i></div>
+      <div class="counts"><span><i style="background:var(--green)"></i>완료 <b>${p.done}</b></span><span><i style="background:var(--blue)"></i>진행 <b>${p.doing}</b></span><span><i style="background:var(--orange)"></i>막힘 <b>${p.blocked}</b></span><span><i style="background:var(--fill)"></i>시작 전 <b>${p.todo}</b></span></div></div>`; };
+  document.getElementById("milestones").innerHTML = ms("mid") + ms("final");
+}
+
+function renderPeople(){
+  document.getElementById("people").innerHTML = ROLES.map(k=>{
+    const P = PEOPLE[k], recs = recommendFor(k), mine = GOALS.filter(g=>g.o.includes(k)), dn = mine.filter(g=>isDone(g.id)).length;
+    const body = recs.length ? recs.map(r=>`<div class="rec">${icon(r.icon, TAGC[r.tag]||"--ink-3")}<div><div class="t">${esc(r.t)}</div><div class="why">${esc(r.why)}</div></div><span class="tag">${r.tag}</span></div>`).join("")
+      : `<div class="empty">${icon("hand","--green")} ${dn===mine.length?"맡은 목표를 모두 끝냈어요.":"지금 추천할 일이 없어요."}</div>`;
+    return `<article class="card pc fade"><div class="pc-h">${av(k)}<div><b>${P.name}</b><small>${P.role}</small></div><span class="chip ${dn===mine.length?"done":"idle"}">${dn} / ${mine.length}</span></div>${body}</article>`;
+  }).join("");
+}
+
+let pathM = "mid";
+function renderPath(){
+  const m = pathM, svg = document.getElementById("pathSvg"), stages = MS[m].stages;
+  let gs = GOALS.filter(g=>g.m===m);
+  const midDone = GOALS.filter(g=>g.m==="mid").every(g=>isDone(g.id));
+  if (m==="final") gs = [{id:"MID",s:0,t:"중간 MVP 완료",o:ROLES,d:[],virtual:true}, ...gs];
+  const cp = criticalPath(m), colW = 214, nodeW = 178, nodeH = 54, rowH = 74, top = 44;
+  const cols = stages.map((_,i)=>gs.filter(g=>g.s===i)), maxRows = Math.max(1, ...cols.map(c=>c.length));
+  const W = stages.length*colW, H = top + maxRows*rowH + 6, pos = {};
+  cols.forEach((c,i)=>{ const off = (maxRows - c.length)*rowH/2; c.forEach((g,j)=>{ pos[g.id] = {x:i*colW, y: top + off + j*rowH}; }); });
+  const stOf = g => g.virtual ? (midDone?"done":"todo") : st(g.id);
+  let edges = "", nodes = "";
+  gs.forEach(g=>{
+    const deps = g.virtual ? [] : [...new Set(g.d.map(d => G[d] && G[d].m===m ? d : "MID"))];
+    deps.forEach(d=>{ if(!pos[d]) return; const a = pos[d], b = pos[g.id];
+      const x1=a.x+nodeW, y1=a.y+nodeH/2, x2=b.x, y2=b.y+nodeH/2, mx=(x1+x2)/2;
+      const crit = cp.edges.has(d+">"+g.id), done = (d==="MID"?midDone:isDone(d)) && stOf(g)!=="todo";
+      edges += `<path d="M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}" fill="none" stroke="${crit?"var(--mid)":done?"var(--green)":"var(--ink-4)"}" stroke-opacity="${crit?1:done?.55:.35}" stroke-width="${crit?2.4:1.4}"/>`; });
+  });
+  gs.forEach(g=>{ const p = pos[g.id], s = stOf(g), meta = STATUS[s], crit = cp.nodes.has(g.id);
+    const fill = {done:"color-mix(in srgb,var(--green) 10%,var(--card))", doing:"color-mix(in srgb,var(--blue) 9%,var(--card))", blocked:"color-mix(in srgb,var(--orange) 11%,var(--card))"}[s] || "var(--card-2)";
+    const owners = g.o.length===4 ? "전원" : g.o.map(lbl).join(" · ");
+    nodes += `<g class="node" transform="translate(${p.x},${p.y})"><title>${esc(g.id?g.id+" ":"")}${esc(g.t)} · ${meta.txt}${g.c?" · "+esc(g.c):""}</title>
+      <rect width="${nodeW}" height="${nodeH}" rx="14" fill="${fill}" stroke="${crit?"var(--mid)":"var(--hair)"}" stroke-width="${crit?2:1}"/>
+      <g transform="translate(12,16) scale(.8)">${meta.svg}</g>
+      <text x="36" y="23" font-size="13" font-weight="600" fill="var(--ink)">${esc(g.t.length>13?g.t.slice(0,12)+"…":g.t)}</text>
+      <text x="36" y="40" font-size="11.5" fill="var(--ink-3)">${g.virtual?"":esc(g.id)+" · "}${owners}</text></g>`;
+  });
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("width","100%"); svg.style.minWidth = Math.round(W*0.72)+"px"; svg.style.display = "block";
+  svg.innerHTML = stages.map((s,i)=>`<text class="stage-label" x="${i*colW}" y="18">${s}</text>`).join("") + edges + nodes;
+}
+
+let goalM = "mid";
+function renderGoals(){
+  const m = goalM, stages = MS[m].stages;
+  const groups = stages.map((s,i)=>({s, gs:GOALS.filter(g=>g.m===m && g.s===i)})).filter(x=>x.gs.length);
+  document.getElementById("goalList").innerHTML = groups.map(gr=>`<div class="group fade"><div class="group-h">${gr.s}</div><div class="list card">${gr.gs.map(g=>{
+    const meta = STATUS[st(g.id)], ow = g.o.length===4 ? av("ALL","width:auto;padding:0 6px;font-size:8.5px") : g.o.map(o=>av(o)).join("");
+    return `<div class="row"><svg class="st" viewBox="0 0 22 22">${meta.svg}</svg><div><div class="tt"><span class="gid">${g.id}</span>${esc(g.t)}${g.p?`<span class="p">${g.p}</span>`:""}</div><div class="cr">${esc(g.c)}</div></div>
+      <div class="side"><span class="owners">${ow}</span><span class="state" style="color:var(${meta.c})">${meta.txt}</span></div></div>`; }).join("")}</div></div>`).join("");
+}
+
+let showAll = false;
+function renderSignals(){
+  const sig = [], pm = progress("mid"), pa = pace("mid");
+  if (pa.cls==="warn"||pa.cls==="bad") sig.push({c:pa.cls==="bad"?"--red":"--orange", t:`${MS.mid.name} 속도 ${pa.txt}`, s:"예정보다 진행이 느려요. 경로의 진한 길부터 보면 좋아요."});
+  GOALS.filter(g=>st(g.id)==="blocked").forEach(g=>{ const h = S.handoffs.find(h=>h.goal===g.id);
+    sig.push({c:"--orange", t:`막힘 · ${g.t}`, s: h ? `${lbl(h.to)}의 도움이 필요해요: "${h.text}"` : "막힌 이유를 이슈로 공유해 주세요"}); });
+  S.handoffs.filter(h=>h.days>=1 && !(h.goal && st(h.goal)==="blocked")).forEach(h=>sig.push({c:"--blue", t:`넘김 대기 · ${lbl(h.from)} → ${lbl(h.to)}`, s:`"${h.text}" · ${h.days}일째`}));
+  S.stale.forEach(p=>sig.push({c:"--ink-4", t:`리뷰 대기 PR ${p.ref} · ${p.title}`, s:`${p.days}일째 머지 전이에요.${p.goal && G[p.goal] ? ` 리뷰하면 '${G[p.goal].t}'이(가) 빨라져요.` : ""}`}));
+  const gate = GOALS.filter(g=>g.m==="mid" && !isDone(g.id) && ready(g) && st(g.id)==="todo").map(g=>({g, n:dependents(g.id).length})).sort((a,b)=>b.n-a.n)[0];
+  if (gate && gate.n>=2 && (pm.done||pm.doing)) sig.push({c:"--pink", t:`다음 관문 · ${gate.g.t}`, s:`이게 끝나면 ${gate.n}개 목표가 시작할 수 있어요.`});
+  if (!sig.length) sig.push({c:"--green", t:"살펴볼 신호가 없어요", s: pm.pct===100 ? "중간 MVP 목표가 모두 완료됐어요." : "지금은 막힌 곳 없이 흘러가고 있어요."});
+  document.getElementById("sigList").innerHTML = sig.map(x=>`<div class="sig fade"><i class="dot" style="background:var(${x.c})"></i><div><b>${esc(x.t)}</b><span>${esc(x.s)}</span></div></div>`).join("");
+
+  const recs = [...S.records].sort((a,b)=>(b.d+(b.t||"")).localeCompare(a.d+(a.t||"")));
+  const shown = showAll ? recs : recs.slice(0,6);
+  document.getElementById("logList").innerHTML = shown.length ? shown.map(r=>{ const x = md(r.d), gl = goalsOf(r);
+    const extra = showAll ? [r.did && `<div class="x">${esc(r.did)}</div>`, r.handoff && `<div class="x hand">→ ${esc(lbl(r.handoff.to))} · ${esc(r.handoff.text)}</div>`, r.diff && `<div class="x diff">기획서와 다른 점 · ${esc(r.diff)}</div>`].filter(Boolean).join("") : "";
+    return `<div class="log fade"><div class="when"><b>${x.d}</b>${x.m}월</div><div class="what">${av(r.who)}<div><b>${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.title)}</a>`:esc(r.title)}</b>
+      <span>${esc(r.kind||"PR")} ${esc(r.ref||"")}${gl.length?" · "+gl.map(id=>`${id} ${esc(G[id].t)}`).join(", "):""}</span>${extra}</div></div></div>`; }).join("")
+    : `<div class="muted">아직 기록이 없어요. 첫 PR이 머지되면 여기부터 쌓여요.</div>`;
+  const more = document.getElementById("moreBtn");
+  more.hidden = !recs.length; more.textContent = showAll ? "간단히 보기" : recs.length > 6 ? `기록 모두 · 자세히 보기 (${recs.length})` : "자세히 보기";
+}
+
+function renderAll(){ renderOverview(); renderPeople(); renderPath(); renderGoals(); renderSignals(); }
+
+function useData(d){
+  S = {today: d.today || todayISO(), status: d.status || {}, handoffs: d.handoffs || [], stale: d.stale || [], records: d.records || []};
+  ST = S.status; renderAll();
+}
+
+function boot(data, local){
+  CFG = window.ANBU_GOALS; PEOPLE = CFG.people; GOALS = CFG.goals; MS = CFG.milestones; LOCAL = local;
+  G = Object.fromEntries(GOALS.map(g=>[g.id,g]));
+  const banner = document.getElementById("banner"), foot = document.getElementById("foot");
+  const real = data || {records:[]};
+  foot.innerHTML = `목표: <code>goals.js</code> · 기록: <code>${local?"data.local.js":"data.js"}</code>${real.generatedAt?` · ${esc(real.generatedAt)} 생성`:""}${real.ref?` · ${esc(real.ref)}`:""}`;
+
+  if (SAMPLE && window.ANBU_SAMPLES){
+    const dock = document.getElementById("dock"), seg = document.getElementById("scenSeg");
+    dock.hidden = false;
+    banner.innerHTML = `<div class="card banner"><span class="chip warn">예시</span> 예시 데이터를 보고 있어요. 실제 기록이 아니에요.</div>`;
+    seg.innerHTML = window.ANBU_SAMPLES.map(s=>`<button data-id="${s.id}" aria-pressed="false">${s.label}</button>`).join("");
+    const pick = id => { const sc = window.ANBU_SAMPLES.find(s=>s.id===id) || window.ANBU_SAMPLES[0];
+      seg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.id===sc.id)); useData(sc.data); };
+    seg.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>pick(b.dataset.id)));
+    document.getElementById("exitSample").addEventListener("click",()=>{ location.href = location.pathname; });
+    pick("mid");
+    return;
+  }
+  const empty = !(real.records||[]).length;
+  if (empty) banner.innerHTML = `<div class="card banner"><div><b>아직 쌓인 기록이 없어요.</b><br><span class="muted-s">첫 PR이 머지되면 자동으로 쌓여요. 최신 기록 받기: <code>node scripts/dashboard.mjs</code></span></div><a class="btn" href="?sample">예시로 보기</a></div>`;
+  else if (!local) banner.innerHTML = `<div class="card banner"><div><span class="muted-s">레포에 들어 있는 기록이에요. 최신 기록을 보려면 <code>node scripts/dashboard.mjs</code>를 실행해요.</span></div><a class="btn ghost" href="?sample">예시로 보기</a></div>`;
+  useData(real);
+}
+
+/* ───────────── 조작 ───────────── */
+function segToggle(segId, set){ document.querySelectorAll(`#${segId} button`).forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(`#${segId} button`).forEach(x=>x.setAttribute("aria-pressed", x===b)); set(b.dataset.m); })); }
+segToggle("pathSeg", m=>{pathM=m; renderPath();});
+segToggle("goalSeg", m=>{goalM=m; renderGoals();});
+document.getElementById("moreBtn").addEventListener("click",()=>{ showAll=!showAll; renderSignals(); });
+const root = document.documentElement;
+try { const t = localStorage.getItem("anbu-theme"); if (t) root.dataset.theme = t; } catch(e){}
+document.getElementById("themeBtn").addEventListener("click",()=>{
+  const dark = root.dataset.theme ? root.dataset.theme==="dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem("anbu-theme", root.dataset.theme); } catch(e){}
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+# PR 도우미
+#  - guard : 다른 사람 코드를 깨뜨리는 변경만 막는다 (main 보호의 필수 검사로 등록)
+#  - advise: 기획서 기준 추천 댓글. 실패해도 머지를 막지 않는다
+# 규칙: .github/advisor-rules.yml
+name: PR 도우미
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pr-helper-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - run: python .github/advisor/advisor.py guard
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  advise:
+    name: advise
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyyaml==6.0.2
+      - run: python .github/advisor/advisor.py advise
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

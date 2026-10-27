@@ -1,0 +1,40 @@
+name: 통합·검증 기록
+description: 금요일 통합 세션, P-06 같은 검증 결과
+title: "[기록] "
+labels: ["기록"]
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: 종류
+      options:
+        - 통합
+        - 검증
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 무엇을 했고 결과가 어땠나
+    validations:
+      required: true
+  - type: input
+    id: goal
+    attributes:
+      label: 목표 항목
+      description: 대시보드의 목표 ID (dashboard/goals.js). 없으면 비워 둔다
+      placeholder: 예) G09
+  - type: input
+    id: level
+    attributes:
+      label: 연결점 단계 변화
+      placeholder: "예) 7: ◐ → ●, 8: ◐ → ●"
+  - type: textarea
+    id: issues
+    attributes:
+      label: 발견한 문제 · 새로 만든 이슈
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 증거
+      description: 측정값, 스크린샷. 실제 대화 원문·녹음은 넣지 않는다

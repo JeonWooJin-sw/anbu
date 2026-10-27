@@ -1,0 +1,52 @@
+# 개발 기록 대시보드
+# main에 머지되거나 기록 이슈가 바뀌면 PR · 이슈 템플릿을 읽어 data.js를 만들고
+# dashboard-data 브랜치에 올린다. main에는 커밋하지 않으므로 충돌이 생기지 않는다.
+# 보기: node scripts/dashboard.mjs
+name: 개발 기록 대시보드
+
+on:
+  push:
+    branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  pull_request:
+    types: [opened, reopened, ready_for_review, converted_to_draft, closed]
+  schedule:
+    - cron: "0 0 * * *"   # 매일 09:00 (한국 시간) — 리뷰 대기 · 넘김 일수 갱신
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: dashboard-data
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 기록 만들기
+        run: python .github/dashboard/build_data.py --out "$RUNNER_TEMP/data.js"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE_BRANCH: main
+      - name: dashboard-data 브랜치에 올리기
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out" && cd "$RUNNER_TEMP/out"
+          git init -q -b dashboard-data
+          cp "$RUNNER_TEMP/data.js" data.js
+          printf '%s\n' '# dashboard-data (자동 생성)' '' 'GitHub Actions가 만드는 개발 기록입니다. 직접 고치지 마세요.' 'main 레포에서 `node scripts/dashboard.mjs`로 받아 봅니다.' > README.md
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "chore(dashboard): 기록 갱신"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" dashboard-data

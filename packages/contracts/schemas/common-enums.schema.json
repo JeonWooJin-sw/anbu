@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "anbu/common-enums.schema.json",
+  "title": "안부 공용 상수 (초안 — 계약 v1에서 백엔드가 확정)",
+  "description": "프론트와 백엔드가 같은 이름을 쓰기 위한 상수 목록. 값은 개발기획서 v4 기준이다. 코드에 문자열을 직접 쓰지 말고 이 정의에서 생성한 상수를 가져다 쓴다. 바꾸려면 contract/ 브랜치 PR.",
+  "$defs": {
+    "Category": {
+      "description": "기본 6영역 (v4 3.6)",
+      "enum": ["SLEEP", "MEAL", "MOOD_SOCIAL", "BODY", "MEDICATION", "MEMORY"]
+    },
+    "AnswerFrame": {
+      "description": "답변 틀 (v4 3.6)",
+      "enum": ["THREE_LEVEL", "YES_NO", "PAIN_LEVEL", "MEDICATION", "MEDICATION_APPLICABILITY", "FREE"]
+    },
+    "CallStatus": {
+      "description": "통화 상태 (v4 5.4). 중간 MVP는 일부만 쓰지만 처음부터 전부 정의한다",
+      "enum": ["SCHEDULED", "RINGING", "POSTPONED", "IN_PROGRESS", "COMPLETED", "PARTIAL", "MISSED", "CANCELED", "SKIPPED"]
+    },
+    "EndReason": {
+      "description": "통화 종료 사유 (v4 5.4)",
+      "enum": ["NORMAL", "USER_END", "TECHNICAL_FAILURE", "INACTIVITY", "ANSWER_UNRESOLVED", "SAFETY", "HOTLINE"]
+    },
+    "QuestionState": {
+      "description": "통화별 질문 준비 상태 (v4 4.4)",
+      "enum": ["RESERVED", "GENERATING", "VALIDATED", "SYNTHESIZING", "READY", "FAILED", "CANCELED"]
+    },
+    "NextAction": {
+      "description": "서버가 앱에 지시하는 다음 동작 (v4 4.4). 앱은 모르는 값을 받으면 오류 화면 대신 서버에 통화 상태를 다시 묻는다",
+      "enum": ["WAIT", "ASK", "RETRY", "CLARIFY", "FOLLOWUP", "SAFETY", "SAFETY_AGAIN", "END", "END_DIFFICULTY", "END_CHECK_REQUIRED", "END_SAFETY", "END_HOTLINE"]
+    },
+    "AnswerResult": {
+      "description": "대답 이해 (v4 5.5 · 중간 개발기획서 7.2)",
+      "enum": ["CHOICE", "FREE", "UNCLEAR", "UNKNOWN"]
+    },
+    "Polarity": {
+      "description": "대답 내용 (답변 틀의 보기 극성)",
+      "enum": ["GOOD", "NEUTRAL", "BAD"]
+    },
+    "AlertLevel": {
+      "description": "보호자 알림 수준 (v4 5.7). 중간 MVP는 RECORD만",
+      "enum": ["RECORD", "CAUTION", "CHECK_REQUIRED"]
+    }
+  }
+}
