@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>안부 · 한 턴 음성 왕복 PoC</title>
+  <style>
+    body { font-family: system-ui, sans-serif; font-size: 18px; line-height: 1.5; max-width: 32rem; margin: 0 auto; padding: 1rem; color: #111827; background: #fff; }
+    h1 { font-size: 1.4rem; }
+    h2 { font-size: 1.1rem; margin-top: 1.5rem; }
+    small, dt, #guide-code { color: #6b7280; }
+    #state { font-weight: bold; }
+    #timer.long { color: #b45309; font-weight: bold; }
+    #record { display: block; width: 100%; padding: 1.25rem; font-size: 1.5rem; border: 0; border-radius: 1rem; background: #2563eb; color: #fff; }
+    body[data-state="recording"] #record { background: #dc2626; }
+    #record:disabled { background: #9ca3af; }
+    #guide { margin-top: 1rem; padding: 0.75rem 1rem; border-radius: 0.5rem; background: #fef3c7; }
+    #guide p { margin: 0.25rem 0; }
+    #guide-code { font-size: 0.8rem; }
+    #retry { margin-top: 0.5rem; padding: 0.75rem 1rem; font-size: 1rem; }
+    dl { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 1rem; }
+    dd { margin: 0; }
+  </style>
+</head>
+<body data-state="idle">
+  <h1>한 턴 음성 왕복 PoC</h1>
+  <p><small>서버: <span id="server"></span></small></p>
+  <p>상태: <span id="state">대기</span> · <span id="timer">0.0초 / 60초</span></p>
+  <button id="record" type="button">녹음 시작</button>
+
+  <div id="guide" role="alert" hidden>
+    <p id="guide-text"></p>
+    <p id="guide-code"></p>
+    <button id="retry" type="button" hidden>다시 보내기</button>
+  </div>
+
+  <h2>보낸 녹음</h2>
+  <p id="sent">-</p>
+
+  <h2>응답</h2>
+  <dl>
+    <dt>인식한 말</dt><dd id="transcript">-</dd>
+    <dt>응답 문장</dt><dd id="reply">-</dd>
+  </dl>
+
+  <h2>시간</h2>
+  <dl>
+    <dt>STT</dt><dd id="t-stt">-</dd>
+    <dt>LLM</dt><dd id="t-llm">-</dd>
+    <dt>TTS</dt><dd id="t-tts">-</dd>
+    <dt>서버 전체</dt><dd id="t-total">-</dd>
+    <dt>왕복 (전송 → 응답)</dt><dd id="t-round">-</dd>
+    <dt>음성 시작까지</dt><dd id="t-audio">-</dd>
+  </dl>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
