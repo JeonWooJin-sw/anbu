@@ -4,6 +4,12 @@
 
 export const LIMITS = { minMs: 500, maxMs: 60_000 }; // 명세 3.3
 const CLIENT_TIMEOUT_MS = 20_000; // 명세 3.5
+const DURATION_TOLERANCE_MS = 1_000; // 브라우저 타이머와 서버 디코딩 길이의 허용 차이
+const STAGES = ["stt", "llm", "tts"];
+
+// 값의 출처. providers가 "mock"이면 목, "unknown"이거나 없으면 미표시, 그 밖은 실제 처리(명세 3.4).
+export const Source = Object.freeze({ REAL: "real", MOCK: "mock", UNKNOWN: "unknown" });
+export const Mode = Object.freeze({ REAL: "real", PARTIAL: "partial", MOCK: "mock", UNKNOWN: "unknown" });
 
 export const ErrorCode = Object.freeze({
   AUDIO_TOO_SHORT: "AUDIO_TOO_SHORT",
@@ -33,7 +39,9 @@ export const server = (() => {
 })();
 
 // recording: recorder.js의 { blob, mimeType, durationMs, startedAt }
-// 성공: { transcript, replyText, replyAudioUrl, timings: { sttMs, llmMs, ttsMs, totalMs }, roundTripMs }
+// 성공: { transcript, replyText, replyAudioUrl, timings: { sttMs, llmMs, ttsMs, totalMs }, roundTripMs,
+//         stages: { stt|llm|tts: { source, provider } }, mode, arrival }
+//   arrival: 보낸 녹음과 서버가 받은 녹음 비교 { ok, received, sameBytes, sameType, sameDuration, durationGapMs }. 서버가 안 주면 null
 // 실패: TurnError(code, message, retryable). retryable이면 같은 turnId · 같은 녹음으로 다시 보낸다.
 export async function sendTurn(turnId, recording) {
   const { blob, mimeType, durationMs, startedAt } = recording;
@@ -58,13 +66,38 @@ export async function sendTurn(turnId, recording) {
     const error = body?.error ?? {};
     throw new TurnError(error.code ?? ErrorCode.INTERNAL_ERROR, error.message ?? `HTTP ${res.status}`, error.retryable ?? res.status >= 500);
   }
+  const stages = Object.fromEntries(STAGES.map((stage) => {
+    const provider = body.providers?.[stage] ?? null;
+    const source = provider === "mock" ? Source.MOCK : provider == null || provider === "unknown" ? Source.UNKNOWN : Source.REAL;
+    return [stage, { source, provider }];
+  }));
+  const sources = STAGES.map((stage) => stages[stage].source);
+  const realCount = sources.filter((s) => s === Source.REAL).length;
   return {
     transcript: body.transcript,
     replyText: body.reply.text,
     replyAudioUrl: new URL(body.reply.audioUrl, server).href, // 경로면 페이지가 아니라 서버 기준으로 푼다
     timings: body.timings,
     roundTripMs: Math.round(performance.now() - t0),
+    stages,
+    mode: realCount === STAGES.length ? Mode.REAL
+      : realCount > 0 ? Mode.PARTIAL
+      : sources.every((s) => s === Source.MOCK) ? Mode.MOCK : Mode.UNKNOWN,
+    arrival: compareArrival(recording, body.received),
   };
+}
+
+function compareArrival(recording, received) {
+  if (!received) return null;
+  const sameBytes = received.bytes === recording.blob.size;
+  const sameType = normalizeType(received.mimeType) === normalizeType(recording.mimeType);
+  const durationGapMs = received.durationMs == null ? null : Math.abs(received.durationMs - recording.durationMs);
+  const sameDuration = durationGapMs == null || durationGapMs <= DURATION_TOLERANCE_MS;
+  return { ok: sameBytes && sameType && sameDuration, received, sameBytes, sameType, sameDuration, durationGapMs };
+}
+
+function normalizeType(mimeType) {
+  return String(mimeType ?? "").toLowerCase().replace(/\s/g, "");
 }
 
 function extension(mimeType) {

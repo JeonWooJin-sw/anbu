@@ -30,6 +30,11 @@ export function play(url) {
   });
 }
 
+// 재생 위치와 길이(초). 길이를 아직 모르면(webm 녹음 등) duration은 0이다.
+export function progress() {
+  return { current: audio.currentTime || 0, duration: Number.isFinite(audio.duration) ? audio.duration : 0 };
+}
+
 // 활성화용 0.1초 무음 WAV를 코드로 만든다(레포에 음성 파일을 두지 않는다). 8kHz 8bit mono.
 function silentWav(rate = 8000, samples = 800) {
   const view = new DataView(new ArrayBuffer(44 + samples));
