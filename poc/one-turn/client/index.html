@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>한 턴 음성 왕복 PoC</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f2f2f7; --card: #fff; --label: #000; --secondary: rgba(60, 60, 67, 0.6);
+      --sep: rgba(60, 60, 67, 0.29); --fill: rgba(120, 120, 128, 0.16); --ring: #d1d1d6;
+      --red: #ff3b30; --orange: #ff9500; --green: #34c759; --blue: #007aff; --indigo: #5856d6; --teal: #30b0c7; --pink: #ff2d55; --gray: #8e8e93;
+      /* 글자용 색은 배경 대비를 맞춘 진한 값 */
+      --red-text: #d70015; --orange-text: #c93400; --green-text: #248a3d; --blue-text: #0040dd; --indigo-text: #3634a3; --gray-text: #6c6c70;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme: dark;
+        --bg: #000; --card: #1c1c1e; --label: #fff; --secondary: rgba(235, 235, 245, 0.6);
+        --sep: rgba(84, 84, 88, 0.65); --fill: rgba(120, 120, 128, 0.32); --ring: #48484a;
+        --red: #ff453a; --orange: #ff9f0a; --green: #30d158; --blue: #0a84ff; --indigo: #5e5ce6; --teal: #40c8e0; --pink: #ff375f;
+        --red-text: #ff6961; --orange-text: #ffb340; --green-text: #30db5b; --blue-text: #409cff; --indigo-text: #7d7aff; --gray-text: #aeaeb2;
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #000; --card: #1c1c1e; --label: #fff; --secondary: rgba(235, 235, 245, 0.6);
+      --sep: rgba(84, 84, 88, 0.65); --fill: rgba(120, 120, 128, 0.32); --ring: #48484a;
+      --red: #ff453a; --orange: #ff9f0a; --green: #30d158; --blue: #0a84ff; --indigo: #5e5ce6; --teal: #40c8e0; --pink: #ff375f;
+      --red-text: #ff6961; --orange-text: #ffb340; --green-text: #30db5b; --blue-text: #409cff; --indigo-text: #7d7aff; --gray-text: #aeaeb2;
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body {
+      margin: 0; background: var(--bg); color: var(--label);
+      font: 17px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", "Helvetica Neue", system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%;
+      word-break: keep-all; overflow-wrap: break-word;
+    }
+    main { max-width: 34rem; margin: 0 auto; padding: 12px 16px 48px; }
+    h1 { margin: 12px 4px 2px; font-size: 34px; font-weight: 700; }
+    h2 { margin: 28px 16px 6px; font-size: 13px; font-weight: 400; color: var(--secondary); }
+    .sub { margin: 0 4px 16px; font-size: 15px; color: var(--secondary); overflow-wrap: anywhere; }
+    .card { background: var(--card); border-radius: 12px; overflow: hidden; }
+    .card + .card { margin-top: 12px; }
+
+    /* 모드 · 안내 */
+    .mode {
+      display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 12px;
+      font-size: 15px; font-weight: 600; color: var(--tone-text); background: color-mix(in srgb, var(--tone) 14%, var(--card));
+    }
+    .mode::before { content: ""; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--tone); }
+    .mode[data-mode="pending"] { --tone: var(--gray); --tone-text: var(--secondary); font-weight: 400; }
+    .mode[data-mode="unknown"] { --tone: var(--gray); --tone-text: var(--gray-text); }
+    .mode[data-mode="mock"] { --tone: var(--orange); --tone-text: var(--orange-text); }
+    .mode[data-mode="partial"] { --tone: var(--indigo); --tone-text: var(--indigo-text); }
+    .mode[data-mode="real"] { --tone: var(--green); --tone-text: var(--green-text); }
+    .notice { margin: 8px 4px 0; font-size: 13px; color: var(--secondary); }
+    .notice[data-warn="true"] { color: var(--orange-text); font-weight: 600; }
+
+    /* 녹음 카드 */
+    .recorder { margin-top: 16px; padding: 18px 16px 22px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+    .banner { align-self: stretch; padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--red) 12%, var(--card)); }
+    .banner strong { display: block; font-size: 15px; color: var(--red-text); }
+    .banner .why { display: block; margin-top: 2px; font-size: 13px; color: var(--secondary); overflow-wrap: anywhere; }
+    .banner .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .chip {
+      --tone: var(--gray); --tone-text: var(--gray-text);
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; color: var(--tone-text); background: color-mix(in srgb, var(--tone) 15%, transparent);
+    }
+    .chip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+    [data-state="recording"] .chip { --tone: var(--red); --tone-text: var(--red-text); }
+    [data-state="recording"] .chip::before { animation: pulse 1.2s ease-in-out infinite; }
+    [data-state="sending"] .chip { --tone: var(--blue); --tone-text: var(--blue-text); }
+    [data-state="sending"] .chip::before { width: 10px; height: 10px; background: none; border: 2px solid var(--tone); border-right-color: transparent; animation: spin 0.8s linear infinite; }
+    [data-state="playing"] .chip { --tone: var(--green); --tone-text: var(--green-text); }
+    [data-state="playing"] .chip::before { width: 8px; height: 9px; border-radius: 0; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+    [data-state="error"] .chip { --tone: var(--orange); --tone-text: var(--orange-text); }
+    [data-state="error"] .chip::before { content: "!"; width: 14px; height: 14px; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #fff; }
+
+    #meter { width: 100%; height: 56px; color: var(--ring); }
+    [data-state="recording"] #meter { color: var(--red); }
+    .progress { width: 100%; display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--secondary); font-variant-numeric: tabular-nums; }
+    .track { flex: 1; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+    .track span { display: block; width: 0; height: 100%; background: var(--green); }
+
+    .rec {
+      position: relative; width: 84px; height: 84px; padding: 0; border: 4px solid var(--ring); border-radius: 50%;
+      background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .rec::after {
+      content: ""; position: absolute; inset: 0; margin: auto; width: 66px; height: 66px; border-radius: 50%; background: var(--red);
+      transition: width 0.2s ease, height 0.2s ease, border-radius 0.2s ease, background-color 0.2s ease;
+    }
+    [data-state="recording"] .rec::after { width: 32px; height: 32px; border-radius: 8px; }
+    .rec:disabled { cursor: default; }
+    .rec:disabled::after { background: var(--ring); }
+    .rec:focus-visible, .btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+    .timer { margin: 0; font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .timer small { font-size: 15px; color: var(--secondary); }
+    .long { margin: -10px 0 0; font-size: 13px; font-weight: 600; color: var(--orange-text); }
+
+    .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
+    .btn.tinted { color: var(--blue-text); background: color-mix(in srgb, var(--blue) 15%, transparent); }
+    .btn.filled { color: #fff; background: var(--blue); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
+
+    /* 목록 (inset grouped) */
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list li { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; padding: 10px 16px; }
+    .list li + li::before { content: ""; position: absolute; top: 0; left: 16px; right: 0; border-top: 0.5px solid var(--sep); }
+    .k { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .name { display: flex; align-items: center; gap: 8px; }
+    .v { text-align: right; color: var(--secondary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .wide .v { flex-basis: 100%; text-align: left; color: var(--label); }
+    .detail { flex-basis: 100%; font-size: 13px; color: var(--secondary); overflow-wrap: anywhere; }
+    .detail:empty { display: none; }
+    #arrival[data-ok="true"] { color: var(--green-text); }
+    #arrival[data-ok="false"] { color: var(--orange-text); font-weight: 600; }
+
+    /* 출처 배지: 색과 글자를 같이 쓴다 */
+    .badge {
+      display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 16px; white-space: nowrap;
+      color: var(--tone-text); background: color-mix(in srgb, var(--tone) 15%, transparent);
+    }
+    .badge[data-source=""] { display: none; }
+    .badge[data-source="browser"] { --tone: var(--blue); --tone-text: var(--blue-text); }
+    .badge[data-source="server"] { --tone: var(--indigo); --tone-text: var(--indigo-text); }
+    .badge[data-source="real"] { --tone: var(--green); --tone-text: var(--green-text); }
+    .badge[data-source="mock"] { --tone: var(--orange); --tone-text: var(--orange-text); }
+    .badge[data-source="unknown"] { --tone: var(--gray); --tone-text: var(--gray-text); }
+
+    /* 시간 누적 막대 */
+    .stack { display: flex; height: 12px; margin: 16px 16px 6px; border-radius: 6px; overflow: hidden; background: var(--fill); }
+    .stack span { flex: 0 1 0; min-width: 0; transition: flex-grow 0.3s ease; }
+    .dot { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+    .stt { background: var(--teal); }
+    .llm { background: var(--indigo); }
+    .tts { background: var(--pink); }
+
+    footer { margin: 24px 16px 0; font-size: 12px; color: var(--secondary); }
+
+    @keyframes pulse { 50% { opacity: 0.35; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body data-state="idle">
+<main>
+  <h1>한 턴 음성 왕복</h1>
+  <p class="sub">PoC · 서버 <span id="server"></span></p>
+
+  <div id="mode" class="mode" data-mode="pending" role="status">연결 방식은 첫 응답 뒤에 표시돼요</div>
+  <p id="notice" class="notice" hidden></p>
+
+  <section class="card recorder" aria-label="녹음">
+    <div id="error" class="banner" role="alert" hidden>
+      <strong id="error-title"></strong>
+      <span id="error-detail" class="why"></span>
+      <div class="actions">
+        <button id="retry" class="btn filled" type="button">다시 보내기</button>
+        <button id="rerecord" class="btn tinted" type="button">다시 녹음</button>
+      </div>
+    </div>
+    <span id="state" class="chip">대기</span>
+    <canvas id="meter" aria-hidden="true"></canvas>
+    <div id="progress" class="progress" hidden>
+      <span class="track"><span id="progress-fill"></span></span><span id="progress-time"></span>
+    </div>
+    <button id="record" class="rec" type="button" aria-label="녹음 시작"></button>
+    <p class="timer"><span id="timer">0:00.0</span> <small id="timer-max"></small></p>
+    <p id="long" class="long" hidden>20초가 지났어요</p>
+    <button id="replay" class="btn tinted" type="button" hidden>▶︎ 내 녹음 다시 듣기</button>
+  </section>
+
+  <h2>보낸 녹음</h2>
+  <ul class="card list">
+    <li><span class="k">형식<span class="badge" data-source="browser">브라우저 측정</span></span><span class="v" id="sent-type">-</span></li>
+    <li><span class="k">크기<span class="badge" data-source="browser">브라우저 측정</span></span><span class="v" id="sent-size">-</span></li>
+    <li><span class="k">길이<span class="badge" data-source="browser">브라우저 측정</span></span><span class="v" id="sent-length">-</span></li>
+    <li class="wide">
+      <span class="k">서버 도착<span class="badge" id="b-arrival" data-source=""></span></span>
+      <span class="v" id="arrival">-</span><span class="detail" id="arrival-detail"></span>
+    </li>
+  </ul>
+
+  <h2>응답</h2>
+  <ul class="card list">
+    <li class="wide">
+      <span class="k">인식한 말<span class="badge" id="b-stt" data-source=""></span></span>
+      <span class="v" id="transcript">-</span><span class="detail" id="p-stt"></span>
+    </li>
+    <li class="wide">
+      <span class="k">응답 문장<span class="badge" id="b-llm" data-source=""></span></span>
+      <span class="v" id="reply">-</span><span class="detail" id="p-llm"></span>
+    </li>
+    <li>
+      <span class="k">응답 음성<span class="badge" id="b-tts" data-source=""></span></span>
+      <span class="v" id="reply-audio">-</span><span class="detail" id="p-tts"></span>
+    </li>
+  </ul>
+
+  <h2>시간</h2>
+  <div class="card">
+    <div class="stack" aria-hidden="true"><span class="stt" id="stack-stt"></span><span class="llm" id="stack-llm"></span><span class="tts" id="stack-tts"></span></div>
+    <ul class="list">
+      <li><span class="k"><span class="name"><span class="dot stt"></span>STT</span><span class="badge" id="bt-stt" data-source=""></span></span><span class="v" id="t-stt">-</span></li>
+      <li><span class="k"><span class="name"><span class="dot llm"></span>LLM</span><span class="badge" id="bt-llm" data-source=""></span></span><span class="v" id="t-llm">-</span></li>
+      <li><span class="k"><span class="name"><span class="dot tts"></span>TTS</span><span class="badge" id="bt-tts" data-source=""></span></span><span class="v" id="t-tts">-</span></li>
+      <li><span class="k">서버 전체<span class="badge" data-source="server">서버 측정</span></span><span class="v" id="t-total">-</span></li>
+    </ul>
+  </div>
+  <ul class="card list">
+    <li><span class="k">왕복 (전송 → 응답)<span class="badge" data-source="browser">브라우저 측정</span></span><span class="v" id="t-round">-</span></li>
+    <li><span class="k">음성 시작까지<span class="badge" data-source="browser">브라우저 측정</span></span><span class="v" id="t-audio">-</span></li>
+  </ul>
+
+  <footer>목표 G19 · 명세 docs/features/1-one-turn-audio.md<br>배지: 브라우저 측정 · 서버 측정 · 서버 실제 · 목 (가짜) · 미표시</footer>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
