@@ -25,7 +25,7 @@ B 보호자 앱       BE-B             A 어르신 앱       BE-A               
 | # | 연결점 | 누구와 누구 | 핵심 API · 인터페이스 | MVP 단계 |
 | --- | --- | --- | --- | --- |
 | 1 | 로그인 · 어르신 등록 | B ↔ BE-B | `POST /auth/register` · `/auth/login` · `POST /elders` | 질문·시간 등록 |
-| 2 | 시간 · 6영역 설정 | B ↔ BE-B | `GET·PUT /elders/{id}/question-config` | 질문·시간 등록 |
+| 2 | 시간 · 질문 구성 설정 | B ↔ BE-B | `GET·PUT /elders/{id}/question-config` | 질문·시간 등록 |
 | 3 | 연결 코드 발급 | B ↔ BE-B | `POST /elders/{id}/pairing-codes` | 기기 등록 |
 | 4 | 어르신 연결 · 기기 토큰 | A ↔ BE-B | `POST /elder/pair` · `POST /elder/consents` | 기기 등록 |
 | 5 | 푸시 구독 · 발송 | A ↔ BE-B (+B의 HTTPS) | `PUT /elder/push-subscription` · PUSH_ALERT 작업 | 알람 + 대화 |

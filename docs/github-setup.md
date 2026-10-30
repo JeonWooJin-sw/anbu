@@ -27,7 +27,9 @@ git remote add origin https://github.com/<주인아이디>/anbu.git
 git push -u origin main
 ```
 
-> push 전에 `docs/product-spec.md`를 제품기획서 최종본으로 교체한다.
+> 첫 push는 끝났다(10/27). `docs/product-spec.md`는 아직 자리만 있으니 제품기획서 최종본을 PR로 교체한다.
+>
+> **2 · 4 · 5 · 6절은 `scripts/setup-github.sh` 한 번으로 끝난다.** 3절(main 보호)은 팀원 첫 PR 뒤에 손으로 건다.
 
 ## 2. Settings → General
 
@@ -81,11 +83,11 @@ git push -u origin main
 
 | 이름 | 마감 |
 | --- | --- |
-| W1 뼈대 + 계약 | 10/18 |
-| W2 연결 + 설정 + 1문항 | 10/25 |
-| W3 6문항 + 결과 | 11/1 |
-| W4 AWS 배포 | 11/8 |
-| W5 중간 발표 | 11/12 |
+| M1 PoC · 한 턴 준비 | 11/1 |
+| M2 한 턴 왕복 · 설정 · 푸시 | 11/4 |
+| M3 3~4턴 · 요약 · AWS | 11/8 |
+| M4 중간 발표 | 11/12 |
+| M5 최종 발표 | 12/17 |
 
 ## 6. 초대
 
