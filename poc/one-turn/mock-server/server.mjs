@@ -29,6 +29,7 @@ const ERRORS = {                     // 명세 3.6: [HTTP, retryable]
   TIMEOUT: [504, true],
   INTERNAL_ERROR: [500, true],
 };
+const STAGES = ["stt", "llm", "tts"];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATIC_TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8" };
 
@@ -108,7 +109,7 @@ async function runTurn(meta, audio, startedAt, requestId) {
   let out;
   try {
     const bytes = new Uint8Array(await audio.arrayBuffer());
-    out = await Promise.race([processTurn({ audio: bytes, mimeType: meta.mimeType, meta, signal }), timedOut]);
+    out = await Promise.race([processTurn({ audio: bytes, mimeType: audio.type || meta.mimeType, meta, signal }), timedOut]);
   } catch (err) {
     if (signal.aborted) throw new TurnError("TIMEOUT", `processing exceeded ${DEADLINE_MS}ms`);
     throw err;
@@ -119,6 +120,8 @@ async function runTurn(meta, audio, startedAt, requestId) {
     transcript: out.transcript,
     reply: { text: out.reply.text, audioUrl: out.reply.audioUrl ?? `/poc/turns/${meta.turnId}/audio` },
     timings: { sttMs, llmMs, ttsMs, totalMs: Math.round(performance.now() - startedAt) },
+    providers: Object.fromEntries(STAGES.map((stage) => [stage, out.providers?.[stage] ?? "unknown"])),
+    received: { bytes: audio.size, mimeType: audio.type || meta.mimeType, durationMs: null, ...out.received },
     requestId,
   };
   return { body, audio: out.reply.audio };
