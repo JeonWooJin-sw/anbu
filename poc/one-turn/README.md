@@ -13,7 +13,7 @@ poc/one-turn/
 │  ├─ api.js               서버 호출은 이 파일에만 있다 (서버 주소 · 응답 모양)
 │  ├─ recorder.js          녹음 (webm/opus → mp4 순, 60초 자동 정지)
 │  └─ player.js            재생 (Audio 요소 하나를 첫 탭에서 활성화해 재사용)
-└─ mock-server/            Node 20 표준 라이브러리만 사용 (npm install 불필요)
+└─ mock-server/            Node 20 이상, 표준 라이브러리만 사용 (npm install 불필요)
    ├─ server.mjs           라우팅 · CORS · 클라이언트 서빙 · 입력 검사 · 멱등 · 응답 음성 제공
    └─ processor.mjs        한 턴 처리 — 실제 모델은 이 파일만 바꿔 끼운다
 ```
