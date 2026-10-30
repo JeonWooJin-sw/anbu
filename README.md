@@ -93,6 +93,7 @@ anbu/
 ├─ infra/aws/             AWS compose · Caddyfile             (B + 운영 계정 소유자)
 ├─ scripts/               dashboard.mjs(기록 받기) · 이후 deploy · pause · backup 등 (B)
 ├─ evaluation/            합성 세트 · 녹음 테스트 · 결과        (BE-A)
+├─ poc/                   앱과 분리된 PoC · 목 서버 (one-turn: 한 턴 음성 왕복) (A)
 ├─ dashboard/             개발 현황 대시보드 · 목표(goals.js) · 팀(team.json)
 ├─ docs/                  기획 문서 · 결정 · 연결점 · 그림
 │  ├─ decisions/          결정 기록 (ADR)
