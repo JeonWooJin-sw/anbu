@@ -11,6 +11,8 @@
 - 방법 1: 백엔드가 이 명세대로 자기 서버(언어 무관)를 만들고, 클라이언트를 `?server=http://localhost:8080`처럼 그 주소로 붙인다.
 - 방법 2: 목 서버의 `processor.mjs` 파일 하나만 바꿔 실제 STT · LLM · TTS를 부른다.
 
+어느 방법이든 응답의 `providers`를 실제 업체 · 모델 이름으로 채워야 한다(3.4). 그래야 화면에서 실제 연결로 보이고, 진짜로 연결됐는지 화면만 보고 확인할 수 있다.
+
 이 문서는 그 한 턴의 API 명세다. 실제 STT · LLM · TTS 호출은 백엔드 몫이고 여기서 만들지 않는다.
 
 ## 2. 이렇게 만든다
@@ -22,9 +24,10 @@ PoC 코드는 다음 PR에서 `poc/one-turn/`에 올린다.
   - 상태: 대기 → 녹음 중 → 전송 중 → 재생 중 → 대기. 전송 중과 재생 중에는 마이크를 끈다(반이중).
   - 재생: 첫 탭에서 Audio 요소 하나를 활성화해 재사용한다(iOS 자동재생 제약 대비).
   - 화면: transcript, reply.text, timings, 보낸 mime · 크기를 보여 주고, 오류 코드마다 다른 안내를 보여 준다.
+  - 진짜 · 가짜 구분: 값마다 출처(브라우저 측정 · 서버 실제 · 목)를 글자 배지로 붙이고, 맨 위에 모드(목 · 일부 실제 · 실제)를 표시한다. 보낸 녹음과 `received`를 비교해 입력이 제대로 도착했는지 보여 준다.
 - **mock-server/**: Node 20 표준 라이브러리만 쓴다(`npm install` 불필요).
   - `server.mjs`: 라우팅, CORS, 클라이언트 서빙, 입력 검사(3.3), 응답 음성 제공(`audioUrl`).
-  - `processor.mjs`: 한 턴 처리를 맡는다. 입력은 `{ audio(bytes), mimeType, meta }`이고 출력은 `{ transcript, reply: { text, audio: { bytes, mimeType } }, timings }`이다. 응답 음성은 `server.mjs`가 메모리에 잠시 두고 `audioUrl`을 만든다. 지금은 고정 문장과 코드로 만든 짧은 WAV 신호음을 돌려준다.
+  - `processor.mjs`: 한 턴 처리를 맡는다. 입력은 `{ audio(bytes), mimeType, meta }`이고 출력은 `{ transcript, reply: { text, audio: { bytes, mimeType } }, timings, providers, received }`이다. 응답 음성은 `server.mjs`가 메모리에 잠시 두고 `audioUrl`을 만든다. 지금은 고정 문장과 코드로 만든 짧은 WAV 신호음을 돌려주고, `providers`는 모두 `"mock"`, `received`는 실제로 받은 값이다.
   - 로그에는 크기 · mime · 처리 시간만 남긴다. 받은 음성과 transcript는 로그나 파일로 남기지 않는다.
 
 ## 3. 다른 사람과의 약속 — 한 턴 API (PoC)
@@ -89,9 +92,13 @@ curl -s http://localhost:8000/poc/turns \
 | `reply.text` | 응답 문장. 질문 문장 규칙을 따른다(존댓말, 한 번에 하나, 진단 · 처방 · 복용 지시 금지, 부정의문문 금지) |
 | `reply.audioUrl` | 응답 음성 주소(아래). 절대 URL이나 서버 기준 경로 |
 | `timings` | `sttMs` · `llmMs` · `ttsMs` · `totalMs` (정수, ms) |
+| `providers` | 단계별 처리 주체 `{ stt, llm, tts }`. 목이면 `"mock"`, 실제면 `"<업체>:<모델>"` (예: `"openai:gpt-4o-mini-transcribe"`) |
+| `received` | 서버가 실제로 받은 음성 `{ bytes, mimeType, durationMs }` |
 | `requestId` | 서버가 만든 요청 ID (v4 4.1) |
 
 - **`timings`는 백엔드의 한 턴 지연 종합 테스트용이다.** `totalMs`는 서버가 요청을 받은 때부터 응답을 만든 때까지의 실제 시간이다(변환 · 대기 포함, 세 값의 합이 아님). STT+LLM 통합형(중간기획서 6.0)이면 `sttMs`는 `null`이고 `llmMs`에 STT가 포함된다. 음성 내려받기 시간은 포함하지 않고, 클라이언트가 따로 잰다.
+- **`providers`는 실제로 연결됐는지 화면에서 확인하는 용도다.** `"mock"`이면 목, 그 밖의 값은 실제 처리로 본다. `processor.mjs`를 교체하거나 자기 서버를 만들면 **반드시 실제 업체 · 모델 이름으로 채운다.** 통합형이면 `stt`와 `llm`에 같은 이름을 쓴다. 목 서버는 processor가 값을 주지 않은 단계를 `"unknown"`으로 내보내고, 화면은 "미표시"로 보여 준다.
+- **`received`는 입력이 제대로 도착했는지 확인하는 용도다.** `bytes` · `mimeType`은 받은 파일 파트 그대로, `durationMs`는 서버가 디코딩해 잰 길이다(재지 않으면 `null`, 목 서버는 WAV만 잰다). 클라이언트는 보낸 크기 · 형식 · 길이와 비교한다.
 - **응답 음성은 `audioUrl`로 준다(base64 아님).** 이유는 세 가지다.
   1. 최종 계약(v4 4.4)이 READY 응답에서 `audioUrl`을 쓴다. 나중에 흡수할 때 클라이언트 재생 코드가 그대로 간다.
   2. v4 3.5가 TTS 결과를 mp3 객체로 저장하고 읽기 URL을 주는 구조다.
@@ -110,6 +117,8 @@ curl -s http://localhost:8000/poc/turns \
     "audioUrl": "/poc/turns/3f1c9a52-7d4e-4b8a-9c1e-2a6b5d8f0e17/audio"
   },
   "timings": { "sttMs": 820, "llmMs": 1450, "ttsMs": 610, "totalMs": 2950 },
+  "providers": { "stt": "mock", "llm": "mock", "tts": "mock" },
+  "received": { "bytes": 59904, "mimeType": "audio/webm;codecs=opus", "durationMs": 3184 },
   "requestId": "b7d2e9f0-4a1c-4e8b-8f3d-6c5a2b1e9d04"
 }
 ```
@@ -167,7 +176,7 @@ curl -s http://localhost:8000/poc/turns \
 | meta: turnId · mimeType · durationMs · recordedAt | meta: turnId · seq · questionId · speechMs · noSpeech · clientTiming | seq · questionId 추가, durationMs ↔ speechMs 정리 |
 | 음성: 브라우저 원본(webm · mp4) | 4.5: WAV 16kHz mono | PoC 결과로 계약 v1에서 다시 정한다 |
 | 응답에 다음 문장과 음성이 바로 온다 | 해석 결과(result · choice · polarity) + `next.action`. 준비 중이면 `WAIT` → `questions/{id}` 폴링 → `READY`의 `next.text` · `next.audioUrl` | `reply` → READY의 `next`. 재생 · 반이중 코드는 그대로 쓰고 폴링만 추가 |
-| `transcript` · `timings`를 응답에 넣음 | 응답에 없음 | 응답에서 빼고 서버 기록 · 측정으로 옮기는 것을 추천 |
+| `transcript` · `timings` · `providers` · `received`를 응답에 넣음 | 응답에 없음 | 응답에서 빼고 서버 기록 · 측정으로 옮기는 것을 추천(`providers`는 v4 7.1의 providerId · modelId 기록) |
 | 오류에 `retryable` | 4.1: code · message · requestId · details | 계약 v1에서 넣을지 정한다 |
 
 ### 3.9 백엔드 확인 요청
@@ -181,13 +190,15 @@ curl -s http://localhost:8000/poc/turns \
 - [ ] 오류 코드 6개 · HTTP 상태 · `retryable` 값
 - [ ] 같은 `turnId` 재전송에 같은 결과를 돌려주는지(멱등)
 - [ ] `?server=`로 붙일 때 CORS 허용
+- [ ] `providers`: processor를 교체하면 단계별 실제 업체 · 모델 이름으로 채우는지(`"mock"`이면 화면에 목으로 보인다)
+- [ ] `received`: 받은 bytes · mimeType을 그대로, durationMs를 디코딩한 길이로 채울 수 있는지
 - [ ] 받은 음성 · transcript를 로그 · 파일에 남기지 않는지(크기 · mime · timings만)
 
 ## 4. 기획서와 다른 점
 
 1. **송신 형식이 브라우저 원본(webm/opus, mp4/aac)이다.** v4 4.5는 WAV mono PCM16 16kHz다. 중간기획서 4절(9주차 회의)이 "서버가 둘 다 받거나 변환한다"는 전제를 정했다. 클라이언트 WAV 인코딩을 만들기 전에 PoC로 서버 변환 비용부터 본다. 계약 v1에서 다시 정한다.
 2. **경로가 `/poc/turns`이고 동기 응답이며 callId · questionId · 인증이 없다.** v4 4.3 · 4.4와 다르다. 통화 생성 · 질문 계획(G10 · G11) 없이 한 턴만 시험하기 위해서다. 3.8대로 흡수한다.
-3. **오류에 `retryable`을 더했고 응답에 `transcript` · `timings`를 넣었다.** v4 4.1 · 4.4에는 없다. 재전송 판단과 PoC 측정용이다.
+3. **오류에 `retryable`을 더했고 응답에 `transcript` · `timings` · `providers` · `received`를 넣었다.** v4 4.1 · 4.4에는 없다. 재전송 판단, PoC 측정, 실제 연결 · 입력 도착 확인용이다.
 
 ## 5. 완료 기준
 
@@ -196,6 +207,7 @@ curl -s http://localhost:8000/poc/turns \
 - [ ] 사파리(mp4/aac): 같은 흐름
 - [ ] `?server=`로 다른 주소의 서버에 붙는다
 - [ ] 오류 코드별 안내가 다르게 나온다
+- [ ] 화면에서 실제 값과 목 값이 글자 배지로 구분되고, 서버가 같은 녹음을 받았는지 보인다
 - [ ] 받은 음성 · transcript가 로그 · 파일에 남지 않는다
 
 ## 6. 확인 방법
