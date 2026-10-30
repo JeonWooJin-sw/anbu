@@ -18,7 +18,7 @@
 PoC 코드는 다음 PR에서 `poc/one-turn/`에 올린다.
 
 - **client/**: `index.html`과 JS로 만들고 빌드 없이 동작한다. 서버 주소는 `?server=`로 받고, 없으면 같은 출처(목 서버가 클라이언트도 서빙)를 쓴다.
-  - 녹음: `MediaRecorder.isTypeSupported`로 `audio/webm;codecs=opus` → `audio/mp4` 순으로 고른다. 30초가 되면 자동으로 정지하고, 0.5초 미만은 보내지 않는다.
+  - 녹음: `MediaRecorder.isTypeSupported`로 `audio/webm;codecs=opus` → `audio/mp4` 순으로 고른다. 60초가 되면 자동으로 정지하고, 0.5초 미만은 보내지 않는다.
   - 상태: 대기 → 녹음 중 → 전송 중 → 재생 중 → 대기. 전송 중과 재생 중에는 마이크를 끈다(반이중).
   - 재생: 첫 탭에서 Audio 요소 하나를 활성화해 재사용한다(iOS 자동재생 제약 대비).
   - 화면: transcript, reply.text, timings, 보낸 mime · 크기를 보여 주고, 오류 코드마다 다른 안내를 보여 준다.
@@ -75,8 +75,8 @@ curl -s http://localhost:8000/poc/turns \
 | 항목 | 값 | 넘으면 |
 | --- | --- | --- |
 | 최소 길이 | 0.5초 (`durationMs` ≥ 500), 0바이트 불가 | `AUDIO_TOO_SHORT` |
-| 최대 길이 | 30초. 클라이언트는 30초에 자동 정지하고, 서버는 측정 오차를 감안해 31,000ms 초과만 거절한다 | `AUDIO_TOO_LONG` |
-| 최대 크기 | 2MB (v4 4.5와 같음. 30초 압축 녹음은 보통 이보다 훨씬 작다) | `AUDIO_TOO_LONG` |
+| 최대 길이 | 60초 (v4 4.5와 같음). 20초가 지나면 화면에 표시만 한다. 클라이언트는 60초에 자동 정지하고, 서버는 측정 오차를 감안해 61,000ms 초과만 거절한다 | `AUDIO_TOO_LONG` |
+| 최대 크기 | 2MB (v4 4.5와 같음. 60초 압축 녹음은 보통 이보다 작다) | `AUDIO_TOO_LONG` |
 
 서버는 `meta.durationMs`로 먼저 검사하고, 디코딩한 실제 길이로 다시 검사해도 된다.
 
@@ -129,7 +129,7 @@ curl -s http://localhost:8000/poc/turns \
 | code | HTTP | retryable | 언제 | 클라이언트 안내 |
 | --- | --- | --- | --- | --- |
 | `AUDIO_TOO_SHORT` | 422 | false | 0.5초 미만 · 0바이트 | 조금 더 길게 말씀해 주세요 |
-| `AUDIO_TOO_LONG` | 413 | false | 31,000ms 초과 · 2MB 초과 | 조금 짧게 다시 말씀해 주세요 |
+| `AUDIO_TOO_LONG` | 413 | false | 61,000ms 초과 · 2MB 초과 | 조금 짧게 다시 말씀해 주세요 |
 | `AUDIO_UNSUPPORTED_FORMAT` | 415 | false | 3.2에 없는 형식 | 이 기기의 녹음 형식을 서버가 받지 못했어요 (개발자 확인) |
 | `INVALID_REQUEST` | 400 | false | `audio` · `meta` 누락, meta JSON 오류 | 요청 형식 오류 (개발자 확인) |
 | `TIMEOUT` | 504 | true | 서버 16초 초과 (클라이언트 20초 초과도 같은 안내) | 응답이 늦어지고 있어요 + 다시 보내기 버튼 |
@@ -173,7 +173,7 @@ curl -s http://localhost:8000/poc/turns \
 ### 3.9 백엔드 확인 요청
 
 - [ ] 송신 형식: webm/opus와 mp4/aac를 그대로 받을지, 서버에서 변환할지. 선정한 STT가 받는 형식은 무엇인지
-- [ ] 한도 0.5초 / 30초(서버 31,000ms) / 2MB가 STT 1회 제한과 맞는지
+- [ ] 한도 0.5초 / 60초(서버 61,000ms) / 2MB가 STT 1회 제한과 맞는지
 - [ ] 응답 음성: TTS 출력이 mp3인지, wav를 그대로 보내도 되는지
 - [ ] `audioUrl`: 서버 경로로 줄지 임시 URL로 줄지, 10분 유효가 가능한지
 - [ ] `timings`: 분리형 · 통합형에서 각 값을 어떻게 채울지, `totalMs`의 기준점
@@ -186,9 +186,8 @@ curl -s http://localhost:8000/poc/turns \
 ## 4. 기획서와 다른 점
 
 1. **송신 형식이 브라우저 원본(webm/opus, mp4/aac)이다.** v4 4.5는 WAV mono PCM16 16kHz다. 중간기획서 4절(9주차 회의)이 "서버가 둘 다 받거나 변환한다"는 전제를 정했다. 클라이언트 WAV 인코딩을 만들기 전에 PoC로 서버 변환 비용부터 본다. 계약 v1에서 다시 정한다.
-2. **최대 30초에서 자동 정지한다.** v4 4.5는 최대 60초이고 말 중간에 자르지 않는다. PoC는 짧은 대답 한 턴의 지연을 재는 것이 목적이라 전송 크기와 STT 1회 길이를 작게 잡았다. VAD 말 끝 감지가 들어가는 실제 앱(G13)은 v4 기준을 따른다.
-3. **경로가 `/poc/turns`이고 동기 응답이며 callId · questionId · 인증이 없다.** v4 4.3 · 4.4와 다르다. 통화 생성 · 질문 계획(G10 · G11) 없이 한 턴만 시험하기 위해서다. 3.8대로 흡수한다.
-4. **오류에 `retryable`을 더했고 응답에 `transcript` · `timings`를 넣었다.** v4 4.1 · 4.4에는 없다. 재전송 판단과 PoC 측정용이다.
+2. **경로가 `/poc/turns`이고 동기 응답이며 callId · questionId · 인증이 없다.** v4 4.3 · 4.4와 다르다. 통화 생성 · 질문 계획(G10 · G11) 없이 한 턴만 시험하기 위해서다. 3.8대로 흡수한다.
+3. **오류에 `retryable`을 더했고 응답에 `transcript` · `timings`를 넣었다.** v4 4.1 · 4.4에는 없다. 재전송 판단과 PoC 측정용이다.
 
 ## 5. 완료 기준
 
