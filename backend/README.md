@@ -20,3 +20,18 @@ Java 21 · Spring Boot 단일 애플리케이션(기능별 모듈) · PostgreSQL
 - 로그에 대화 원문, 녹음, 토큰, 연락처를 남기지 않는다.
 
 **참고:** 개발기획서 v4 2.3 구조 · 3장 데이터 · 4장 API · 5장 동작
+
+## 로컬 실행
+
+Java 21과 Docker가 필요하다.
+
+```bash
+cd backend
+docker compose up -d          # PostgreSQL 17 (PC에 이미 5432가 있으면 ANBU_DB_PORT=5433 docker compose up -d)
+./gradlew bootRun             # 5433을 썼다면 DB_URL=jdbc:postgresql://localhost:5433/anbu ./gradlew bootRun
+curl localhost:8080/api/v1/actuator/health
+./gradlew test                # Testcontainers가 PostgreSQL을 직접 띄운다 (Docker만 켜 두면 된다)
+```
+
+- 기본 프로필은 `local`이다. 로그인(G04) 전까지 **테스트 보호자**(`00000000-0000-0000-0000-000000000001`)로 동작한다.
+- DB 구조는 Flyway(`src/main/resources/db/migration`)가 만든다. JPA는 검사(`validate`)만 한다.

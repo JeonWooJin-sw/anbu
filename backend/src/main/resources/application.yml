@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: anbu
+  profiles:
+    default: local
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/anbu}
+    username: ${DB_USERNAME:anbu}
+    password: ${DB_PASSWORD:anbu}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  servlet:
+    context-path: /api/v1
+
+anbu:
+  dev:
+    # 로그인(G04) 전까지 쓰는 개발용 보호자. local 프로필에서만 켠다.
+    test-guardian:
+      enabled: false
+      id: 00000000-0000-0000-0000-000000000001
+  elder:
+    max-check-times: 2              # 하루 안부 횟수 상한 (v4 부록 E)
+    min-check-interval-minutes: 60  # 안부 시간 최소 간격 (초안)
+  fixed-question:
+    max-active: 5                   # 활성 고정 질문 상한 (Q-12 초안)
+    max-length: 60
