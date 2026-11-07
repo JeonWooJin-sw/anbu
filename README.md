@@ -46,7 +46,7 @@ v4 끝의 참고 목록에 있는 이전 판(v1·v2·v2.1)과 리서치 문서�
 | FE/Infra A · 어르신 앱 + AWS 리소스 | `apps/elder-pwa`, `infra/aws`(EC2·VPC·보안 그룹·IAM·CloudWatch) | @ |
 | FE/Infra B · 보호자 앱 + 배포 자동화 | `apps/guardian-pwa`, `infra/local`, `scripts`, `.github`(Compose·Caddy·HTTPS·Actions) | @ |
 | BE-A · AI·대화 | `backend`의 call · dialog · generation · provider | @Kangminseong1 |
-| BE-B · 데이터·일정 | `backend`의 guardian · elder · pairing · schedule · notification · rules · summary | @ |
+| BE-B · 데이터·일정 | `backend`의 guardian · elder · pairing · schedule · notification · rules · summary | @ahyeon24 |
 | 운영 계정 소유자 | AWS Learner Lab 배포 계정 (4명 중 1명 겸임) | @ |
 
 역할 분담은 10/15 회의안 기준이다. PWA 초기 설정·푸시 구조·AWS 배포 검증은 A와 B가 함께 한다.

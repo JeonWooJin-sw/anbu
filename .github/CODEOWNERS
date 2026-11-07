@@ -3,7 +3,7 @@
 # 아래쪽 줄이 위쪽 줄보다 우선한다.
 
 # * 는 기본값: 어디에도 안 걸리는 파일(docs 등)은 전원 중 1명
-# *                       @A아이디 @B아이디 @Kangminseong1 @BEB아이디
+# *                       @A아이디 @B아이디 @Kangminseong1 @ahyeon24
 
 # /apps/elder-pwa/        @A아이디
 # /apps/guardian-pwa/     @B아이디
@@ -13,6 +13,6 @@
 # /packages/ui/           @A아이디 @B아이디
 /evaluation/              @Kangminseong1
 # /.github/               @B아이디
-# /backend/               @Kangminseong1 @BEB아이디
-# /packages/catalog/      @Kangminseong1 @BEB아이디
-# /packages/contracts/    @A아이디 @B아이디 @Kangminseong1 @BEB아이디
+/backend/                 @Kangminseong1 @ahyeon24
+/packages/catalog/        @Kangminseong1 @ahyeon24
+# /packages/contracts/    @A아이디 @B아이디 @Kangminseong1 @ahyeon24
