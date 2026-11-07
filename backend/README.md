@@ -41,8 +41,11 @@ curl localhost:8080/api/v1/actuator/health
 | 메서드 · 경로 | 하는 일 |
 | --- | --- |
 | `POST /elders` | 등록. `basic` 필수, `conditions` · `medications` · `checkTimes`는 선택 |
-| `GET /elders` · `GET /elders/{id}` | 목록 · 상세 |
+| `GET /elders` · `GET /elders/{id}` | 목록 · 상세 (`configNeedsValidation`: 구성 확정이 필요한지) |
 | `PATCH /elders/{id}` | `version` 필수. 보낸 묶음만 통째로 바꾼다. 버전이 다르면 409 |
 | `POST /elders/{id}/consents` · `DELETE …/consents/{type}` | 보호자 고지 확인(`GUARDIAN_NOTICE`) · 건강 정보 동의(`HEALTH_INFO`) |
+| `GET · POST /elders/{id}/fixed-questions` · `PATCH · DELETE …/{qid}` | 고정 질문. 틀은 `YES_NO` · `THREE_LEVEL` · `FREE`, 활성 5개까지 |
+| `GET /elders/{id}/question-config` | `preview`(지금 설정) · `active`(확정본) · `needsValidation` |
+| `PUT /elders/{id}/question-config` | 지금 설정을 새 ACTIVE 버전으로 확정. 바뀐 게 없으면 그대로 |
 
 오류는 `{error:{code,message,requestId,details}}`. 입력 형식 400, 남의 어르신 404, 버전 충돌 409, 규칙 위반 422.

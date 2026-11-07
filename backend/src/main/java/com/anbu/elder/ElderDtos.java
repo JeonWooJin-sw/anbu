@@ -64,6 +64,8 @@ public final class ElderDtos {
             List<MedicationView> medications,
             @JsonFormat(pattern = "HH:mm") List<LocalTime> checkTimes,
             List<ConsentView> consents,
+            UUID activeQuestionConfigId,
+            boolean configNeedsValidation,
             long version,
             Instant createdAt,
             Instant updatedAt) {}

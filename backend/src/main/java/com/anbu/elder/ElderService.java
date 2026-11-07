@@ -10,6 +10,7 @@ import com.anbu.elder.ElderDtos.MedicationInput;
 import com.anbu.elder.ElderDtos.MedicationView;
 import com.anbu.elder.ElderDtos.UpdateElderRequest;
 import com.anbu.elder.consent.ConsentService;
+import com.anbu.elder.question.QuestionConfigService;
 import com.anbu.guardian.CurrentGuardian;
 import java.time.Clock;
 import java.time.Duration;
@@ -37,13 +38,14 @@ public class ElderService {
     private final ElderAccess access;
     private final CurrentGuardian currentGuardian;
     private final ConsentService consents;
+    private final QuestionConfigService questionConfigs;
     private final Clock clock;
     private final int maxCheckTimes;
     private final int minCheckIntervalMinutes;
 
     public ElderService(ElderRepository elders, ElderMemberRepository members, ElderAccess access,
                         CurrentGuardian currentGuardian, ConsentService consents,
-                        Clock clock,
+                        QuestionConfigService questionConfigs, Clock clock,
                         @Value("${anbu.elder.max-check-times}") int maxCheckTimes,
                         @Value("${anbu.elder.min-check-interval-minutes}") int minCheckIntervalMinutes) {
         this.elders = elders;
@@ -51,6 +53,7 @@ public class ElderService {
         this.access = access;
         this.currentGuardian = currentGuardian;
         this.consents = consents;
+        this.questionConfigs = questionConfigs;
         this.clock = clock;
         this.maxCheckTimes = maxCheckTimes;
         this.minCheckIntervalMinutes = minCheckIntervalMinutes;
@@ -164,7 +167,8 @@ public class ElderService {
         List<MedicationView> medications = e.getMedications().stream()
                 .map(m -> new MedicationView(m.name(), Arrays.asList(m.doseTimes()))).toList();
         return new ElderResponse(e.getId(), basic, e.getTimezone(), e.getStatus(), conditions, medications,
-                e.getCheckTimes(), consents.activeFor(e.getId()), e.getVersion(), e.getCreatedAt(), e.getUpdatedAt());
+                e.getCheckTimes(), consents.activeFor(e.getId()), e.getActiveQuestionConfigId(),
+                questionConfigs.needsValidation(e), e.getVersion(), e.getCreatedAt(), e.getUpdatedAt());
     }
 
     /** 초 · 나노초는 버리고 분 단위로 저장한다. */
