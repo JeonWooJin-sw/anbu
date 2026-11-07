@@ -35,3 +35,14 @@ curl localhost:8080/api/v1/actuator/health
 
 - 기본 프로필은 `local`이다. 로그인(G04) 전까지 **테스트 보호자**(`00000000-0000-0000-0000-000000000001`)로 동작한다.
 - DB 구조는 Flyway(`src/main/resources/db/migration`)가 만든다. JPA는 검사(`validate`)만 한다.
+
+## 보호자 설정 API (G05 · G06, 연결점 2)
+
+| 메서드 · 경로 | 하는 일 |
+| --- | --- |
+| `POST /elders` | 등록. `basic` 필수, `conditions` · `medications` · `checkTimes`는 선택 |
+| `GET /elders` · `GET /elders/{id}` | 목록 · 상세 |
+| `PATCH /elders/{id}` | `version` 필수. 보낸 묶음만 통째로 바꾼다. 버전이 다르면 409 |
+| `POST /elders/{id}/consents` · `DELETE …/consents/{type}` | 보호자 고지 확인(`GUARDIAN_NOTICE`) · 건강 정보 동의(`HEALTH_INFO`) |
+
+오류는 `{error:{code,message,requestId,details}}`. 입력 형식 400, 남의 어르신 404, 버전 충돌 409, 규칙 위반 422.
