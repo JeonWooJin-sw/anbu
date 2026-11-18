@@ -1,0 +1,721 @@
+openapi: 3.1.0
+info:
+  title: 안부 API
+  version: 0.1.0-draft
+  description: |
+    docs/03-spec.md §1~§8의 API 16종을 옮긴 계약 초안이다. 내용이 다르면 03-spec.md가 기준이고,
+    이 파일을 바꾸려면 contract/ 브랜치 PR로 한다.
+
+    - 시각은 ISO 8601 UTC(`Z`). 안부 시각(`callTime`)과 날짜(`date`·`from`·`to`)는 Asia/Seoul 기준이다 (03 §1).
+    - ID는 모두 UUID 문자열이다.
+    - 상태·판정 값은 schemas/common-enums.schema.json을 참조한다.
+    - 오류 코드는 03 §1.2에 있는 5개만 정했다. 입력값 검증 실패, 타인 고령자 접근, 이메일 중복,
+      미루기 2회째 등의 코드는 미정이다 (README 미결 Q-22).
+servers:
+  - url: /
+    description: CloudFront 진입점. `/api/*`가 앱 서버로 간다 (02-design §4.1)
+
+tags:
+  - name: 계정 관리
+  - name: 일정·알림
+  - name: 음성 대화
+  - name: 대화 요약
+
+paths:
+  /api/guardian/signup:
+    post:
+      tags: [계정 관리]
+      operationId: signUp
+      summary: 회원가입
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, name]
+              properties:
+                email: { type: string, format: email, description: 로그인 이메일 }
+                password: { type: string, format: password }
+                name: { type: string, description: 보호자 이름 }
+      responses:
+        '201':
+          description: 가입 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [guardianId]
+                properties:
+                  guardianId: { $ref: '#/components/schemas/Uuid' }
+
+  /api/guardian/login:
+    post:
+      tags: [계정 관리]
+      operationId: login
+      summary: 로그인
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: 로그인 성공. `accessToken` 수명은 7일이고 갱신하지 않는다 (03 §1.1)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [accessToken, guardianId]
+                properties:
+                  accessToken: { type: string, description: 이후 보호자 API의 Bearer 토큰 }
+                  guardianId: { $ref: '#/components/schemas/Uuid' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/guardian/elders:
+    post:
+      tags: [계정 관리]
+      operationId: registerElder
+      summary: 고령자 등록
+      description: 지병·동의를 저장하고 6자리 연결 번호를 만든다. 직접 질문은 안부 설정 저장(PUT .../settings)으로 저장한다.
+      security: [{ guardianToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, guardianPhone, diseases, consent]
+              properties:
+                name: { type: string, description: 고령자 이름 }
+                guardianPhone: { $ref: '#/components/schemas/Phone' }
+                diseases: { $ref: '#/components/schemas/Diseases' }
+                consent:
+                  type: boolean
+                  const: true
+                  description: 건강 정보 수집·이용 동의. false면 등록 불가 (오류 코드는 Q-22)
+      responses:
+        '201':
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [elderId, linkCode]
+                properties:
+                  elderId: { $ref: '#/components/schemas/Uuid' }
+                  linkCode: { $ref: '#/components/schemas/LinkCode' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    get:
+      tags: [계정 관리, 대화 요약]
+      operationId: listElders
+      summary: 고령자 목록·오늘 상태 조회
+      security: [{ guardianToken: [] }]
+      responses:
+        '200':
+          description: 담당 고령자 목록과 오늘 안부 상태
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [elders]
+                properties:
+                  elders:
+                    type: array
+                    items: { $ref: '#/components/schemas/ElderSummary' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/guardian/elders/{elderId}/settings:
+    parameters:
+      - $ref: '#/components/parameters/ElderId'
+    get:
+      tags: [계정 관리]
+      operationId: getSettings
+      summary: 안부 설정 조회
+      description: 연결 번호가 만료됐고 아직 연결 전이면 새 번호를 내려 준다 (03 §1.1).
+      security: [{ guardianToken: [] }]
+      responses:
+        '200':
+          description: 고령자 설정
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ElderSettings' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    put:
+      tags: [계정 관리]
+      operationId: saveSettings
+      summary: 안부 설정 저장
+      description: 저장하면 registerSchedule로 매일 안부 시각 스케줄을 만들거나 바꾼다.
+      security: [{ guardianToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [callTime, customQuestions]
+              properties:
+                callTime: { $ref: '#/components/schemas/CallTime' }
+                guardianPhone: { $ref: '#/components/schemas/Phone' }
+                diseases: { $ref: '#/components/schemas/Diseases' }
+                medications: { $ref: '#/components/schemas/Medications' }
+                customQuestions: { $ref: '#/components/schemas/CustomQuestions' }
+      responses:
+        '200':
+          description: 저장 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [callTime, totalQuestions]
+                properties:
+                  callTime: { $ref: '#/components/schemas/CallTime' }
+                  totalQuestions: { $ref: '#/components/schemas/TotalQuestions' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/elder/link:
+    post:
+      tags: [계정 관리]
+      operationId: linkDevice
+      summary: 기기 연결
+      description: |
+        고령자 앱이 호출한다. 보호자가 자기 화면에 나온 6자리 번호를 고령자 폰의 연결 화면에 직접 입력한다.
+        번호는 10분 동안 유효하고 한 번 쓰면 폐기된다. 틀린 번호는 같은 IP에서 10분에 5회까지만 받는다.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { $ref: '#/components/schemas/LinkCode' }
+      responses:
+        '200':
+          description: 연결 완료. 앱은 deviceToken과 guardianPhone을 저장해 둔다
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deviceToken, guardianPhone, elderId]
+                properties:
+                  deviceToken: { type: string, description: 고령자 API의 Bearer 토큰. 만료 없음 }
+                  guardianPhone: { $ref: '#/components/schemas/Phone' }
+                  elderId: { $ref: '#/components/schemas/Uuid' }
+        '404': { $ref: '#/components/responses/LinkCodeInvalid' }
+        '429': { $ref: '#/components/responses/TooManyAttempts' }
+
+  /api/push/subscriptions:
+    post:
+      tags: [일정·알림]
+      operationId: subscribe
+      summary: 푸시 구독 등록
+      description: 고령자·보호자 앱이 알림 허용 후 한 번 호출한다.
+      security:
+        - guardianToken: []
+        - deviceToken: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [endpoint, keys]
+              properties:
+                endpoint: { type: string, format: uri, description: 브라우저 푸시 서버 주소 }
+                keys:
+                  type: object
+                  required: [p256dh, auth]
+                  properties:
+                    p256dh: { type: string, description: 암호화 키 }
+                    auth: { type: string, description: 인증 키 }
+      responses:
+        '201':
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [subscribed]
+                properties:
+                  subscribed: { type: boolean, const: true }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/guardian/elders/{elderId}/sessions/ring-now:
+    parameters:
+      - $ref: '#/components/parameters/ElderId'
+    post:
+      tags: [일정·알림]
+      operationId: ringNow
+      summary: 즉시 안부 시작 (시연·테스트용)
+      description: 정시 스케줄을 기다리지 않고 세션을 열고(WAITING) 고령자 기기에 안부 전화 웹 푸시를 보낸다. 본문 없음.
+      security: [{ guardianToken: [] }]
+      responses:
+        '201':
+          description: 세션을 열었다
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, status, scheduledAt]
+                properties:
+                  sessionId: { $ref: '#/components/schemas/Uuid' }
+                  status: { $ref: './schemas/common-enums.schema.json#/$defs/SessionStatus' }
+                  scheduledAt: { $ref: '#/components/schemas/Instant' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/elder/sessions/{sessionId}/postpone:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [일정·알림]
+      operationId: postpone
+      summary: 나중에 받기
+      description: 요청 시각 + 30분에 다시 알린다. 세션당 1회 (두 번째 요청의 오류 코드는 Q-22). 본문 없음.
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: 재알림 예약 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [remindAt]
+                properties:
+                  remindAt: { $ref: '#/components/schemas/Instant' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SessionEnded' }
+
+  /api/elder/sessions/current:
+    get:
+      tags: [음성 대화]
+      operationId: getCurrentSession
+      summary: 현재 세션 조회
+      description: 푸시를 거치지 않고 앱을 열었을 때 대기(WAITING)·진행 중(IN_PROGRESS) 세션을 찾는다.
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: 현재 세션. 오늘 열린 세션이 없으면 sessionId가 null
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessionId, status, scheduledAt, canPostpone]
+                properties:
+                  sessionId:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Uuid' }
+                      - { type: 'null' }
+                  status:
+                    oneOf:
+                      - { $ref: './schemas/common-enums.schema.json#/$defs/SessionStatus' }
+                      - { type: 'null' }
+                  scheduledAt:
+                    oneOf:
+                      - { $ref: '#/components/schemas/Instant' }
+                      - { type: 'null' }
+                  canPostpone: { type: boolean, description: 나중에 받기 가능 여부 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/elder/sessions/{sessionId}/start:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [음성 대화]
+      operationId: startSession
+      summary: 통화 시작
+      description: 세션을 IN_PROGRESS로 바꾸고 준비해 둔 첫 질문을 돌려준다. 음성 준비에 실패한 질문이 있으면 이때 다시 만든다. 본문 없음.
+      security: [{ deviceToken: [] }]
+      responses:
+        '200':
+          description: 첫 질문
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [totalQuestions, question]
+                properties:
+                  totalQuestions: { $ref: '#/components/schemas/TotalQuestions' }
+                  question: { $ref: '#/components/schemas/Question' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SessionEnded' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+
+  /api/elder/sessions/{sessionId}/answers:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [음성 대화]
+      operationId: submitAnswer
+      summary: 대답 제출
+      description: |
+        녹음을 저장하고 전사·분류한다. 알아듣지 못하면 RETRY로 한 번 더 묻고, 그래도 안 되면 UNCONFIRMED로 기록하고 다음 질문을 준다.
+        위험 발언이면 보호자에게 바로 알리고 next=END와 고정 안내(notice)를 준 뒤 세션을 닫는다.
+        이미 처리한 (questionNo, attempt)가 다시 오면 다시 분석하지 않고 저장된 응답을 그대로 돌려준다.
+        503을 받으면 같은 녹음을 같은 questionNo·attempt로 한 번만 다시 보낸다. 다시 받은 요청도 분석에 실패하면 서버는 503 대신 UNCONFIRMED로 기록하고 다음 질문을 준다.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [questionNo, attempt, audio]
+              properties:
+                questionNo: { type: integer, minimum: 1, description: 질문 번호 }
+                attempt:
+                  type: integer
+                  enum: [1, 2]
+                  description: 1 = 첫 대답, 2 = 재질문(RETRY) 뒤의 대답
+                audio: { type: string, format: binary, description: 녹음 파일 (audio/webm) }
+            encoding:
+              audio:
+                contentType: audio/webm
+      responses:
+        '200':
+          description: 다음 동작
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [next, notice, question]
+                properties:
+                  next: { $ref: './schemas/common-enums.schema.json#/$defs/NextAction' }
+                  notice:
+                    description: 질문 앞이나 끝에 들려줄 고정 안내. 재질문("한 번 더 말씀해 주세요.") 또는 위험 종료 안내. 없으면 null
+                    oneOf:
+                      - { $ref: '#/components/schemas/Notice' }
+                      - { type: 'null' }
+                  question:
+                    description: END이면 null. RETRY이면 같은 질문이 다시 온다
+                    oneOf:
+                      - { $ref: '#/components/schemas/Question' }
+                      - { type: 'null' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SessionEnded' }
+        '503': { $ref: '#/components/responses/TryAgain' }
+
+  /api/elder/sessions/{sessionId}/end:
+    parameters:
+      - $ref: '#/components/parameters/SessionId'
+    post:
+      tags: [음성 대화]
+      operationId: endSession
+      summary: 대화 종료
+      description: 세션을 닫고 판정(judge)과 요약을 요청한다. 위험 발언으로 이미 닫힌 세션이면 409.
+      security: [{ deviceToken: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [closedByUser]
+              properties:
+                closedByUser: { type: boolean, description: true = 닫기 버튼으로 중간에 끝냄 }
+      responses:
+        '200':
+          description: 종료 결과
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, answeredCount]
+                properties:
+                  status:
+                    type: string
+                    enum: [COMPLETED, PARTIAL]
+                    description: SessionStatus 중 종료 때 나오는 두 값
+                  answeredCount: { type: integer, minimum: 0, description: 답한 질문 수 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/SessionEnded' }
+
+  /api/guardian/elders/{elderId}/checks:
+    parameters:
+      - $ref: '#/components/parameters/ElderId'
+    get:
+      tags: [대화 요약]
+      operationId: getCheckResult
+      summary: 안부 결과 조회
+      description: 보호자는 자신이 등록한 고령자의 결과만 조회할 수 있다 (NFR-10, 오류 코드는 Q-22).
+      security: [{ guardianToken: [] }]
+      parameters:
+        - name: date
+          in: query
+          required: true
+          description: 안부 날짜 (Asia/Seoul)
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: 그날 안부 결과
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CheckResult' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/guardian/elders/{elderId}/checks/history:
+    parameters:
+      - $ref: '#/components/parameters/ElderId'
+    get:
+      tags: [대화 요약]
+      operationId: getCheckHistory
+      summary: 기간별 안부 이력 조회
+      security: [{ guardianToken: [] }]
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: 시작일 (Asia/Seoul)
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: 종료일 (Asia/Seoul)
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: 날짜별 요약 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/CheckHistoryItem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+components:
+  securitySchemes:
+    guardianToken:
+      type: http
+      scheme: bearer
+      description: 보호자 accessToken (로그인 때 발급, 7일)
+    deviceToken:
+      type: http
+      scheme: bearer
+      description: 고령자 deviceToken (기기 연결 때 발급, 만료 없음. 연결이 해제되면 401)
+
+  parameters:
+    ElderId:
+      name: elderId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+    SessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema: { $ref: '#/components/schemas/Uuid' }
+
+  responses:
+    Unauthorized:
+      description: UNAUTHORIZED — 토큰이 없거나 만료됨, 기기 연결 해제
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    LinkCodeInvalid:
+      description: LINK_CODE_INVALID — 연결 번호가 틀리거나 만료됨
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TooManyAttempts:
+      description: TOO_MANY_ATTEMPTS — 연결 번호를 짧은 시간에 여러 번 틀림
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    SessionEnded:
+      description: SESSION_ENDED — 이미 끝난 세션
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    TryAgain:
+      description: TRY_AGAIN — AI 분석 지연 등. 같은 요청을 한 번 다시 보낸다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Uuid:
+      type: string
+      format: uuid
+    Instant:
+      type: string
+      format: date-time
+      description: ISO 8601 UTC (`Z`)
+    CallTime:
+      type: string
+      pattern: '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+      description: 매일 안부 시각 HH:mm (Asia/Seoul). 하루 1회
+      examples: ['09:00']
+    Phone:
+      type: string
+      description: 보호자 연락처. 고령자 화면의 [보호자에게 전화]에 쓴다. 로그에 남기지 않는다
+      examples: ['010-0000-0000']
+    LinkCode:
+      type: string
+      pattern: '^[0-9]{6}$'
+      description: 6자리 연결 번호. 10분 유효, 1회용
+    Diseases:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      description: 지병 (1개 이상)
+      items: { $ref: './schemas/common-enums.schema.json#/$defs/Disease' }
+    Medications:
+      type: array
+      description: 복약 이름 목록. 복약 질문 문장에 쓴다. 없으면 []
+      items: { type: string }
+    CustomQuestions:
+      type: array
+      maxItems: 5
+      description: 직접 질문 (보호자가 쓴 문장 그대로 묻는다, 최대 5개, 등록 순)
+      items: { type: string }
+    TotalQuestions:
+      type: integer
+      minimum: 7
+      description: 기본 6 + 질병 맞춤(선택한 병 수) + 직접 질문(등록한 수)
+
+    ElderSummary:
+      type: object
+      required: [elderId, name, linked, callTime, todayStatus, todayResult, todayOneLine]
+      properties:
+        elderId: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        linked: { type: boolean, description: 기기 연결 완료 여부 }
+        callTime:
+          description: 매일 안부 시각. 안부 설정을 아직 저장하지 않았으면 null (명세에 없음, Q-28과 함께 확인)
+          oneOf:
+            - { $ref: '#/components/schemas/CallTime' }
+            - { type: 'null' }
+        todayStatus: { $ref: './schemas/common-enums.schema.json#/$defs/SessionStatus' }
+        todayResult:
+          description: WAITING·IN_PROGRESS·NO_ANSWER이면 null
+          oneOf:
+            - { $ref: './schemas/common-enums.schema.json#/$defs/SessionResult' }
+            - { type: 'null' }
+        todayOneLine:
+          description: 오늘 상태 한 줄. 대화 완료 전이면 null
+          type: [string, 'null']
+
+    ElderSettings:
+      type: object
+      required: [elderId, name, guardianPhone, diseases, medications, callTime, customQuestions, totalQuestions, linked, linkCode]
+      properties:
+        elderId: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        guardianPhone: { $ref: '#/components/schemas/Phone' }
+        diseases: { $ref: '#/components/schemas/Diseases' }
+        medications: { $ref: '#/components/schemas/Medications' }
+        callTime:
+          description: 안부 설정을 아직 저장하지 않았으면 null (명세에 없음, Q-28과 함께 확인)
+          oneOf:
+            - { $ref: '#/components/schemas/CallTime' }
+            - { type: 'null' }
+        customQuestions: { $ref: '#/components/schemas/CustomQuestions' }
+        totalQuestions: { $ref: '#/components/schemas/TotalQuestions' }
+        linked: { type: boolean, description: 기기 연결 완료 여부 }
+        linkCode:
+          description: 미연결 시 유효한 6자리 연결 번호. 연결 완료 시 null
+          oneOf:
+            - { $ref: '#/components/schemas/LinkCode' }
+            - { type: 'null' }
+
+    Question:
+      type: object
+      required: [no, text, audio]
+      properties:
+        no: { type: integer, minimum: 1, description: 질문 번호 }
+        text: { type: string, description: 화면 자막. 음성과 같은 문장 }
+        audio: { type: string, contentEncoding: base64, contentMediaType: audio/mpeg, description: 질문 음성 (mp3, Base64) }
+
+    Notice:
+      type: object
+      required: [text, audio]
+      properties:
+        text: { type: string }
+        audio: { type: string, contentEncoding: base64, contentMediaType: audio/mpeg }
+
+    CheckResult:
+      type: object
+      required: [date, status, result, startedAt, durationSec, oneLine, summary, answers]
+      properties:
+        date: { type: string, format: date, description: 안부 날짜 (Asia/Seoul) }
+        status: { $ref: './schemas/common-enums.schema.json#/$defs/SessionStatus' }
+        result:
+          oneOf:
+            - { $ref: './schemas/common-enums.schema.json#/$defs/SessionResult' }
+            - { type: 'null' }
+        startedAt:
+          description: 통화 시작 시각 (UTC). 통화 전이면 null
+          oneOf:
+            - { $ref: '#/components/schemas/Instant' }
+            - { type: 'null' }
+        durationSec: { type: [integer, 'null'], description: 통화 길이(초) }
+        oneLine: { type: [string, 'null'], description: 오늘 상태 한 줄 }
+        summary: { type: [string, 'null'], description: 고령자 대답으로만 만든 AI 요약 }
+        answers:
+          type: array
+          items: { $ref: '#/components/schemas/AnswerView' }
+
+    AnswerView:
+      type: object
+      required: [category, question, answer, result, audioUrl]
+      properties:
+        category: { $ref: './schemas/common-enums.schema.json#/$defs/Category' }
+        question: { type: string, description: 실제 질문 문장 }
+        answer: { type: string, description: 대답 원문 (전사) }
+        result: { $ref: './schemas/common-enums.schema.json#/$defs/QuestionResult' }
+        audioUrl:
+          description: 녹음 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12)
+          type: [string, 'null']
+          format: uri
+
+    CheckHistoryItem:
+      type: object
+      required: [date, status, result, oneLine, alertSent]
+      properties:
+        date: { type: string, format: date }
+        status: { $ref: './schemas/common-enums.schema.json#/$defs/SessionStatus' }
+        result:
+          oneOf:
+            - { $ref: './schemas/common-enums.schema.json#/$defs/SessionResult' }
+            - { type: 'null' }
+        oneLine: { type: [string, 'null'] }
+        alertSent: { type: boolean, description: 그날 보호자 알림을 보냈는지 }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId, details]
+          properties:
+            code:
+              type: string
+              description: |
+                앱은 이 값만 보고 동작과 문구를 정한다. 정해진 값: UNAUTHORIZED, LINK_CODE_INVALID,
+                SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
+            message: { type: string, description: 개발자용 설명. 화면에 그대로 쓰지 않는다 }
+            requestId: { type: string, description: 로그 추적용 }
+            details: { type: object, description: '입력값 검증 실패 시 {"fields": {...}} 등' }
+
+    ElderCallPushPayload:
+      description: 고령자 기기 안부 전화 Web Push payload (API 응답이 아니라 푸시 내용, 03 §4.2)
+      type: object
+      required: [title, body, sessionId, url]
+      properties:
+        title: { type: string, const: 안부 전화가 왔어요 }
+        body: { type: string, const: 눌러서 받아 주세요 }
+        sessionId: { $ref: '#/components/schemas/Uuid' }
+        url: { type: string, description: '/elder/sessions/{sessionId}' }
