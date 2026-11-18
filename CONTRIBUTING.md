@@ -1,6 +1,6 @@
 # 함께 일하는 규칙
 
-> **이 규칙은 초안이다.** 첫 회의에서 같이 보고 고친다. 고친 내용은 각자 PR로 반영한다. 정해 둔 것은 서로 부딪히는 경계뿐이고, 각 기능을 어떻게 만들지는 맡은 사람이 정한다.
+> 정해 둔 것은 서로 부딪히는 경계뿐이고, 각 기능을 어떻게 만들지는 맡은 사람이 정한다. 규칙을 고칠 때는 PR로 제안하고 팀 합의를 거쳐 반영한다.
 
 ## 핵심 5개 — 이것만 지키면 나머지는 자유
 
@@ -20,15 +20,15 @@
 
 규칙 목록은 [`.github/advisor-rules.yml`](.github/advisor-rules.yml)에 있다. 틀렸거나 너무 시끄러우면 그 파일을 고치는 PR을 올린다.
 
-## 기획서와 다르게 가고 싶을 때
+## 기획·설계 문서와 다르게 가고 싶을 때
 
-기획서(v4)는 지시서가 아니라 **판단 근거**다. 다르게 가도 된다.
+문서([01-planning.md](docs/01-planning.md)~[04-execution-plan.md](docs/04-execution-plan.md))는 지시서가 아니라 **판단 근거**다. 다르게 가도 된다.
 
 1. 새 기능이면 [기능 노트](docs/features/)에, 아니면 PR의 **기획서와 다른 점** 칸에 무엇을 왜 다르게 하는지 한두 줄 적는다.
 2. 연결점 반대편 사람이 리뷰한다. 우리 사이의 약속(계약·상태값·완료 기준)이 맞는지만 본다.
-3. 팀 전체에 영향이 크면 [결정 기록](docs/decisions/)을 남긴다. 그러면 기획서보다 결정 기록이 우선한다.
+3. 팀 전체에 영향이 크면 [docs/README.md 미결 표](docs/README.md#미결-사항)에 확정 사항으로 남긴다. 그러면 기존 문구보다 확정 기록이 우선한다.
 
-AI 코딩 도구도 같은 방식으로 움직이게 [`AGENTS.md`](AGENTS.md)에 적어 두었다. 요청이 기획서와 다르면 거절하지 않고, 차이와 추천안을 먼저 보여 준 뒤 사람이 고르게 한다.
+AI 코딩 도구도 같은 방식으로 움직이게 [`AGENTS.md`](AGENTS.md)에 적어 두었다. 요청이 문서와 다르면 거절하지 않고, 차이와 추천안을 먼저 보여 준 뒤 사람이 고르게 한다.
 
 ---
 
@@ -58,12 +58,10 @@ AI 코딩 도구도 같은 방식으로 움직이게 [`AGENTS.md`](AGENTS.md)에
 
 | 폴더 | 주인 |
 | --- | --- |
-| `apps/elder-pwa`, `infra/aws` | A |
-| `apps/guardian-pwa`, `infra/local`, `scripts`, `.github`, 루트 설정 파일 | B |
-| `packages/ui` | A · B |
-| `evaluation` | BE-A |
-| `backend` (call · dialog · generation · provider) | BE-A |
-| `backend` (guardian · elder · pairing · schedule · notification · rules · summary) | BE-B |
+| `apps/elder-pwa`, `apps/guardian-pwa`, `packages/ui` | A (프론트엔드) |
+| `infra/local`, `infra/aws`, `scripts`, `.github`, 루트 설정 파일 | B (인프라) |
+| `backend` (음성 대화 · 질문 생성 · 대화 분석 · AI 어댑터 · 요약 생성) | BE-A (백엔드 1) |
+| `backend` (계정 관리 · 일정 · 알림 · 규칙 판정 · 요약 조회) | BE-B (백엔드 2) |
 | `packages/contracts` | 전원 (프론트 1명 + 백엔드 1명 이상 승인 — 팀 규칙) |
 | `packages/catalog` | BE-A · BE-B |
 | `docs` | 전원 |
@@ -97,24 +95,22 @@ AI 코딩 도구도 같은 방식으로 움직이게 [`AGENTS.md`](AGENTS.md)에
 
 ## 5. 백엔드
 
-- 패키지 주인은 2절 표를 따른다. 모듈끼리는 **서비스 인터페이스로만** 호출한다.
-  - `CallPlanService` (BE-B → BE-A): 이번 통화의 질문 계획
-  - `CallEventListener` (BE-A → BE-B): 턴 결과와 통화 종료
+- 패키지 주인은 2절 표를 따른다. 모듈끼리는 [02-design.md §5](docs/02-design.md#5-앱-서버-모듈-구조)의 내부 인터페이스(`I-01`~`I-09`)로만 호출한다.
 - Flyway 파일 이름은 날짜 기반으로 짓는다: `V{YYYYMMDD}_{순번}__{설명}.sql`. 예) `V20261015_1__create_guardians.sql`
-- 외부 AI(STT·LLM·TTS)는 **Fake가 기본값**이다. 실제 API는 설정 플래그로 켜고, 통합·측정할 때만 쓴다.
-- 외부 AI 호출 중에는 DB 트랜잭션을 잡지 않는다(v4 원칙).
+- 외부 AI(STT·LLM·TTS)는 `ai-adapter` 뒤에서 **Fake가 기본값**이다. 실제 API는 설정 플래그로 켜고, 통합·측정할 때만 쓴다.
+- 외부 AI 호출 중에는 DB 트랜잭션을 잡지 않는다.
 
 ## 6. 프론트
 
 - 의존성은 **자기 앱 `package.json`에만** 추가한다.
 - lockfile이 충돌하면 손으로 합치지 않는다. main을 받은 뒤 install을 다시 실행한다.
-- `packages/ui`(v4의 공용 접근성 컴포넌트)에는 **두 앱이 실제로 같이 쓰는 것만** 넣는다. 예: 글자 크기·색 토큰, 큰 버튼. 한쪽에서만 쓰는 컴포넌트는 자기 앱에 둔다. 여기가 충돌 지점이 되지 않게 하기 위해서다.
+- `packages/ui`(공용 접근성 컴포넌트)에는 **두 앱이 실제로 같이 쓰는 것만** 넣는다. 예: 글자 크기·색 토큰, 큰 버튼. 한쪽에서만 쓰는 컴포넌트는 자기 앱에 둔다. 여기가 충돌 지점이 되지 않게 하기 위해서다.
 - 시간은 API에서 UTC, 화면에서 Asia/Seoul로 다룬다.
 
 ## 7. 비밀값
 
 - `.env`는 커밋하지 않는다. 필요한 키 이름만 `.env.example`에 적는다.
-- AWS Learner Lab 임시 키를 CI나 코드에 넣지 않는다.
+- AWS 임시 자격증명·액세스 키를 CI나 코드에 넣지 않는다.
 - 로그·스크린샷·증거에 실제 대화 원문, 녹음, 연락처를 남기지 않는다.
 
 ## 8. PR 말고 남길 기록
@@ -131,10 +127,10 @@ AI 코딩 도구도 같은 방식으로 움직이게 [`AGENTS.md`](AGENTS.md)에
 
 AI 도구가 지켜야 할 내용은 [`AGENTS.md`](AGENTS.md)에 있다. Codex는 이 파일을 바로 읽고, Claude Code는 `CLAUDE.md`를 통해 같은 파일을 읽는다.
 
-스펙 보고서에서 약속한 대로, AI 도구에는 아래 5가지를 함께 준다.
+AI 도구에는 아래 5가지를 함께 준다.
 
 1. 작업 이슈 번호
-2. 개발기획서 v4의 해당 절
+2. `docs/01-planning.md`~`04-execution-plan.md`의 해당 절
 3. 승인된 계약
 4. 고쳐도 되는 파일·폴더
 5. 완료 기준
