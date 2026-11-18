@@ -1,8 +1,8 @@
 # <이슈번호>. <기능 이름>
 
 - 작성: @아이디 · 날짜: YYYY-MM-DD · 리뷰: @연결점 반대편
-- 범위: 중간 MVP P0 / P1 / 최종 ([중간 개발기획서](../dev-plan-midterm.md) 2절)
-- 근거: 개발기획서 v4 n.n절 · 화면 E-/G-xx · 연결점 n
+- 범위: 측정 대상 (11/25 동결) / 테스트 환경 구성 (2주차) / 부가 기능 (3주차) ([04-execution-plan.md §3](../04-execution-plan.md#3-일정))
+- 근거: `docs/01-planning.md` · `02-design.md` · `03-spec.md` · `04-execution-plan.md` n.n절 · 연결점 n
 
 ## 1. 목표
 <!-- 무엇이 되면 끝인지 한두 줄 -->

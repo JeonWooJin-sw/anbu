@@ -27,8 +27,8 @@ body:
   - type: dropdown
     id: doc
     attributes:
-      label: 기획서 반영이 필요한가
+      label: 문서 반영이 필요한가
       options:
         - 아니요
-        - 예 — v4 수정 필요
-        - 예 — docs/decisions에 기록 추가
+        - 예 — 기획·설계·명세(docs/01~04) 수정 필요
+        - 예 — docs/README.md 미결 표 반영

@@ -1,16 +1,15 @@
-# 인프라 — `local/` 담당 B · `aws/` 담당 A (+ 운영 계정 소유자)
+# 인프라 — 담당 B (전우진)
 
 | 폴더 | 내용 | 시기 |
 | --- | --- | --- |
-| `local/` (B) | 로컬 compose(PostgreSQL · Spring · 두 PWA), Vite proxy, 폰 테스트용 HTTPS 안내, Caddy 설정 | 10/28 ~ |
-| `aws/` (A) | EC2 · VPC/서브넷 · 보안 그룹 · IAM · CloudWatch, AWS compose · DuckDNS 갱신 | 실배포 11/2 ~ 8 |
+| `local/` | 로컬 Docker Compose(PostgreSQL · Spring Boot), Vite proxy, 폰 테스트용 HTTPS 안내 | 1주차 ~ |
+| `aws/` | AWS 서울 리전(`ap-northeast-2`) CloudFront + S3 + ALB + EC2 + RDS + EventBridge + SQS 설정 | 1주차(축소) · 4주차(이중화) |
 
-- AWS: EC2 1대(Docker Compose: Caddy + Spring), private RDS PostgreSQL, private S3(IAM 역할), DuckDNS
-- 예산 규칙
-  - 랩 종료 60분 전에 정지한다.
-  - EC2와 RDS가 모두 stopped인지 확인한다.
-  - RDS는 정지 후 6일 안에 상태를 확인한다.
-  - 주간 잔액을 점검하고, $15 이하이면 축소한다.
-- **AWS 키를 커밋하거나 CI에 저장하지 않는다.**
+- **아키텍처 구성 (`docs/02-design.md §4`)**
+  - 진입점: CloudFront (`/elder/*`, `/guardian/*` → 정적 S3 / `/api/*` → ALB)
+  - 개발 기간(1~3주차): 축소 구성(앱 서버 EC2 1대 + RDS Single-AZ) 배포로 HTTPS 마이크·웹 푸시 검증
+  - 4주차: 가용 영역 2개 분산(EC2 Auto Scaling 최소 2대 + RDS Multi-AZ) 확장 (배포는 사용자 테스트의 안부 시각을 피한다) / 5주차 초(12/10~12/11): 장애 전환 검증
+  - 비동기·저장소: EventBridge Scheduler → SQS, S3(녹음 암호화 보관 및 48시간 만료 규칙), CloudWatch 로그
+- **AWS 키·비밀값을 커밋하거나 CI에 저장하지 않는다.**
 
-**참고:** 개발기획서 v4 10장 · [배포 런북 초안](../docs/deploy-runbook-draft.md)
+**참고:** [docs/02-design.md §4](../docs/02-design.md#4-인프라-아키텍처)

@@ -1,5 +1,5 @@
 // 서버 호출은 이 파일에만 둔다. 녹음 · 재생 · 화면 코드는 서버 주소와 응답 모양을 모른다.
-// 지금은 PoC 명세(docs/features/1-one-turn-audio.md)의 POST /poc/turns 한 번으로 한 턴이 끝난다.
+// 지금은 PoC 전용 경로 POST /poc/turns 한 번으로 한 턴이 끝난다. 서비스 API는 docs/03-spec.md §5.2를 따른다.
 // 계약 v1(v4 4.4 WAIT/READY 폴링)이 나오면 이 파일만 바꾸고, sendTurn이 돌려주는 모양은 그대로 둔다.
 
 export const LIMITS = { minMs: 500, maxMs: 60_000 }; // 명세 3.3
