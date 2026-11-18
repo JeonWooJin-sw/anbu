@@ -9,7 +9,7 @@ info:
     - 시각은 ISO 8601 UTC(`Z`). 안부 시각(`callTime`)과 날짜(`date`·`from`·`to`)는 Asia/Seoul 기준이다 (03 §1).
     - ID는 모두 UUID 문자열이다.
     - 상태·판정 값은 schemas/common-enums.schema.json을 참조한다.
-    - 오류 코드는 03 §1.2에 있는 5개만 정했다. 입력값 검증 실패, 타인 고령자 접근, 이메일 중복,
+    - 오류 코드는 03 §1.2에 있는 6개만 정했다. 타인 고령자 접근, 이메일 중복,
       미루기 2회째 등의 코드는 미정이다 (README 미결 Q-22).
 servers:
   - url: /
@@ -49,6 +49,7 @@ paths:
                 required: [guardianId]
                 properties:
                   guardianId: { $ref: '#/components/schemas/Uuid' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
 
   /api/guardian/login:
     post:
@@ -77,6 +78,7 @@ paths:
                 properties:
                   accessToken: { type: string, description: 이후 보호자 API의 Bearer 토큰 }
                   guardianId: { $ref: '#/components/schemas/Uuid' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/guardian/elders:
@@ -112,6 +114,7 @@ paths:
                 properties:
                   elderId: { $ref: '#/components/schemas/Uuid' }
                   linkCode: { $ref: '#/components/schemas/LinkCode' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
     get:
       tags: [계정 관리, 대화 요약]
@@ -178,6 +181,7 @@ paths:
                 properties:
                   callTime: { $ref: '#/components/schemas/CallTime' }
                   totalQuestions: { $ref: '#/components/schemas/TotalQuestions' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/elder/link:
@@ -210,6 +214,7 @@ paths:
                   deviceToken: { type: string, description: 고령자 API의 Bearer 토큰. 만료 없음 }
                   guardianPhone: { $ref: '#/components/schemas/Phone' }
                   elderId: { $ref: '#/components/schemas/Uuid' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '404': { $ref: '#/components/responses/LinkCodeInvalid' }
         '429': { $ref: '#/components/responses/TooManyAttempts' }
 
@@ -247,6 +252,7 @@ paths:
                 required: [subscribed]
                 properties:
                   subscribed: { type: boolean, const: true }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
 
   /api/guardian/elders/{elderId}/sessions/ring-now:
@@ -399,6 +405,7 @@ paths:
                     oneOf:
                       - { $ref: '#/components/schemas/Question' }
                       - { type: 'null' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/SessionEnded' }
         '503': { $ref: '#/components/responses/TryAgain' }
@@ -435,6 +442,7 @@ paths:
                     enum: [COMPLETED, PARTIAL]
                     description: SessionStatus 중 종료 때 나오는 두 값
                   answeredCount: { type: integer, minimum: 0, description: 답한 질문 수 }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/SessionEnded' }
 
@@ -518,6 +526,11 @@ components:
       schema: { $ref: '#/components/schemas/Uuid' }
 
   responses:
+    ValidationFailed:
+      description: VALIDATION_FAILED — 입력값 검증 실패, 읽을 수 없는 요청 본문. 칸별 오류는 details.fields에 담는다
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
     Unauthorized:
       description: UNAUTHORIZED — 토큰이 없거나 만료됨, 기기 연결 해제
       content:
@@ -632,9 +645,9 @@ components:
 
     Question:
       type: object
-      required: [no, text, audio]
+      required: ['no', text, audio]
       properties:
-        no: { type: integer, minimum: 1, description: 질문 번호 }
+        'no': { type: integer, minimum: 1, description: 질문 번호 }
         text: { type: string, description: 화면 자막. 음성과 같은 문장 }
         audio: { type: string, contentEncoding: base64, contentMediaType: audio/mpeg, description: 질문 음성 (mp3, Base64) }
 
@@ -704,8 +717,8 @@ components:
             code:
               type: string
               description: |
-                앱은 이 값만 보고 동작과 문구를 정한다. 정해진 값: UNAUTHORIZED, LINK_CODE_INVALID,
-                SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
+                앱은 이 값만 보고 동작과 문구를 정한다. 정해진 값: VALIDATION_FAILED, UNAUTHORIZED,
+                LINK_CODE_INVALID, SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
             message: { type: string, description: 개발자용 설명. 화면에 그대로 쓰지 않는다 }
             requestId: { type: string, description: 로그 추적용 }
             details: { type: object, description: '입력값 검증 실패 시 {"fields": {...}} 등' }
