@@ -1,0 +1,17 @@
+spring:
+  application:
+    name: anbu
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/anbu}
+    username: ${DB_USERNAME:anbu}
+    password: ${DB_PASSWORD:anbu}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  servlet:
+    context-path: /api

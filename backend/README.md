@@ -18,3 +18,30 @@ Java 21 · Spring Boot 단일 애플리케이션(6개 기능 모듈 + AI 어댑�
 - 현재 시각은 직접 호출하지 않고 주입한 `Clock`을 쓰며, 로그에 대화 원문·녹음·토큰·연락처를 남기지 않는다.
 
 **참고:** [docs/02-design.md §5](../docs/02-design.md#5-앱-서버-모듈-구조) · [docs/03-spec.md §3~§8](../docs/03-spec.md)
+
+## 로컬 실행
+
+Java 21과 Docker가 필요하다.
+
+```bash
+cd backend
+docker compose up -d          # PostgreSQL 17 (PC에 이미 5432가 있으면 ANBU_DB_PORT=5433 docker compose up -d)
+./gradlew bootRun             # 5433을 썼다면 DB_URL=jdbc:postgresql://localhost:5433/anbu ./gradlew bootRun
+curl localhost:8080/api/actuator/health
+./gradlew test                # Testcontainers가 PostgreSQL을 직접 띄운다 (Docker만 켜 두면 된다)
+```
+
+## Docker 이미지
+
+로컬과 AWS에서 같은 이미지를 쓴다. 접속 정보는 환경 변수 `DB_URL` · `DB_USERNAME` · `DB_PASSWORD`로 넘긴다.
+
+```bash
+cd backend
+docker compose up -d
+docker build -t anbu-backend .
+docker run --rm -p 8080:8080 -e DB_URL=jdbc:postgresql://host.docker.internal:5432/anbu anbu-backend
+curl localhost:8080/api/actuator/health
+```
+
+- DB 구조는 Flyway(`src/main/resources/db/migration`)가 만든다. JPA는 검사(`validate`)만 한다.
+- 테이블과 API는 각 담당의 기능 PR에서 추가한다.
