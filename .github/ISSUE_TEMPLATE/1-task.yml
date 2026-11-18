@@ -7,10 +7,10 @@ body:
     attributes:
       label: 담당
       options:
-        - A · 어르신 앱
-        - B · 보호자 앱 + 인프라
-        - BE-A · AI·대화
-        - BE-B · 데이터·일정
+        - A · 프론트엔드 (고령자·보호자 PWA)
+        - B · 인프라 (AWS·배포·CI)
+        - BE-A · 백엔드 1 (대화·AI)
+        - BE-B · 백엔드 2 (계정·일정·판정·요약)
     validations:
       required: true
   - type: input
@@ -36,8 +36,8 @@ body:
     id: spec
     attributes:
       label: 기준 문서
-      description: 개발기획서 v4의 절, 화면·기능·시나리오 ID
-      placeholder: 예) v4 기기 연결 절 · E-01 · F-07 · A-01
+      description: docs/01-planning.md ~ 04-execution-plan.md 절, 요구사항(FR/NFR)·인터페이스(I-xx) ID
+      placeholder: 예) 03-spec §3.2 · I-02 · FR-02
   - type: textarea
     id: files
     attributes:

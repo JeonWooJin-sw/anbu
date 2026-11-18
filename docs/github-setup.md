@@ -27,9 +27,7 @@ git remote add origin https://github.com/<주인아이디>/anbu.git
 git push -u origin main
 ```
 
-> 첫 push는 끝났다(10/27). `docs/product-spec.md`는 아직 자리만 있으니 제품기획서 최종본을 PR로 교체한다.
->
-> **2 · 4 · 5 · 6절은 `scripts/setup-github.sh` 한 번으로 끝난다.** 3절(main 보호)은 팀원 첫 PR 뒤에 손으로 건다.
+> **2 · 4 · 5 · 6절은 `scripts/setup-github.sh`로 설정할 수 있다.** 3절(main 보호)은 팀원 첫 PR 뒤에 손으로 건다.
 
 ## 2. Settings → General
 
@@ -83,11 +81,12 @@ git push -u origin main
 
 | 이름 | 마감 |
 | --- | --- |
-| M1 PoC · 한 턴 준비 | 11/1 |
-| M2 한 턴 왕복 · 설정 · 푸시 | 11/4 |
-| M3 3~4턴 · 요약 · AWS | 11/8 |
-| M4 중간 발표 | 11/12 |
-| M5 최종 발표 | 12/17 |
+| M1 1주차: 정상 흐름 구현·배포 · 측정 대상 기능 동결 | 11/25 |
+| M2 2주차: 테스트 환경 구성 · 팀 내부 사용 | 12/2 |
+| M3 3주차: 사용자 테스트 · 부가 기능 | 12/9 |
+| M4 4주차: 장애 전환 · KPI 집계 · 리허설 · 발표 | 12/16 (12/17 발표) |
+
+주차와 기간은 [04-execution-plan.md §3.2](04-execution-plan.md#32-주차별-일정과-완료-기준)를 따른다. 이전 이름(M1~M5)으로 이미 만든 마일스톤은 스크립트가 지우지 않으므로, GitHub에서 닫거나 지운다.
 
 ## 6. 초대
 
@@ -98,9 +97,9 @@ Settings → Collaborators → Add people로 3명을 초대한다. 초대받은 
 각자 아래 순서로 PR 한 번을 끝까지 해 본다. 브랜치는 `chore/<이슈번호>-add-<아이디>`처럼 만든다.
 
 1. `README.md` 역할표에 자기 GitHub 아이디를 넣는다.
-2. `.github/CODEOWNERS`에서 자기 줄의 `#`을 지우고 아이디를 넣는다.
+2. `.github/CODEOWNERS`에서 자기 담당 경로의 `#`을 지우고 아이디를 넣는다(프론트엔드 A · 인프라 B · 백엔드 BE-A/BE-B).
 3. `dashboard/team.json`의 자기 역할 칸에 아이디를 넣는다.
 4. PR 템플릿을 채워서 올린다. 목표 항목은 "없음", 연결점은 "해당 없음"에 체크한다.
 5. 다른 사람이 승인하면 squash 머지한다.
 
-네 명이 모두 끝나면 CODEOWNERS가 동작하기 시작한다. 그다음 W1 회의에서 연결점 12개와 MVP 계약 v1을 확정한다.
+팀원 등록이 끝나면 CODEOWNERS가 동작하기 시작한다. 이후 [docs/README.md 미결 표](README.md#미결-사항)를 기준으로 구현 전 미결 사항을 확정한다.
