@@ -2,7 +2,7 @@
 
 녹음 → 서버 송신 → 응답 수신 → 음성 재생 한 턴을 목 서버로 왕복한다. 모델이 선정되면 백엔드가 이 코드를 고치지 않고 바로 한 턴 종합 테스트를 할 수 있게 하는 것이 목적이다. 화면에서 **실제로 처리된 값과 목(가짜) 값이 구분**되므로, 실제 모델이 연결됐는지 화면만 보고 확인할 수 있다.
 
-- 명세: [docs/features/1-one-turn-audio.md](../../docs/features/1-one-turn-audio.md) (`POST /poc/turns`)
+- PoC 전용 경로 `POST /poc/turns`를 쓴다. 서비스 API는 [docs/03-spec.md §5.2](../../docs/03-spec.md#52-api)와 `packages/contracts/openapi.yaml`을 따른다.
 - 앱(`apps/elder-pwa`)과 분리된 실험 코드다. 계약 v1이 나오면 `client/api.js`만 바꿔 앱으로 옮긴다.
 
 ```
