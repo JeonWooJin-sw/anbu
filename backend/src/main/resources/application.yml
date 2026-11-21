@@ -37,6 +37,13 @@ anbu:
         timeout: 5s
         # 모든 서버를 합친 하루(UTC) 호출 한도. DB(ai_call_counts)에 센다. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
+      stt:
+        api-key: ${GEMINI_API_KEY:}
+        model: gemini-3.5-flash-lite
+        # 시도 1회당 시간 제한. 한 턴 평균 8초(NFR-01) 안에 들도록 둔다 (Q-13)
+        timeout: 5s
+        # 모든 서버를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
+        daily-limit:
   dev:
     # 로그인 구현 전까지 쓰는 개발용 보호자. local 프로필(application-local.yml)에서만 켠다
     test-guardian:

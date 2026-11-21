@@ -39,7 +39,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
-	dependsOn 'verifyContractEnums'
+	dependsOn 'verifyContractEnums', 'verifyCatalogPrompts'
 }
 
 // ── 공용 계약 상수 ─────────────────────────────────────────────
@@ -127,4 +127,37 @@ tasks.register('verifyCatalog') {
 
 tasks.named('test') {
 	dependsOn 'verifyCatalog'
+}
+
+// ── 기준 파일 프롬프트 ─────────────────────────────────────────
+// packages/catalog/prompts/를 그대로 복사해 커밋한다 (Docker 빌드가 backend 폴더만 보므로).
+// 원본을 고치면 ./gradlew copyCatalogPrompts 를 실행한다. 다르면 test가 실패한다.
+
+def catalogPromptSrc = file('../packages/catalog/prompts')
+def catalogPromptDir = file('src/main/generated/resources/catalog/prompts')
+
+def readPrompts = { File dir ->
+	(dir.listFiles() ?: []).findAll { it.isFile() }.collectEntries {
+		[(it.name): it.getText('UTF-8').replace('\r\n', '\n')]
+	}
+}
+
+tasks.register('copyCatalogPrompts') {
+	group = 'catalog'
+	description = 'packages/catalog/prompts를 백엔드 리소스로 복사한다'
+	doLast {
+		project.delete(catalogPromptDir)
+		catalogPromptDir.mkdirs()
+		readPrompts(catalogPromptSrc).each { fileName, text -> new File(catalogPromptDir, fileName).setText(text, 'UTF-8') }
+	}
+}
+
+tasks.register('verifyCatalogPrompts') {
+	group = 'catalog'
+	description = '커밋된 프롬프트 복사본이 원본과 같은지 확인한다'
+	doLast {
+		if (readPrompts(catalogPromptSrc) != readPrompts(catalogPromptDir)) {
+			throw new GradleException('프롬프트 복사본이 packages/catalog/prompts와 다릅니다. ./gradlew copyCatalogPrompts 를 실행하세요.')
+		}
+	}
 }
