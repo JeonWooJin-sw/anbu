@@ -1,11 +1,11 @@
 // 계약(packages/contracts)에서 이 앱이 쓸 API 타입과 공용 상수를 만든다.
 // 실행: pnpm gen:api  (루트에서 실행하면 두 앱 모두 만든다)
-// 만든 파일(src/api/schema.d.ts, src/api/enums.ts)은 직접 고치지 않는다.
+// 만든 파일(src/api/generated/)은 직접 고치지 않는다.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import openapiTS, { astToString } from 'openapi-typescript';
 
 const contracts = new URL('../../../packages/contracts/', import.meta.url);
-const outDir = new URL('../src/api/', import.meta.url);
+const outDir = new URL('../src/api/generated/', import.meta.url);
 const HEADER = '// 자동 생성 파일 — 직접 고치지 마세요. `pnpm gen:api`로 다시 만듭니다.\n';
 
 mkdirSync(outDir, { recursive: true });

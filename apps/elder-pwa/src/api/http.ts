@@ -1,6 +1,6 @@
-// 서버 호출 공통 부분. 모든 API 함수는 request()를 거친다.
-// 주소는 '/api/...'로 시작한다. 로컬에서는 Vite가, 배포에서는 CloudFront가 백엔드로 넘긴다.
-import type { paths } from './schema';
+// 서버 호출 공통 부분. API 함수(client.ts)는 모두 request()를 거친다.
+// 주소는 계약의 /api 경로 그대로다. 로컬에서는 Vite가, 배포에서는 CloudFront가 백엔드로 넘긴다.
+import type { paths } from './generated/schema';
 
 /** 서버 오류 코드 (03 §1.2) + 서버에 닿지 못했을 때의 NETWORK. 화면 문구는 이 값만 보고 정한다. */
 export const ErrorCode = {
@@ -78,17 +78,37 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null;
 }
 
-// ── 계약 타입에서 요청·응답 모양을 꺼내는 도우미 ──────────────────────────
-type Path = keyof paths;
+// ── 계약 타입 도우미 ─────────────────────────────────────────────────
+// 주소 · 요청 · 응답을 모두 계약(openapi.yaml)의 경로 이름으로 꺼낸다.
+// 계약에 없는 경로나 오타는 pnpm check에서 타입 오류가 난다.
+export type Path = keyof paths;
+
+/** 경로 안의 {이름} 자리 목록. 예) '…/elders/{elderId}/settings' → 'elderId' */
+type ParamNames<S extends string> = S extends `${string}{${infer N}}${infer Rest}`
+  ? N | ParamNames<Rest>
+  : never;
+
+/**
+ * 계약에 있는 경로만 받아 실제 주소를 만든다. {이름} 자리는 params 값으로 채운다.
+ * 예) apiPath(경로, { elderId }) — 자리가 있으면 params가 필수, 없으면 넘기지 않는다.
+ */
+export function apiPath<P extends Path>(
+  path: P,
+  ...[params]: [ParamNames<P>] extends [never] ? [] : [Record<ParamNames<P>, string>]
+): string {
+  const values: Record<string, string> = params ?? {};
+  return path.replace(/\{(\w+)\}/g, (_, name: string) => encodeURIComponent(values[name] ?? ''));
+}
+
 type Op<P extends Path, M extends string> = M extends keyof paths[P]
   ? NonNullable<paths[P][M]>
   : never;
 
-/** 요청 본문 타입. 예) JsonBody<'/api/guardian/login', 'post'> */
+/** 요청 본문 타입. 예) JsonBody<로그인 경로, 'post'> */
 export type JsonBody<P extends Path, M extends string> =
   Op<P, M> extends { requestBody: { content: { 'application/json': infer B } } } ? B : never;
 
-/** 응답 본문 타입. 예) JsonResponse<'/api/guardian/login', 'post', 200> */
+/** 응답 본문 타입. 예) JsonResponse<로그인 경로, 'post', 200> */
 export type JsonResponse<P extends Path, M extends string, S extends number> =
   Op<P, M> extends { responses: infer R }
     ? S extends keyof R
