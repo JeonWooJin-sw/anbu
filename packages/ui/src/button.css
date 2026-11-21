@@ -1,0 +1,86 @@
+/* 공용 버튼. 수치는 화면 목업(anbu-screens.html) 그대로 */
+.ui-btn {
+  box-sizing: border-box;
+  border: 0;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ui-btn--block {
+  display: flex;
+  align-self: stretch;
+  width: 100%;
+}
+
+.ui-btn:focus-visible {
+  outline: 3px solid var(--color-primary-text);
+  outline-offset: 2px;
+}
+
+.ui-btn:disabled {
+  background: var(--color-surface);
+  color: var(--color-text-disabled);
+  box-shadow: none;
+  cursor: default;
+}
+
+/* 크기 — lg: 고령자 앱 / md: 보호자 앱 */
+.ui-btn--lg {
+  height: 90px;
+  padding: 0 24px;
+  gap: 12px;
+  border-radius: var(--radius-22);
+  font-size: var(--font-size-28);
+  line-height: 36px;
+  letter-spacing: -0.03em;
+}
+
+.ui-btn--md {
+  height: 56px;
+  padding: 0 20px;
+  gap: 8px;
+  border-radius: var(--radius-16);
+  font-size: var(--font-size-17);
+  line-height: 24px;
+  letter-spacing: -0.02em;
+}
+
+/* 종류 */
+.ui-btn--primary {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.ui-btn--lg.ui-btn--primary {
+  box-shadow: 0 10px 24px 0 rgba(31, 183, 90, 0.3); /* 고령자 앱 초록 버튼만 그림자 */
+}
+
+.ui-btn--secondary {
+  background: var(--color-surface);
+  color: var(--color-text-sub);
+}
+
+.ui-btn--lg.ui-btn--secondary {
+  color: var(--color-text);
+}
+
+.ui-btn--danger {
+  background: var(--color-danger);
+  color: #fff;
+}
+
+.ui-btn--danger-secondary {
+  background: var(--color-surface);
+  color: var(--color-danger-text);
+}
+
+.ui-btn--ghost {
+  background: none;
+  color: var(--color-text-sub);
+}
