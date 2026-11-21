@@ -1,0 +1,15 @@
+{
+  "name": "anbu",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/**\" dev",
+    "dev:guardian": "pnpm --filter @anbu/guardian-pwa dev",
+    "dev:elder": "pnpm --filter @anbu/elder-pwa dev",
+    "check": "pnpm -r check",
+    "build": "pnpm -r build"
+  }
+}

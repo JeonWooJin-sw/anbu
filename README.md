@@ -45,6 +45,25 @@
 
 일정과 주차별 목표는 [04-execution-plan.md §3](docs/04-execution-plan.md#3-일정)을 본다.
 
+## 로컬 실행 (프론트)
+
+Node 20 이상이 필요하다. pnpm은 corepack으로 켠다(버전은 `package.json`의 `packageManager`를 따른다).
+
+```bash
+corepack enable          # 처음 한 번
+pnpm install
+pnpm dev                 # 보호자 http://localhost:5173/guardian/ · 고령자 http://localhost:5174/elder/
+```
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `pnpm dev` | 두 앱을 같이 띄운다. 하나만 띄우려면 `pnpm dev:guardian` · `pnpm dev:elder` |
+| `pnpm check` | 두 앱 TypeScript 검사 (strict) |
+| `pnpm build` | 두 앱 빌드 (`apps/*/dist`) |
+
+- 앱은 API를 상대 경로 `/api/...`로 부른다. 로컬에서는 Vite proxy가 `/api`를 `http://localhost:8080`(백엔드)으로 넘긴다. 배포에서는 CloudFront가 같은 일을 한다([02-design §4.1](docs/02-design.md#41-요청-처리-흐름)).
+- 백엔드가 꺼져 있으면 `/api` 요청만 실패하고 화면은 뜬다.
+
 ## 개발 현황 대시보드
 
 `node scripts/dashboard.mjs`를 실행하면 최신 기록을 받아 [`dashboard/index.html`](dashboard/index.html)을 연다.
