@@ -51,7 +51,8 @@ function load(): SetupDraft {
 interface DraftContext {
   draft: SetupDraft;
   update: (patch: Partial<SetupDraft>) => void;
-  reset: () => void;
+  /** 저장이 끝난 뒤 보관한 입력값을 지운다 */
+  discard: () => void;
 }
 
 const Ctx = createContext<DraftContext | null>(null);
@@ -71,8 +72,9 @@ export function SetupDraftProvider({ children }: { children?: ReactNode }) {
     });
   }, []);
 
-  const reset = useCallback(() => {
-    setDraft(EMPTY);
+  // 지금 보이는 값(draft)은 비우지 않는다. 비우면 단계 보호 규칙(SetupStep)이 이동보다 먼저
+  // 1/6으로 돌려보낸다. 설정 화면을 떠나면 이 Provider가 사라지므로 남은 값은 쓰이지 않는다.
+  const discard = useCallback(() => {
     try {
       sessionStorage.removeItem(KEY);
     } catch {
@@ -80,7 +82,7 @@ export function SetupDraftProvider({ children }: { children?: ReactNode }) {
     }
   }, []);
 
-  return <Ctx.Provider value={{ draft, update, reset }}>{children ?? <Outlet />}</Ctx.Provider>;
+  return <Ctx.Provider value={{ draft, update, discard }}>{children ?? <Outlet />}</Ctx.Provider>;
 }
 
 export function useSetupDraft(): DraftContext {
