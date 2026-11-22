@@ -15,3 +15,8 @@ spring:
 server:
   servlet:
     context-path: /api
+
+anbu:
+  ai:
+    # 외부 AI(STT·LLM·TTS) 구현 선택. fake(기본값)는 외부 API를 부르지 않는다
+    provider: ${ANBU_AI_PROVIDER:fake}
