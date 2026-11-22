@@ -1,7 +1,7 @@
 {
   "_설명": "역할별 GitHub 아이디. 대시보드가 PR 작성자를 역할(A · B · BE-A · BE-B)로 바꿀 때 쓴다. 첫 PR에서 자기 칸을 채운다.",
   "roles": {
-    "A": "",
+    "A": "heejudy",
     "B": "JeonWooJin-sw",
     "BEA": "Kangminseong1",
     "BEB": "ahyeon24"

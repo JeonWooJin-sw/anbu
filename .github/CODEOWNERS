@@ -3,15 +3,15 @@
 # 아래쪽 줄이 위쪽 줄보다 우선한다.
 
 # * 는 기본값: 어디에도 안 걸리는 파일(docs 등)은 전원 중 1명
-# *                       @A아이디 @JeonWooJin-sw @Kangminseong1 @ahyeon24
+*                         @heejudy @JeonWooJin-sw @Kangminseong1 @ahyeon24
 
-# /apps/elder-pwa/        @A아이디
-# /apps/guardian-pwa/     @A아이디
+/apps/elder-pwa/          @heejudy
+/apps/guardian-pwa/       @heejudy
 /infra/local/             @JeonWooJin-sw
 /infra/aws/               @JeonWooJin-sw
 /scripts/                 @JeonWooJin-sw
-# /packages/ui/           @A아이디
+/packages/ui/             @heejudy
 /.github/                 @JeonWooJin-sw
 /backend/                 @Kangminseong1 @ahyeon24
 /packages/catalog/        @Kangminseong1 @ahyeon24
-# /packages/contracts/    @A아이디 @JeonWooJin-sw @Kangminseong1 @ahyeon24
+/packages/contracts/      @heejudy @JeonWooJin-sw @Kangminseong1 @ahyeon24
