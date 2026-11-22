@@ -1,0 +1,90 @@
+// 설정 1~6단계 동안 입력값을 모아 두는 곳.
+// 2/6 [다음]에서 고령자 등록(elderId · 연결 번호를 받음), 6/6 [시작하기]에서 설정 저장에 쓴다.
+// 새로고침해도 남도록 sessionStorage에도 저장한다 (탭을 닫으면 지워진다).
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
+import { Outlet } from 'react-router';
+import type { RegisterElderBody } from '../api/client';
+import { storedValue } from '../api/storage';
+
+export type Disease = RegisterElderBody['diseases'][number];
+
+export interface SetupDraft {
+  name: string;
+  guardianPhone: string;
+  diseases: Disease[];
+  consent: boolean;
+  hasMedications: boolean;
+  medications: string[];
+  callTime: string | null; // 4/6
+  customQuestions: string[]; // 5/6
+  elderId: string | null; // 2/6 등록 뒤
+  linkCode: string | null;
+}
+
+const EMPTY: SetupDraft = {
+  name: '',
+  guardianPhone: '',
+  diseases: [],
+  consent: false,
+  hasMedications: false,
+  medications: [],
+  callTime: null,
+  customQuestions: [],
+  elderId: null,
+  linkCode: null,
+};
+
+/** 지금 보고 있는 고령자. 홈 · 안부 상세에서 쓴다 (로그아웃 전까지 유지) */
+export const currentElderId = storedValue('anbu.guardian.elderId');
+
+const KEY = 'anbu.guardian.setupDraft';
+
+function load(): SetupDraft {
+  try {
+    const raw = sessionStorage.getItem(KEY);
+    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<SetupDraft>) } : EMPTY;
+  } catch {
+    return EMPTY;
+  }
+}
+
+interface DraftContext {
+  draft: SetupDraft;
+  update: (patch: Partial<SetupDraft>) => void;
+  reset: () => void;
+}
+
+const Ctx = createContext<DraftContext | null>(null);
+
+export function SetupDraftProvider({ children }: { children?: ReactNode }) {
+  const [draft, setDraft] = useState<SetupDraft>(load);
+
+  const update = useCallback((patch: Partial<SetupDraft>) => {
+    setDraft((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify(next));
+      } catch {
+        // 저장 실패해도 이번 화면에서는 계속 쓸 수 있다
+      }
+      return next;
+    });
+  }, []);
+
+  const reset = useCallback(() => {
+    setDraft(EMPTY);
+    try {
+      sessionStorage.removeItem(KEY);
+    } catch {
+      // 무시
+    }
+  }, []);
+
+  return <Ctx.Provider value={{ draft, update, reset }}>{children ?? <Outlet />}</Ctx.Provider>;
+}
+
+export function useSetupDraft(): DraftContext {
+  const ctx = useContext(Ctx);
+  if (!ctx) throw new Error('SetupDraftProvider 안에서만 쓸 수 있어요');
+  return ctx;
+}

@@ -85,8 +85,8 @@ export function CheckRow({ checked, onChange, title, sub, href }: CheckRowProps)
   );
 }
 
-/** 맨 위 줄: 뒤로 버튼(44) + 가운데 제목 */
-export function TopBar({ onBack, title }: { onBack?: () => void; title?: string }) {
+/** 맨 위 줄: 뒤로 버튼(44) + 가운데 제목 + 오른쪽 글자 (예: 1/6) */
+export function TopBar({ onBack, title, right }: { onBack?: () => void; title?: string; right?: string }) {
   return (
     <header className="top-bar">
       {onBack ? (
@@ -97,7 +97,7 @@ export function TopBar({ onBack, title }: { onBack?: () => void; title?: string 
         <span className="top-bar-back" />
       )}
       <span className="top-bar-title">{title}</span>
-      <span className="top-bar-back" />
+      <span className="top-bar-right">{right}</span>
     </header>
   );
 }

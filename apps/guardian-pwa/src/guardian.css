@@ -248,3 +248,184 @@
   font-size: var(--font-size-17);
   font-weight: 700;
 }
+
+.top-bar-right {
+  width: 44px;
+  text-align: right;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* ── 설정 단계 ── */
+.step-content {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.info-line {
+  margin: 0 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+/* 칩 (높이 40, 알약) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  height: 40px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-surface);
+  font: inherit;
+  font-size: var(--font-size-15);
+  letter-spacing: -0.015em;
+  color: var(--color-text-sub);
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  padding-left: 12px;
+  background: var(--color-primary);
+  font-weight: 500;
+  color: #fff;
+}
+
+/* 둘 중 하나 (있어요 / 없어요) */
+.segmented {
+  padding: 4px;
+  border-radius: var(--radius-14);
+  display: flex;
+  gap: 4px;
+  background: var(--color-surface);
+}
+
+.segmented-item {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-10);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-15);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.segmented-item[aria-checked='true'] {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(25, 31, 40, 0.04), 0 6px 20px rgba(25, 31, 40, 0.06);
+  font-size: var(--font-size-17);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+/* 목록 줄 (약) */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-row {
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.list-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-primary-icon);
+}
+
+.list-text {
+  flex: 1;
+  font-size: var(--font-size-17);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.list-row.muted .list-icon,
+.list-row.muted .list-text {
+  color: var(--color-text-sub);
+}
+
+.list-caret {
+  color: var(--color-text-disabled);
+}
+
+/* 바텀시트 */
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(25, 31, 40, 0.5);
+}
+
+.sheet {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  padding: 12px 24px 16px;
+  border-radius: 24px 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: #fff;
+  box-shadow: 0 -8px 32px rgba(29, 28, 25, 0.12);
+}
+
+.sheet-handle {
+  align-self: center;
+  width: 40px;
+  height: 4px;
+  border-radius: 2px;
+  background: #d1d6db;
+}
+
+.sheet-title {
+  margin: 0;
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.sheet-buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.sheet-buttons > * {
+  flex: 1;
+}
