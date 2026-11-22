@@ -1,0 +1,124 @@
+// G-10 안부 상세 — 그날 결과(GET .../checks?date=)의 요약과 질문별 대답 · 판정.
+// /result/today 또는 /result/YYYY-MM-DD (한국 날짜). 녹음 듣기는 목업 설명대로 최종 범위라 이번엔 넣지 않는다.
+import { Icon } from '@anbu/ui';
+import { useEffect, useState } from 'react';
+import { Navigate, useNavigate, useParams } from 'react-router';
+import { guardianApi, type CheckResult } from '../api/client';
+import { SessionStatus } from '../api/generated/enums';
+import { errorMessage, isUnauthorized } from '../auth';
+import { TopBar } from '../components/form';
+import { CATEGORY_LABEL, RESULT_LABEL } from '../results';
+import { currentElderId } from '../setup/draft';
+import { formatClock, formatDateTitle, formatDuration, seoulToday } from '../time';
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** 아직 대답이 없는 상태별 안내 */
+const STATUS_MESSAGE: Partial<Record<CheckResult['status'], string>> = {
+  [SessionStatus.WAITING]: '아직 안부를 여쭙기 전이에요',
+  [SessionStatus.IN_PROGRESS]: '지금 안부를 여쭙고 있어요',
+  [SessionStatus.NO_ANSWER]: '안부 전화를 받지 않으셨어요',
+};
+
+export function ResultPage() {
+  const navigate = useNavigate();
+  const param = useParams().date ?? 'today';
+  const date = param === 'today' ? seoulToday() : param;
+  const elderId = currentElderId.get();
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!elderId || !DATE.test(date)) return;
+    let alive = true;
+    guardianApi.getCheckResult(elderId, date).then(
+      (r) => alive && setResult(r),
+      (e: unknown) => {
+        if (isUnauthorized(e)) navigate('/login', { replace: true });
+        else if (alive) setError(errorMessage(e));
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [elderId, date, navigate]);
+
+  if (!elderId || !DATE.test(date)) return <Navigate to="/home" replace />;
+
+  return (
+    <main className="page">
+      <TopBar onBack={() => navigate('/home')} title={formatDateTitle(date)} />
+      {error && (
+        <p className="form-error result-error" role="alert">
+          {error}
+        </p>
+      )}
+      {result && <ResultBody result={result} />}
+    </main>
+  );
+}
+
+function ResultBody({ result }: { result: CheckResult }) {
+  const { status, startedAt, durationSec, oneLine, summary, answers } = result;
+  const session = result.result ? RESULT_LABEL[result.result] : null;
+
+  return (
+    <>
+      <section className="result-head">
+        <p className="card-meta">
+          {startedAt ? formatClock(startedAt) : '통화 전'}
+          {durationSec !== null && ` · ${formatDuration(Math.max(1, Math.round(durationSec / 60)))}`}
+          {status === SessionStatus.PARTIAL && ' · 중간에 끝났어요'}
+        </p>
+        <h1 className="title">{oneLine ?? STATUS_MESSAGE[status] ?? '오늘 안부 결과'}</h1>
+        {session && (
+          <span className="verdict" data-tone={session.tone}>
+            {session.tone === 'danger' && <Icon name="warning-circle-fill" size={16} />}
+            {session.label}
+          </span>
+        )}
+        {summary && (
+          <>
+            <p className="result-summary">{summary}</p>
+            <p className="ai-note">
+              <Icon name="sparkle-fill" size={14} />
+              대답으로만 쓴 AI 요약이에요
+            </p>
+          </>
+        )}
+      </section>
+
+      {answers.length > 0 && (
+        <section className="answers">
+          <h2 className="answers-title">
+            질문별 대답 <em>{answers.length}</em>
+          </h2>
+          <ul>
+            {answers.map((a, i) => {
+              const c = CATEGORY_LABEL[a.category];
+              const r = RESULT_LABEL[a.result];
+              return (
+                <li key={i} className="answer">
+                  <p className="answer-head">
+                    <span className="answer-icon">
+                      <Icon name={c.icon} size={16} />
+                    </span>
+                    <span className="answer-category">{c.label}</span>
+                    <span className="verdict" data-tone={r.tone}>
+                      {r.tone === 'danger' && <Icon name="warning-circle-fill" size={14} />}
+                      {r.label}
+                    </span>
+                  </p>
+                  <p className="answer-question">{a.question}</p>
+                  <p className="answer-text" data-empty={!a.answer}>
+                    {a.answer ? `“${a.answer}”` : '대답을 알아듣지 못했어요'}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}

@@ -1,23 +1,12 @@
-import { createBrowserRouter, Link, Navigate, useParams } from 'react-router';
+import { createBrowserRouter, Link, Navigate } from 'react-router';
 import { RequireAuth } from './auth';
 import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
 import { LoginPage } from './pages/LoginPage';
+import { ResultPage } from './pages/ResultPage';
 import { SignupPage } from './pages/SignupPage';
 import { SetupDraftProvider } from './setup/draft';
 import { SetupStep } from './setup/SetupStep';
-
-// ── 아직 자리만 있는 화면 (다음 PR에서 채운다) ──────────────────────────
-function ResultPage() {
-  const { id } = useParams();
-  return (
-    <main className="page">
-      <h1>안부 상세</h1>
-      <p>id: {id}</p>
-      <Link to="/home">홈으로</Link>
-    </main>
-  );
-}
 
 function NotFoundPage() {
   return (
@@ -41,7 +30,7 @@ export const router = createBrowserRouter(
         { element: <SetupDraftProvider />, children: [{ path: '/setup/:step', element: <SetupStep /> }] },
         { path: '/link', element: <LinkPage /> },
         { path: '/home', element: <HomePage /> },
-        { path: '/result/:id', element: <ResultPage /> },
+        { path: '/result/:date', element: <ResultPage /> }, // today 또는 YYYY-MM-DD
       ],
     },
     { path: '*', element: <NotFoundPage /> },

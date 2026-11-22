@@ -34,3 +34,16 @@ export function formatDuration(minutes: number): string {
   if (h === 0) return `${m}분`;
   return m === 0 ? `${h}시간` : `${h}시간 ${m}분`;
 }
+
+const seoulDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+const seoulDateTitle = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' });
+const seoulClockKo = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: 'numeric', minute: '2-digit' });
+
+/** 오늘 한국 날짜 'YYYY-MM-DD' (결과 조회 date 파라미터) */
+export const seoulToday = (now = new Date()) => seoulDate.format(now);
+
+/** 'YYYY-MM-DD' → "11월 4일 수요일" */
+export const formatDateTitle = (date: string) => seoulDateTitle.format(new Date(`${date}T12:00:00+09:00`));
+
+/** UTC 시각 → 한국 시각 "오전 9:12" */
+export const formatClock = (iso: string) => seoulClockKo.format(new Date(iso));
