@@ -1,6 +1,6 @@
 // E-01 연결 번호 — 보호자 앱에 나온 6자리를 넣으면 기기를 연결한다 (POST /api/elder/link).
 // 목업대로 폰의 숫자 키패드를 쓰고, 6자리가 되면 바로 연결한다. 목업의 '2/4'(처음 설정 흐름)는 이번 범위 밖.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { elderApi } from './api/client';
 import { ApiError, ErrorCode } from './api/http';
 
@@ -24,6 +24,12 @@ export function LinkScreen({ onLinked }: { onLinked: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // 틀렸으면 다시 넣을 수 있게 키패드를 띄운다. 처리 중에는 입력칸이 막혀 있어서(disabled)
+  // catch 안에서 바로 focus하면 안 먹으므로, 막힘이 풀린 뒤(busy=false)에 한다.
+  useEffect(() => {
+    if (error && !busy) input.current?.focus();
+  }, [error, busy]);
+
   const link = async (value: string) => {
     setBusy(true);
     setError(null);
@@ -33,7 +39,6 @@ export function LinkScreen({ onLinked }: { onLinked: () => void }) {
     } catch (e) {
       setError(linkError(e));
       setCode('');
-      input.current?.focus();
     } finally {
       setBusy(false);
     }
