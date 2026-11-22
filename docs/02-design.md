@@ -217,7 +217,7 @@ flowchart LR
 
 | ID | 호출 → 제공 | 요청 | 방식 |
 |---|---|---|---|
-| I-01 | 일정·알림 → 음성 대화 | 세션 열기 | 동기 |
+| I-01 | 일정·알림 → 음성 대화 | 세션 열기 · 세션 상태 조회 · 미응답 기록 | 동기 |
 | I-02 | 음성 대화 → 계정 관리 | 연결 확인 · 설정 조회 | 동기 |
 | I-03 | 음성 대화 → 질문 생성 | 그날 질문 일괄 생성 (세션을 열 때) | 동기 |
 | I-04 | 음성 대화 → 대화 분석 | 대화 분석 | 동기 |
@@ -229,6 +229,8 @@ flowchart LR
 
 - AI 어댑터는 모든 호출에 **시간 제한·재시도 횟수·호출 한도**를 적용하고, 한도를 넘기면 호출한 모듈에 오류를 돌려준다.
 - 요약(I-05)은 세션 종료 응답이 늦어지지 않도록 **비동기**로 처리한다.
+- 판정(`judge`)은 음성 대화 → 일정·알림으로 부른다. 질문별 분류 결과를 넘기고, 판정 결과는 돌려받아 음성 대화가 저장한다 (결정 #38).
+- 다른 모듈이 대화 기록(세션 · 질문 · 대답 · 판정)을 읽을 때도 음성 대화 api를 쓴다 (결정 #38).
 
 ### 5.2 클라이언트·외부 서비스 경계
 
@@ -259,13 +261,15 @@ flowchart LR
 | `elder_medications` | 계정 관리 (BE-B) | `elder_id`, `position`, `name` | BE-B 확인 | BE-B 확인 |  | 기존에서 `dose_times`를 뺐다 |
 | `custom_questions` | 계정 관리 (BE-B) | `elder_id`, `position`, `text` | BE-B 확인 | BE-B 확인 |  | 기존 `fixed_questions`에서 `revision` · `status` · `answer_frame` · `notify_option_ids`를 뺐다. 최대 5개 |
 | `push_subscriptions` | 일정·알림 (BE-B) | `id`, `owner_type`(보호자/고령자), `owner_id`, `endpoint`(유일), `p256dh`, `auth`, `created_at` | `id` |  | `endpoint` | |
-| `sessions` | 음성 대화 (BE-A) | `id`, `elder_id`, `check_date`(Asia/Seoul 날짜), `scheduled_at`, `trigger`(`SCHEDULED` 정시 / `RING_NOW` 즉시 안부 시작), `status`, `result`, `started_at`, `ended_at`, `reminded_at`, `postponed_until` | `id` | `elder_id` → `elders` (보류: `elders` 머지 뒤 추가) | `(elder_id, scheduled_at)` | `(elder_id, scheduled_at)` 유일 → 같은 신호가 두 번 와도 세션은 하나다. 하루에 세션이 여럿이면(즉시 안부 시작) 그날의 마지막 세션을 그날 결과로 본다. `trigger`는 KPI 집계에서 즉시 안부 시작 세션을 빼기 위한 추가 제안이다 ([04 §5.3](04-execution-plan.md#53-핵심-가치-지표-kpi)) |
-| `session_questions` | 음성 대화 · 질문 생성 (BE-A) | `session_id`, `no`, `category`, `disease`, `text`, `source`(LLM 생성/대체 문장/직접 질문), `audio_key`, `result` | `(session_id, no)` | `session_id` → `sessions` |  | 기본 키 `(session_id, no)`. 세션을 열 때 채운다. `result`는 `judge`가 채우는 질문별 판정 |
-| `answers` | 음성 대화 · 대화 분석 (BE-A) | `session_id`, `question_no`, `attempt`, `recording_key`, `transcript`, `answer`, `risk`, `next`, `created_at` | `(session_id, question_no, attempt)` | `(session_id, question_no)` → `session_questions` |  | 기본 키 `(session_id, question_no, attempt)` → 같은 요청이 다시 오면 저장된 `next`로 같은 응답을 돌려준다. 분석이 실패하면 `answer` 없이 녹음 위치만 남고, 다시 온 요청에서도 실패하면 `UNCONFIRMED`로 채운다 |
-| `summaries` | 대화 요약 (생성 BE-A · 조회 BE-B) | `session_id`, `one_line`, `summary`, `created_at` | `session_id` (제안, BE-B 확인) | `session_id` → `sessions` |  | 세션 종료 뒤 비동기로 채운다 (I-05) |
+| `sessions` | 음성 대화 (BE-A) | `id`, `elder_id`, `check_date`(Asia/Seoul 날짜), `scheduled_at`, `trigger`(`SCHEDULED` 정시 / `RING_NOW` 즉시 안부 시작), `status`, `result`, `started_at`, `ended_at` | `id` | `elder_id` → `elders` (보류: `elders` 머지 뒤 추가) | `(elder_id, scheduled_at)` | `(elder_id, scheduled_at)` 유일 → 같은 신호가 두 번 와도 세션은 하나다. 하루에 세션이 여럿이면(즉시 안부 시작) 그날의 마지막 세션을 그날 결과로 본다. `trigger`는 KPI 집계에서 즉시 안부 시작 세션을 빼기 위한 추가 제안이다 ([04 §5.3](04-execution-plan.md#53-핵심-가치-지표-kpi)) |
+| `session_questions` | 음성 대화 (BE-A) | `session_id`, `no`, `category`, `disease`, `text`, `source`(LLM 생성/대체 문장/직접 질문), `audio_key`, `result` | `(session_id, no)` | `session_id` → `sessions` |  | 기본 키 `(session_id, no)`. 세션을 열 때 채운다. `result`는 `judge`가 돌려준 질문별 판정을 음성 대화가 저장 |
+| `answers` | 음성 대화 (BE-A) | `session_id`, `question_no`, `attempt`, `recording_key`, `transcript`, `answer`, `risk`, `next`, `created_at` | `(session_id, question_no, attempt)` | `(session_id, question_no)` → `session_questions` |  | 기본 키 `(session_id, question_no, attempt)` → 같은 요청이 다시 오면 저장된 `next`로 같은 응답을 돌려준다. 분석이 실패하면 `answer` 없이 녹음 위치만 남고, 다시 온 요청에서도 실패하면 `UNCONFIRMED`로 채운다 |
+| `summaries` | 대화 요약 (생성 BE-A · 조회 BE-B) | `session_id`, `one_line`, `summary`, `created_at` | `session_id` | `session_id` → `sessions` |  | 세션 종료 뒤 비동기로 채운다 (I-05) |
 | `notifications` | 일정·알림 (BE-B) | `id`, `session_id`, `elder_id`, `type`, `rule`(`R-01` 등), `category`, `message`, `sent_at` | `id` | BE-B 확인 | `(session_id, rule, category)` | `(session_id, rule, category)` 유일 → 같은 알림은 한 번만 간다 |
 
 PK · FK · 유일 칸의 "BE-B 확인"은 담당자가 정해 채운다. 실제 정의(타입 · 제약 · 인덱스)는 마이그레이션 SQL(`backend/src/main/resources/db/migration/{모듈}/`)이 기준이고, 이 표와 다르게 만들면 같은 PR에서 이 표를 고친다.
+
+테이블 하나에는 쓰는 모듈이 하나다. 대화 테이블(`sessions` · `session_questions` · `answers`)은 음성 대화만 쓴다. 질문 생성 · 대화 분석 · 판정은 결과(문장 · 음성, 전사 · 분류, 판정)를 돌려주고, 음성 대화가 저장한다. 재알림 · 나중에 받기 시각은 일정·알림 쪽 테이블에 둔다(이름 · 구조는 BE-B). (결정 #38)
 
 **테이블 관계** (위 표의 FK만 그린다. 점선은 보류)
 
