@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: anbu
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/anbu}
+    username: ${DB_USERNAME:anbu}
+    password: ${DB_PASSWORD:anbu}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  servlet:
+    context-path: /api
+
+anbu:
+  ai:
+    # 외부 AI(STT·LLM·TTS) 구현 선택. fake(기본값)는 외부 API를 부르지 않는다
+    provider: ${ANBU_AI_PROVIDER:fake}
+    google:
+      tts:
+        api-key: ${GOOGLE_TTS_API_KEY:}
+        voice: ko-KR-Chirp3-HD-Aoede
+        # 시도 1회당 시간 제한. 질문 음성은 알림 전에 만들므로 알림이 늦지 않게 짧게 둔다 (Q-13)
+        timeout: 5s
+        # 모든 서버를 합친 하루(UTC) 호출 한도. DB(ai_call_counts)에 센다. 비우면 한도 없음 (Q-13 수치 미정)
+        daily-limit:

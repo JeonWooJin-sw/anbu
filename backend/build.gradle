@@ -1,0 +1,96 @@
+plugins {
+	id 'java'
+	id 'org.springframework.boot' version '4.1.2'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.anbu'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-flyway'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.flywaydb:flyway-database-postgresql'
+	runtimeOnly 'org.postgresql:postgresql'
+	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-flyway-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'org.springframework.boot:spring-boot-testcontainers'
+	testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'com.tngtech.archunit:archunit:1.4.1'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	dependsOn 'verifyContractEnums'
+}
+
+// ── 공용 계약 상수 ─────────────────────────────────────────────
+// packages/contracts/schemas/common-enums.schema.json의 열거값을 Java enum으로 만들어 커밋한다.
+// Docker 빌드는 backend 폴더만 보므로 빌드 때 만들지 않고, 만든 파일을 커밋해 둔다.
+// 계약이 바뀌면 ./gradlew generateContractEnums 를 실행한다. 다르면 test가 실패한다.
+
+def contractSchema = file('../packages/contracts/schemas/common-enums.schema.json')
+def contractEnumDir = file('src/main/generated/java/com/anbu/common/contract')
+
+sourceSets.main.java.srcDir 'src/main/generated/java'
+
+def renderContractEnums = {
+	def defs = new groovy.json.JsonSlurper().parse(contractSchema)['$defs']
+	defs.collectEntries { name, d ->
+		def values = d.enum.collect { "    ${it}" }.join(',\n')
+		def text = """\
+// 자동 생성 파일. 직접 고치지 말 것.
+// 원본: packages/contracts/schemas/common-enums.schema.json
+// 다시 만들기: cd backend && ./gradlew generateContractEnums
+package com.anbu.common.contract;
+
+/** ${d.description} */
+public enum ${name} {
+${values}
+}
+"""
+		[("${name}.java".toString()): text]
+	}
+}
+
+tasks.register('generateContractEnums') {
+	group = 'contract'
+	description = '공용 계약 열거값으로 Java enum을 만든다'
+	doLast {
+		project.delete(contractEnumDir)
+		contractEnumDir.mkdirs()
+		renderContractEnums().each { fileName, text -> new File(contractEnumDir, fileName).setText(text, 'UTF-8') }
+	}
+}
+
+tasks.register('verifyContractEnums') {
+	group = 'contract'
+	description = '커밋된 enum이 공용 계약과 같은지 확인한다'
+	doLast {
+		def expected = renderContractEnums()
+		def actual = (contractEnumDir.listFiles() ?: []).collectEntries {
+			[(it.name): it.getText('UTF-8').replace('\r\n', '\n')]
+		}
+		if (expected != actual) {
+			throw new GradleException('계약 상수가 common-enums.schema.json과 다릅니다. ./gradlew generateContractEnums 를 실행하세요.')
+		}
+	}
+}

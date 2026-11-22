@@ -41,11 +41,10 @@ milestone() {
   if printf '%s\n' "$EXISTING" | grep -qxF "$1"; then echo "   · $1 (이미 있음)"
   else gh api "repos/$REPO/milestones" --silent -f title="$1" -f due_on="$2" && echo "   · $1"; fi
 }
-milestone "M1 PoC · 한 턴 준비"         "2026-11-01T14:59:59Z"
-milestone "M2 한 턴 왕복 · 설정 · 푸시"   "2026-11-04T14:59:59Z"
-milestone "M3 3~4턴 · 요약 · AWS"       "2026-11-08T14:59:59Z"
-milestone "M4 중간 발표"               "2026-11-12T14:59:59Z"
-milestone "M5 최종 발표"               "2026-12-17T14:59:59Z"
+milestone "M1 1주차: 정상 흐름 구현·배포 · 측정 대상 기능 동결" "2026-11-25T14:59:59Z"
+milestone "M2 2주차: 테스트 환경 구성 · 팀 내부 사용"        "2026-12-02T14:59:59Z"
+milestone "M3 3주차: 사용자 테스트 · 부가 기능"             "2026-12-09T14:59:59Z"
+milestone "M4 4주차: 장애 전환 · KPI 집계 · 리허설 · 발표"    "2026-12-16T14:59:59Z"
 
 echo "▶ 4/4 팀원 초대"
 if [ "$#" -eq 0 ]; then

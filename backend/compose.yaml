@@ -1,0 +1,14 @@
+# 백엔드 로컬 개발용 PostgreSQL. 전체 로컬 기동(infra/local, G01)이 생기면 그쪽으로 옮긴다.
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: anbu
+      POSTGRES_USER: anbu
+      POSTGRES_PASSWORD: anbu
+    ports:
+      - "${ANBU_DB_PORT:-5432}:5432"   # PC에 이미 PostgreSQL이 있으면 ANBU_DB_PORT=5433 처럼 바꾼다
+    volumes:
+      - anbu-pg:/var/lib/postgresql/data
+volumes:
+  anbu-pg:

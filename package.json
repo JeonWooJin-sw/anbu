@@ -1,0 +1,22 @@
+{
+  "name": "anbu",
+  "private": true,
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/**\" dev",
+    "dev:guardian": "pnpm --filter @anbu/guardian-pwa dev",
+    "dev:elder": "pnpm --filter @anbu/elder-pwa dev",
+    "check": "pnpm -r check",
+    "build": "pnpm -r build",
+    "gen:api": "pnpm -r gen:api",
+    "mock": "prism mock packages/contracts/openapi.yaml --port 8080"
+  },
+  "devDependencies": {
+    "@stoplight/prism-cli": "^5.12.0",
+    "openapi-typescript": "^7.4.0",
+    "typescript": "^5.9.0"
+  }
+}
