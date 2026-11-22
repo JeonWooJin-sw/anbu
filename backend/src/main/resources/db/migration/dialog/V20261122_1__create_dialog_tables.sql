@@ -11,8 +11,6 @@ CREATE TABLE sessions (
     result          VARCHAR(20),
     started_at      TIMESTAMPTZ,
     ended_at        TIMESTAMPTZ,
-    reminded_at     TIMESTAMPTZ,
-    postponed_until TIMESTAMPTZ,
     PRIMARY KEY (id),
     UNIQUE (elder_id, scheduled_at)
 );
