@@ -2,7 +2,7 @@
 
 | 폴더 | 내용 | 시기 |
 | --- | --- | --- |
-| `local/` | 로컬 Docker Compose(PostgreSQL · Spring Boot), Vite proxy, 폰 테스트용 HTTPS 안내 | 1주차 ~ |
+| `local/` | 로컬 Docker Compose(PostgreSQL · Spring Boot), 폰 테스트(USB + `adb reverse`) 안내. Vite proxy는 각 앱의 `vite.config.ts` | 1주차 ~ |
 | `aws/` | AWS 서울 리전(`ap-northeast-2`) CloudFront + S3 + ALB + EC2 + RDS + EventBridge + SQS 설정 | 1주차(축소) · 4주차(이중화) |
 
 - **아키텍처 구성 (`docs/02-design.md §4`)**
