@@ -33,5 +33,5 @@
 
 ### Icon
 
-목업에 쓰인 Phosphor 아이콘 45개 (MIT). 이름은 Phosphor 이름에서 `ph-`를 뺀 것이다.
+목업에 쓰인 Phosphor 아이콘 45개 (MIT, Copyright (c) 2023 Phosphor Icons — 저작권 문구는 `icon-paths.ts` 첫 줄). 이름은 Phosphor 이름에서 `ph-`를 뺀 것이다.
 목업에 없는 아이콘이 필요하면 [phosphoricons.com](https://phosphoricons.com)에서 같은 이름의 경로를 `icon-paths.ts`에 추가한다.
