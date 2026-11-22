@@ -51,7 +51,7 @@ adb reverse tcp:5174 tcp:5174    # 폰의 localhost:5174 → PC의 5174
 | 로그 보기 | `docker compose logs -f backend` |
 | 상태 보기 | `docker compose ps` |
 | 멈추기 (데이터 유지) | `docker compose down` |
-| **DB 초기화** (데이터 삭제) | `docker compose down -v` |
+| **초기화** (DB와 녹음·질문 음성 삭제) | `docker compose down -v` |
 | DB 직접 보기 | `docker compose exec postgres psql -U anbu anbu` |
 
 ## 문제가 생기면

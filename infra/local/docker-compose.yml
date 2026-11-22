@@ -20,17 +20,32 @@ services:
       timeout: 3s
       retries: 20
 
+  # 녹음·질문 음성 볼륨(/data)의 주인을 백엔드 실행 사용자(anbu)로 바꾸고 끝난다.
+  # 새 볼륨은 root 소유라, root가 아닌 anbu로 도는 백엔드가 쓰지 못하기 때문이다.
+  storage-init:
+    build: ../../backend
+    user: root
+    entrypoint: ["chown", "anbu:anbu", "/data"]
+    volumes:
+      - anbu-data:/data
+
   backend:
     build: ../../backend   # AWS와 같은 이미지 (backend/Dockerfile)
     depends_on:
       postgres:
         condition: service_healthy   # DB가 없으면 백엔드가 Flyway 단계에서 바로 종료된다
+      storage-init:
+        condition: service_completed_successfully
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/anbu   # 컨테이너끼리는 서비스 이름으로 붙는다 (ANBU_DB_PORT와 무관)
       DB_USERNAME: ${DB_USERNAME:-anbu}
       DB_PASSWORD: ${DB_PASSWORD:-anbu}
       ANBU_AI_PROVIDER: ${ANBU_AI_PROVIDER:-fake}
       GOOGLE_TTS_API_KEY: ${GOOGLE_TTS_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANBU_STORAGE_DIR: /data   # 녹음·질문 음성 저장 위치. 하위 폴더는 백엔드가 정한다
+    volumes:
+      - anbu-data:/data
     ports:
       - "8080:8080"   # 두 앱의 Vite proxy가 localhost:8080 으로 고정되어 있다
     healthcheck:
@@ -42,3 +57,4 @@ services:
 
 volumes:
   anbu-pg:
+  anbu-data:   # 녹음·질문 음성. `down -v`로 DB와 함께 지워진다
