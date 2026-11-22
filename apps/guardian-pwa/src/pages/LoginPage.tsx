@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { accessToken, guardianApi } from '../api/client';
 import { ApiError, ErrorCode } from '../api/http';
-import { errorMessage } from '../auth';
+import { emailError, errorMessage, isEmail } from '../auth';
 import { Logo, TextField } from '../components/form';
 
 export function LoginPage() {
@@ -48,6 +48,7 @@ export function LoginPage() {
             autoComplete="email"
             inputMode="email"
             placeholder="minji@example.com"
+            error={emailError(email)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -66,7 +67,7 @@ export function LoginPage() {
             {error}
           </p>
         )}
-        <Button type="submit" disabled={busy || !email || !password}>
+        <Button type="submit" disabled={busy || !isEmail(email) || !password}>
           로그인
         </Button>
         <p className="switch">

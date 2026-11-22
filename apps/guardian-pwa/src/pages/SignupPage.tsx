@@ -4,7 +4,7 @@ import { Button } from '@anbu/ui';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { guardianApi } from '../api/client';
-import { errorMessage } from '../auth';
+import { emailError, errorMessage, isEmail } from '../auth';
 import { CheckRow, TextField, TopBar } from '../components/form';
 
 const MIN_PASSWORD = 8;
@@ -19,7 +19,7 @@ export function SignupPage() {
   const [busy, setBusy] = useState(false);
 
   const shortPassword = password.length > 0 && password.length < MIN_PASSWORD;
-  const ready = name.trim() && email.trim() && password.length >= MIN_PASSWORD && agreed;
+  const ready = name.trim() && isEmail(email) && password.length >= MIN_PASSWORD && agreed;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -59,6 +59,7 @@ export function SignupPage() {
             autoComplete="email"
             inputMode="email"
             placeholder="minji@example.com"
+            error={emailError(email)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />

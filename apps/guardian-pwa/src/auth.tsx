@@ -10,6 +10,14 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
+/** 이메일 형식: 글자@글자.글자, 공백 없음 (계약 format: email). 최종 검사는 서버가 한다 */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const isEmail = (value: string) => EMAIL.test(value.trim());
+
+/** 이메일 칸 아래 안내: 입력 중이고 형식이 틀리면 문구, 아니면 null */
+export const emailError = (value: string) =>
+  value.trim() && !isEmail(value) ? '이메일 형식으로 입력해 주세요 (예: minji@example.com)' : null;
+
 /** 401이면 토큰은 이미 지워졌다 (api/client.ts). 화면은 이 값으로 로그인 화면으로 보낸다 */
 export const isUnauthorized = (e: unknown) => e instanceof ApiError && e.code === ErrorCode.UNAUTHORIZED;
 
