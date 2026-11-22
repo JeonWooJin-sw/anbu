@@ -34,7 +34,7 @@
 
 | 역할 | 맡는 곳 | GitHub |
 | --- | --- | --- |
-| A · 프론트엔드 (모희주) | `apps/elder-pwa`, `apps/guardian-pwa`, `packages/ui` | @ |
+| A · 프론트엔드 (모희주) | `apps/elder-pwa`, `apps/guardian-pwa`, `packages/ui` | @heejudy |
 | B · 인프라 (전우진) | `infra/local`, `infra/aws`, `scripts`, `.github` | @JeonWooJin-sw |
 | BE-A · 백엔드 1 (강민성) | `backend`(음성 대화·질문 생성·대화 분석·AI 어댑터·요약 생성) | @Kangminseong1 |
 | BE-B · 백엔드 2 (심아현) | `backend`(계정 관리·일정·알림·규칙 판정·요약 조회), `packages/catalog` | @ahyeon24 |
