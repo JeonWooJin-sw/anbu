@@ -16,6 +16,13 @@ server:
   servlet:
     context-path: /api
 
+# 상태 확인 주소 /api/actuator/health/liveness · readiness를 켠다 (infra/local/docker-compose.yml이 liveness를 본다)
+management:
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
 anbu:
   ai:
     # 외부 AI(STT·LLM·TTS) 구현 선택. fake(기본값)는 외부 API를 부르지 않는다
