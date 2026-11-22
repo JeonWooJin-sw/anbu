@@ -26,7 +26,7 @@ class QuestionGenerationServiceTest {
     private static final List<String> BASIC_FALLBACKS = List.of(
             "어젯밤에는 잠을 잘 주무셨나요?",
             "오늘 식사는 어떻게 하셨어요?",
-            "오늘 몸에 아프거나 불편한 곳은 없으세요?",
+            "오늘 몸에 아프거나 불편한 곳이 있으세요?",
             "오늘 챙겨 드실 약은 드셨나요?",
             "오늘 기분은 좀 어떠세요?",
             "오늘이 무슨 요일인지 기억나세요?");
@@ -78,11 +78,11 @@ class QuestionGenerationServiceTest {
         assertThat(questions).extracting(GeneratedQuestion::text).containsExactly(
                 "어젯밤에는 잠을 잘 주무셨나요?",
                 "오늘 식사는 어떻게 하셨어요?",
-                "오늘 몸에 아프거나 불편한 곳은 없으세요?",
+                "오늘 몸에 아프거나 불편한 곳이 있으세요?",
                 "오늘 혈압약, 당뇨약은 챙겨 드셨나요?",
                 "오늘 기분은 좀 어떠세요?",
                 "오늘이 무슨 요일인지 기억나세요?",
-                "오늘 혈당을 재 보셨거나 기운이 빠지지는 않으셨어요?");
+                "오늘 혈당은 재 보셨어요?");
     }
 
     @Test
