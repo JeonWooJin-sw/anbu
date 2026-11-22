@@ -53,6 +53,8 @@ curl localhost:8080/api/actuator/health
 ./gradlew test                # Testcontainers가 PostgreSQL을 직접 띄운다 (Docker만 켜 두면 된다)
 ```
 
+- 질문 음성은 `ANBU_STORAGE_DIR` 폴더 아래 `question-audio/{sessionId}/{no}.mp3`에 저장한다. 비우면 `build/storage`(`bootRun`·테스트에서는 `backend/build/storage`).
+
 ## Docker 이미지
 
 로컬과 AWS에서 같은 이미지를 쓴다. 접속 정보는 환경 변수 `DB_URL` · `DB_USERNAME` · `DB_PASSWORD`로 넘긴다.
