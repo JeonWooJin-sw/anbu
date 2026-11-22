@@ -362,7 +362,7 @@ export interface components {
             no: number;
             /** @description 화면 자막. 음성과 같은 문장 */
             text: string;
-            /** @description 질문 음성 (mp3 */
+            /** @description 질문 음성 (mp3, Base64) */
             audio: string;
         };
         Notice: {
@@ -421,7 +421,9 @@ export interface components {
                 /** @description 로그 추적용 */
                 requestId: string;
                 /** @description 입력값 검증 실패 시 {"fields": {...}} 등 */
-                details: Record<string, never>;
+                details: {
+                    [key: string]: unknown;
+                };
             };
         };
         /** @description 고령자 기기 안부 전화 Web Push payload (API 응답이 아니라 푸시 내용, 03 §4.2) */
