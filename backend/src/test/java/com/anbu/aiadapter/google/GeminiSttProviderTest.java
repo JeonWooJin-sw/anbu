@@ -83,6 +83,18 @@ class GeminiSttProviderTest {
     }
 
     @Test
+    void 분류나_전사가_빠진_응답은_실패로_본다() {
+        server.expect(once(), requestTo(URL)).andRespond(withSuccess(
+                reply("{\"transcript\":\"네\",\"answer\":null,\"risk\":false}"), MediaType.APPLICATION_JSON));
+        server.expect(once(), requestTo(URL)).andRespond(withSuccess(
+                reply("{\"answer\":\"POSITIVE\",\"risk\":false}"), MediaType.APPLICATION_JSON));
+
+        assertThatThrownBy(() -> stt(NO_LIMIT).transcribeAndClassify(new byte[] {1}, "audio/webm", "질문"))
+                .isInstanceOf(AiUnavailableException.class);
+        server.verify();
+    }
+
+    @Test
     void 한도에_닿으면_호출하지_않고_실패한다() {
         server.expect(never(), requestTo(URL));
         AiCallLimiter full = new AiCallLimiter(null, null) {

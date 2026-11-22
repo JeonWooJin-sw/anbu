@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -106,6 +107,8 @@ public class GeminiSttProvider implements SttProvider {
         try {
             String text = response.candidates().get(0).content().parts().get(0).text();
             Classification c = JSON.readValue(text, Classification.class);
+            Objects.requireNonNull(c.transcript(), "transcript");
+            Objects.requireNonNull(c.answer(), "answer");
             return new AnswerAnalysis(c.transcript(), c.answer(), c.risk());
         } catch (RuntimeException e) {
             // 후보·본문이 없거나, JSON이 아니거나, 필드가 빠졌거나, 분류 값이 계약에 없을 때
