@@ -1,15 +1,17 @@
 // 고령자 앱 화면 전환.
-// 앱을 열면: 기기 토큰 확인 → 현재 세션 조회 → 대기 · 안부 전화 → [받기] → 통화 → 종료.
+// 앱을 열면: 기기 토큰 확인(없으면 연결 번호) → 현재 세션 조회 → 대기 · 안부 전화 → [받기] → 통화 → 종료.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deviceToken, elderApi } from './api/client';
 import { SessionStatus } from './api/generated/enums';
 import { ApiError, ErrorCode } from './api/http';
 import { unlockAudio } from './call/audio';
 import { runCall, type Phase } from './call/flow';
+import { LinkScreen } from './LinkScreen';
 import { Call, Done, ErrorScreen, Idle, Incoming, Loading, type ErrorReason } from './screens';
 
 type Screen =
   | { kind: 'loading' }
+  | { kind: 'link' }
   | { kind: 'idle' }
   | { kind: 'incoming'; sessionId: string; scheduledAt: string | null }
   | { kind: 'call'; phase: Phase }
@@ -23,7 +25,7 @@ export function App() {
 
   const checkSession = useCallback(async () => {
     if (!deviceToken.get()) {
-      setScreen({ kind: 'error', reason: 'unlinked' });
+      setScreen({ kind: 'link' }); // 처음이거나 연결이 풀렸으면 연결 번호부터
       return;
     }
     setScreen({ kind: 'loading' });
@@ -74,6 +76,8 @@ export function App() {
   switch (screen.kind) {
     case 'loading':
       return <Loading />;
+    case 'link':
+      return <LinkScreen onLinked={() => void checkSession()} />;
     case 'idle':
       return <Idle onRefresh={() => void checkSession()} />;
     case 'incoming':
@@ -83,7 +87,13 @@ export function App() {
     case 'done':
       return <Done onConfirm={() => void checkSession()} />;
     case 'error':
-      return <ErrorScreen reason={screen.reason} onRetry={() => void checkSession()} />;
+      return (
+        <ErrorScreen
+          reason={screen.reason}
+          onRetry={() => void checkSession()}
+          onRelink={() => setScreen({ kind: 'link' })}
+        />
+      );
   }
 }
 
