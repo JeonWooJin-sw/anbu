@@ -26,6 +26,9 @@ management:
         enabled: true
 
 anbu:
+  storage:
+    # 질문 음성 저장 폴더. 비우면 build/storage (bootRun·테스트에서는 backend/build/storage)
+    dir: ${ANBU_STORAGE_DIR:build/storage}
   ai:
     # 외부 AI(STT·LLM·TTS) 구현 선택. fake(기본값)는 외부 API를 부르지 않는다
     provider: ${ANBU_AI_PROVIDER:fake}
