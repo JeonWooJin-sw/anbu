@@ -21,8 +21,14 @@ public class AnswerAnalysisService implements AnswerAnalyzer {
         return stt.transcribeAndClassify(audio, baseMimeType(mimeType), questionText);
     }
 
+    /** 형식이 없으면 계약(openapi 녹음 파트)대로 webm으로 본다. */
+    static final String DEFAULT_MIME_TYPE = "audio/webm";
+
     // "audio/webm;codecs=opus" → "audio/webm"
     private static String baseMimeType(String mimeType) {
+        if (mimeType == null || mimeType.isBlank()) {
+            return DEFAULT_MIME_TYPE;
+        }
         int semicolon = mimeType.indexOf(';');
         String base = semicolon < 0 ? mimeType : mimeType.substring(0, semicolon);
         return base.strip().toLowerCase(Locale.ROOT);

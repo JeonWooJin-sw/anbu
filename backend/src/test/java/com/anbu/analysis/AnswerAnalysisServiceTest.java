@@ -31,6 +31,20 @@ class AnswerAnalysisServiceTest {
     }
 
     @Test
+    void 형식이_없으면_webm으로_본다() {
+        List<String> received = new ArrayList<>();
+        AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType, question) -> {
+            received.add(mimeType);
+            return null;
+        });
+
+        service.analyzeAnswer(QUESTION, AUDIO, null);
+        service.analyzeAnswer(QUESTION, AUDIO, " ");
+
+        assertThat(received).containsExactly("audio/webm", "audio/webm");
+    }
+
+    @Test
     void 전사가_실패하면_예외를_그대로_던진다() {
         AiUnavailableException failure = new AiUnavailableException("test", null);
         AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType, question) -> {
