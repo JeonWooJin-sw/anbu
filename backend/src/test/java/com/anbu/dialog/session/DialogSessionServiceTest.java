@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 import com.anbu.TestcontainersConfiguration;
+import com.anbu.account.api.AccountApi;
+import com.anbu.account.api.ElderSettings;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.SessionStatus;
@@ -72,12 +74,28 @@ class DialogSessionServiceTest {
         }
     }
 
-    static class StubSettings implements ElderSettingsSource {
-        QuestionRequest settings = new QuestionRequest(List.of(), List.of(), List.of());
+    /** 계정 대역: 세션 열기는 설정 조회만 쓴다. */
+    static class StubSettings implements AccountApi {
+        ElderSettings settings = new ElderSettings(null, List.of(), List.of(), List.of());
 
         @Override
-        public QuestionRequest getElderSettings(UUID elderId) {
+        public ElderSettings getElderSettings(UUID elderId) {
             return settings;
+        }
+
+        @Override
+        public UUID resolveElder(String deviceToken) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public UUID currentGuardianId() {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean isGuardianOf(UUID guardianId, UUID elderId) {
+            throw new UnsupportedOperationException();
         }
     }
 
@@ -107,7 +125,7 @@ class DialogSessionServiceTest {
                 question(2, Category.DISEASE, Disease.DIABETES, QuestionSource.FALLBACK, "혈당은 재 보셨어요?", null),
                 question(3, Category.CUSTOM, null, QuestionSource.CUSTOM, "산책은 다녀오셨어요?", "custom-audio"));
         questions.whileGenerating = () -> { };
-        settings.settings = new QuestionRequest(List.of(), List.of(), List.of());
+        settings.settings = new ElderSettings(elderId, List.of(), List.of(), List.of());
     }
 
     @Test
@@ -139,13 +157,14 @@ class DialogSessionServiceTest {
     }
 
     @Test
-    void 고령자_설정을_그대로_질문_생성에_넘긴다() {
-        settings.settings = new QuestionRequest(List.of(Disease.ARTHRITIS, Disease.DIABETES), List.of("혈압약"),
+    void 계정의_고령자_설정을_그대로_질문_생성에_넘긴다() {
+        settings.settings = new ElderSettings(elderId, List.of(Disease.ARTHRITIS, Disease.DIABETES), List.of("혈압약"),
                 List.of("손주 전화는 받으셨어요?"));
 
         dialogSessions.openSession(elderId, SCHEDULED_AT, SessionTrigger.SCHEDULED);
 
-        assertThat(questions.requests).containsExactly(settings.settings);
+        assertThat(questions.requests).containsExactly(new QuestionRequest(List.of(Disease.ARTHRITIS, Disease.DIABETES),
+                List.of("혈압약"), List.of("손주 전화는 받으셨어요?")));
     }
 
     @Test
