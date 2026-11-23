@@ -1,7 +1,9 @@
 package com.anbu.dialog.session;
 
 import com.anbu.common.contract.SessionStatus;
-import com.anbu.dialog.api.DialogSessions;
+import com.anbu.dialog.api.DayAnswers;
+import com.anbu.dialog.api.DialogApi;
+import com.anbu.dialog.api.SessionRecord;
 import com.anbu.dialog.api.SessionTrigger;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.GeneratedQuestion;
@@ -18,11 +20,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 세션 열기·상태 조회·미응답 기록.
+ * 세션 열기·상태 조회·미응답 기록. 대화 기록 조회는 ③에서 구현한다.
  * 질문 생성(LLM·TTS)과 음성 파일 저장은 트랜잭션 밖에서 하고, 세션·질문 기록만 한 트랜잭션으로 저장한다.
  */
 @Service
-class DialogSessionService implements DialogSessions {
+class DialogSessionService implements DialogApi {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
@@ -81,5 +83,15 @@ class DialogSessionService implements DialogSessions {
     public void markNoAnswer(UUID sessionId) {
         getSessionStatus(sessionId);
         sessions.updateStatus(sessionId, SessionStatus.WAITING, SessionStatus.NO_ANSWER);
+    }
+
+    @Override
+    public List<DayAnswers> getRecentAnswers(UUID elderId, LocalDate from, LocalDate to) {
+        throw new UnsupportedOperationException("TODO(BE-A): 대화 기록 읽기(③ record)에서 구현");
+    }
+
+    @Override
+    public Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date) {
+        throw new UnsupportedOperationException("TODO(BE-A): 대화 기록 읽기(③ record)에서 구현");
     }
 }

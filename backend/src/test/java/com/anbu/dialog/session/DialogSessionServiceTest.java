@@ -8,7 +8,7 @@ import com.anbu.TestcontainersConfiguration;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.SessionStatus;
-import com.anbu.dialog.api.DialogSessions;
+import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionTrigger;
 import com.anbu.question.api.GeneratedQuestion;
 import com.anbu.question.api.QuestionGenerator;
@@ -82,7 +82,7 @@ class DialogSessionServiceTest {
     }
 
     @Autowired
-    DialogSessions dialogSessions;
+    DialogApi dialogSessions;
 
     @Autowired
     StubQuestions questions;
