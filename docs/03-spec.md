@@ -584,7 +584,7 @@ Content-Type: application/json
 | 함수 | 입력 | 출력 | 하는 일 |
 |---|---|---|---|
 | `transcribeAndClassify` | 녹음, 질문 문장 | 분석 결과(JSON) | `gemini-3.5-flash-lite` **1회 호출**로 음성 전사와 분류를 함께 한다 (I-08). |
-| `generateText` | 프롬프트 | 문장 | LLM으로 질문(I-07)과 요약(I-09)을 만든다. 모델은 용도별로 다르다: 질문 `gemini-3.5-flash-lite`, 요약 `gemini-3.8-flash`. 용도를 구분하는 인자 형태는 `미정`. |
+| `generateText` | 용도, 프롬프트 | 문장 | LLM으로 질문(I-07)과 요약(I-09)을 만든다. 모델은 용도별로 다르다: 질문 `gemini-3.5-flash-lite`, 요약 `gemini-3.8-flash`. 용도는 `LlmPurpose`(`QUESTION` · `SUMMARY`)로 구분한다. |
 | `synthesize` | 문장, 발화 속도 | 음성(mp3) | `Chirp 3 HD`로 음성을 만든다 (I-07). |
 
 - 모든 호출에 **시간 제한 · 재시도 1회 · 호출 한도**를 적용한다. (시간 제한·한도 수치 `미정`)
