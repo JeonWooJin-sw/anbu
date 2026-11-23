@@ -649,7 +649,7 @@ components:
       properties:
         'no': { type: integer, minimum: 1, description: 질문 번호 }
         text: { type: string, description: 화면 자막. 음성과 같은 문장 }
-        audio: { type: string, contentEncoding: base64, contentMediaType: audio/mpeg, description: 질문 음성 (mp3, Base64) }
+        audio: { type: string, contentEncoding: base64, contentMediaType: audio/mpeg, description: '질문 음성 (mp3, Base64)' }
 
     Notice:
       type: object
@@ -721,7 +721,7 @@ components:
                 LINK_CODE_INVALID, SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
             message: { type: string, description: 개발자용 설명. 화면에 그대로 쓰지 않는다 }
             requestId: { type: string, description: 로그 추적용 }
-            details: { type: object, description: '입력값 검증 실패 시 {"fields": {...}} 등' }
+            details: { type: object, additionalProperties: true, description: '입력값 검증 실패 시 {"fields": {...}} 등' }
 
     ElderCallPushPayload:
       description: 고령자 기기 안부 전화 Web Push payload (API 응답이 아니라 푸시 내용, 03 §4.2)
