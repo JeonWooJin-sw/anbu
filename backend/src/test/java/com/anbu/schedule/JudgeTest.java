@@ -4,6 +4,7 @@ import static com.anbu.common.contract.AnswerClassification.NEGATIVE;
 import static com.anbu.common.contract.AnswerClassification.POSITIVE;
 import static com.anbu.common.contract.AnswerClassification.UNCONFIRMED;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
@@ -17,10 +18,13 @@ import com.anbu.schedule.api.Judgement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.yaml.snakeyaml.Yaml;
 
-/** 03-spec §4.1 질문별 · 세션 판정 규칙. */
+/** 03-spec §4.1 질문별 · 세션 판정. 실제 rules.yaml을 읽어서 확인한다. */
+@SuppressWarnings("unchecked")
 class JudgeTest {
 
     private final Judge judge = new Judge();
@@ -97,6 +101,32 @@ class JudgeTest {
         Judgement j = judge.judge(request(SessionStatus.COMPLETED,
                 List.of(q(3, Category.PAIN, NEGATIVE, false), q(1, Category.SLEEP, POSITIVE, false))));
         assertThat(j.questions()).extracting(Judgement.QuestionJudgement::no).containsExactly(3, 1);
+    }
+
+    // ---- rules.yaml 읽기 ----
+
+    @Test
+    void 규칙표에_없는_값이나_빠진_항목이_있으면_기동을_멈춘다() {
+        Map<String, Object> good = new Yaml().load(getClass().getResourceAsStream(JudgeRules.RESOURCE));
+
+        Map<String, Object> typo = copy(good);
+        ((Map<String, Object>) ((Map<String, Object>) typo.get("question")).get("answer")).put("NEGATIVE", "WARNING");
+        assertThatThrownBy(() -> JudgeRules.parse(typo)).isInstanceOf(IllegalArgumentException.class);
+
+        Map<String, Object> missing = copy(good);
+        ((Map<String, Object>) missing.get("session")).remove("unconfirmed_caution_ratio");
+        assertThatThrownBy(() -> JudgeRules.parse(missing)).hasMessageContaining("unconfirmed_caution_ratio");
+
+        Map<String, Object> partial = copy(good);
+        ((Map<String, Object>) ((Map<String, Object>) partial.get("question")).get("answer")).remove("UNCONFIRMED");
+        assertThatThrownBy(() -> JudgeRules.parse(partial)).hasMessageContaining("every AnswerClassification");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> copy(Map<String, Object> m) {
+        Map<String, Object> out = new java.util.LinkedHashMap<>();
+        m.forEach((k, v) -> out.put(k, v instanceof Map<?, ?> sub ? copy((Map<String, Object>) sub) : v));
+        return out;
     }
 
     // ---- 도우미 ----
