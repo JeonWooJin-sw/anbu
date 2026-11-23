@@ -249,7 +249,7 @@ flowchart LR
 
 ### 5.3 데이터 모델 (초안)
 
-> 백엔드 두 사람이 검토해 확정한다(Q-10). 계정 관리 테이블은 `db/migration/account/V20261123_2__create_account_tables.sql`이 기준이다.
+> 백엔드 두 사람이 검토해 확정한다(Q-10). 계정 관리 테이블은 `db/migration/account/`(`V20261123_2__create_account_tables.sql`, `V20261123_4__create_guardian_tokens.sql`)가 기준이다.
 
 공통: 기본 키는 UUID, 시각은 `timestamptz`(UTC), 상태·판정 값은 공용 열거값 문자열로 저장한다.
 
@@ -257,6 +257,7 @@ flowchart LR
 |---|---|---|---|---|---|---|
 | `guardians` | 계정 관리 (BE-B) | `id`, `login_email`(유일), `password_hash`, `display_name`, `created_at` | `id` |  | `login_email` | 기존 그대로 |
 | `elders` | 계정 관리 (BE-B) | `id`, `guardian_id`, `display_name`, `call_time`(Asia/Seoul 기준 시각), `guardian_phone`, `consent_at`, `link_code`, `link_code_expires_at`, `device_token_hash`, `linked_at`, `created_at`, `updated_at` | `id` | `guardian_id` → `guardians` | `device_token_hash` (값이 있을 때만) | 기존의 `elder_members`(N:M) · `elder_check_times`(하루 2회) · `consents`(철회 이력)를 컬럼으로 합쳤다. `birth_year` · `relationship` · `life_memo` · `status` · 질문 구성 버전은 명세에 없어 뺐다 |
+| `guardian_tokens` | 계정 관리 (BE-B) | `token_hash`, `guardian_id`, `expires_at`, `created_at` | `token_hash` | `guardian_id` → `guardians` |  | 보호자 `accessToken`(7일, 03 §1.1). 원문은 저장하지 않고 SHA-256 해시만 둔다. 만료된 행은 조회에서 거른다 |
 | `elder_diseases` | 계정 관리 (BE-B) | `elder_id`, `position`, `disease` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존 `elder_conditions`. 값은 지병 3종, `memo` 없음 |
 | `elder_medications` | 계정 관리 (BE-B) | `elder_id`, `position`, `name` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존에서 `dose_times`를 뺐다 |
 | `custom_questions` | 계정 관리 (BE-B) | `elder_id`, `position`, `text` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존 `fixed_questions`에서 `revision` · `status` · `answer_frame` · `notify_option_ids`를 뺐다. 최대 5개 |
@@ -276,6 +277,7 @@ PK · FK · 유일 칸의 "BE-B 확인"은 담당자가 정해 채운다. 실제
 ```mermaid
 erDiagram
     guardians ||--o{ elders : guardian_id
+    guardians ||--o{ guardian_tokens : guardian_id
     elders ||--o{ elder_diseases : elder_id
     elders ||--o{ elder_medications : elder_id
     elders ||--o{ custom_questions : elder_id
