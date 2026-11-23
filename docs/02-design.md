@@ -249,17 +249,17 @@ flowchart LR
 
 ### 5.3 데이터 모델 (초안)
 
-> 백엔드 두 사람이 검토해 확정한다(Q-10). 보호자 설정 쪽은 기존 마이그레이션(`feat/6-*` 브랜치의 `V20261106_1__guardian_settings.sql`)을 출발점으로 삼아 명세에 맞게 줄였다. 그 마이그레이션은 아직 main에 없으므로, 새 파일을 덧붙이지 않고 그 파일을 고쳐서 머지할 수 있다.
+> 백엔드 두 사람이 검토해 확정한다(Q-10). 계정 관리 테이블은 `db/migration/account/V20261123_2__create_account_tables.sql`이 기준이다.
 
 공통: 기본 키는 UUID, 시각은 `timestamptz`(UTC), 상태·판정 값은 공용 열거값 문자열로 저장한다.
 
 | 테이블 | 모듈 (담당) | 주요 컬럼 | PK | FK | 유일 | 비고 |
 |---|---|---|---|---|---|---|
 | `guardians` | 계정 관리 (BE-B) | `id`, `login_email`(유일), `password_hash`, `display_name`, `created_at` | `id` |  | `login_email` | 기존 그대로 |
-| `elders` | 계정 관리 (BE-B) | `id`, `guardian_id`, `display_name`, `call_time`(Asia/Seoul 기준 시각), `guardian_phone`, `consent_at`, `link_code`, `link_code_expires_at`, `device_token_hash`, `linked_at`, `created_at`, `updated_at` | `id` | BE-B 확인 |  | 기존의 `elder_members`(N:M) · `elder_check_times`(하루 2회) · `consents`(철회 이력)를 컬럼으로 합쳤다. `birth_year` · `relationship` · `life_memo` · `status` · 질문 구성 버전은 명세에 없어 뺐다 |
-| `elder_diseases` | 계정 관리 (BE-B) | `elder_id`, `position`, `disease` | BE-B 확인 | BE-B 확인 |  | 기존 `elder_conditions`. 값은 지병 3종, `memo` 없음 |
-| `elder_medications` | 계정 관리 (BE-B) | `elder_id`, `position`, `name` | BE-B 확인 | BE-B 확인 |  | 기존에서 `dose_times`를 뺐다 |
-| `custom_questions` | 계정 관리 (BE-B) | `elder_id`, `position`, `text` | BE-B 확인 | BE-B 확인 |  | 기존 `fixed_questions`에서 `revision` · `status` · `answer_frame` · `notify_option_ids`를 뺐다. 최대 5개 |
+| `elders` | 계정 관리 (BE-B) | `id`, `guardian_id`, `display_name`, `call_time`(Asia/Seoul 기준 시각), `guardian_phone`, `consent_at`, `link_code`, `link_code_expires_at`, `device_token_hash`, `linked_at`, `created_at`, `updated_at` | `id` | `guardian_id` → `guardians` | `device_token_hash` (값이 있을 때만) | 기존의 `elder_members`(N:M) · `elder_check_times`(하루 2회) · `consents`(철회 이력)를 컬럼으로 합쳤다. `birth_year` · `relationship` · `life_memo` · `status` · 질문 구성 버전은 명세에 없어 뺐다 |
+| `elder_diseases` | 계정 관리 (BE-B) | `elder_id`, `position`, `disease` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존 `elder_conditions`. 값은 지병 3종, `memo` 없음 |
+| `elder_medications` | 계정 관리 (BE-B) | `elder_id`, `position`, `name` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존에서 `dose_times`를 뺐다 |
+| `custom_questions` | 계정 관리 (BE-B) | `elder_id`, `position`, `text` | `(elder_id, position)` | `elder_id` → `elders` |  | 기존 `fixed_questions`에서 `revision` · `status` · `answer_frame` · `notify_option_ids`를 뺐다. 최대 5개 |
 | `push_subscriptions` | 일정·알림 (BE-B) | `id`, `owner_type`(보호자/고령자), `owner_id`, `endpoint`(유일), `p256dh`, `auth`, `created_at` | `id` |  | `endpoint` | |
 | `sessions` | 음성 대화 (BE-A) | `id`, `elder_id`, `check_date`(Asia/Seoul 날짜), `scheduled_at`, `trigger`(`SCHEDULED` 정시 / `RING_NOW` 즉시 안부 시작), `status`, `result`, `started_at`, `ended_at` | `id` | `elder_id` → `elders` (보류: `elders` 머지 뒤 추가) | `(elder_id, scheduled_at)` | `(elder_id, scheduled_at)` 유일 → 같은 신호가 두 번 와도 세션은 하나다. 하루에 세션이 여럿이면(즉시 안부 시작) 그날의 마지막 세션을 그날 결과로 본다. `trigger`는 KPI 집계에서 즉시 안부 시작 세션을 빼기 위한 추가 제안이다 ([04 §5.3](04-execution-plan.md#53-핵심-가치-지표-kpi)) |
 | `session_questions` | 음성 대화 (BE-A) | `session_id`, `no`, `category`, `disease`, `text`, `source`(LLM 생성/대체 문장/직접 질문), `audio_key`, `result` | `(session_id, no)` | `session_id` → `sessions` |  | 기본 키 `(session_id, no)`. 세션을 열 때 채운다. `result`는 `judge`가 돌려준 질문별 판정을 음성 대화가 저장 |
@@ -275,6 +275,10 @@ PK · FK · 유일 칸의 "BE-B 확인"은 담당자가 정해 채운다. 실제
 
 ```mermaid
 erDiagram
+    guardians ||--o{ elders : guardian_id
+    elders ||--o{ elder_diseases : elder_id
+    elders ||--o{ elder_medications : elder_id
+    elders ||--o{ custom_questions : elder_id
     elders ||..o{ sessions : "elder_id (보류)"
     sessions ||--o{ session_questions : session_id
     session_questions ||--o{ answers : "session_id, question_no"
