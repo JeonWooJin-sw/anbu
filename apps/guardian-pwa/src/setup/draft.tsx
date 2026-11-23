@@ -1,9 +1,11 @@
 // 설정 1~6단계 동안 입력값을 모아 두는 곳.
 // 2/6 [다음]에서 고령자 등록(elderId · 연결 번호를 받음), 6/6 [시작하기]에서 설정 저장에 쓴다.
 // 새로고침해도 남도록 sessionStorage에도 저장한다 (탭을 닫으면 지워진다).
+// 같은 탭에서 다른 계정으로 로그인하면 이전 계정의 초안(특히 elderId)을 쓰면 안 되므로,
+// 초안에 로그인 토큰을 같이 저장해 두고 지금 토큰과 다르면 버린다.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
 import { Outlet } from 'react-router';
-import type { RegisterElderBody } from '../api/client';
+import { accessToken, type RegisterElderBody } from '../api/client';
 import { storedValue } from '../api/storage';
 
 export type Disease = RegisterElderBody['diseases'][number];
@@ -39,10 +41,15 @@ export const currentElderId = storedValue('anbu.guardian.elderId');
 
 const KEY = 'anbu.guardian.setupDraft';
 
+/** 보관 형식: 입력값 + 누구의 초안인지(로그인 토큰) */
+type Saved = Partial<SetupDraft> & { owner?: string | null };
+
 function load(): SetupDraft {
   try {
     const raw = sessionStorage.getItem(KEY);
-    return raw ? { ...EMPTY, ...(JSON.parse(raw) as Partial<SetupDraft>) } : EMPTY;
+    if (!raw) return EMPTY;
+    const { owner, ...saved } = JSON.parse(raw) as Saved;
+    return owner === accessToken.get() ? { ...EMPTY, ...saved } : EMPTY; // 다른 계정의 초안이면 버린다
   } catch {
     return EMPTY;
   }
@@ -64,7 +71,7 @@ export function SetupDraftProvider({ children }: { children?: ReactNode }) {
     setDraft((prev) => {
       const next = { ...prev, ...patch };
       try {
-        sessionStorage.setItem(KEY, JSON.stringify(next));
+        sessionStorage.setItem(KEY, JSON.stringify({ ...next, owner: accessToken.get() } satisfies Saved));
       } catch {
         // 저장 실패해도 이번 화면에서는 계속 쓸 수 있다
       }
