@@ -48,7 +48,7 @@ Java 21과 Docker가 필요하다.
 cd backend
 docker compose up -d          # PostgreSQL 17 (PC에 이미 5432가 있으면 ANBU_DB_PORT=5433 docker compose up -d)
 ./gradlew bootRun             # 5433을 썼다면 DB_URL=jdbc:postgresql://localhost:5433/anbu ./gradlew bootRun
-SPRING_PROFILES_ACTIVE=local ./gradlew bootRun   # 로그인 구현 전까지 개발용 테스트 보호자로 보호자 API를 부를 때
+SPRING_PROFILES_ACTIVE=local ./gradlew bootRun   # 로그인 없이(Authorization 헤더 없이) 개발용 테스트 보호자로 보호자 API를 부를 때
 curl localhost:8080/api/actuator/health
 ./gradlew test                # Testcontainers가 PostgreSQL을 직접 띄운다 (Docker만 켜 두면 된다)
 ```

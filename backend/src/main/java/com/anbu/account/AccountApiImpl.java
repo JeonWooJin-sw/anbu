@@ -24,7 +24,7 @@ class AccountApiImpl implements AccountApi {
         if (deviceToken == null || deviceToken.isBlank()) {
             throw unauthorized();
         }
-        return elders.findByDeviceTokenHash(DeviceTokens.hash(deviceToken))
+        return elders.findByDeviceTokenHash(Tokens.hash(deviceToken))
                 .map(Elder::getId)
                 .orElseThrow(AccountApiImpl::unauthorized);
     }

@@ -13,7 +13,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
-import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -91,8 +90,8 @@ class ElderService {
             limiter.recordFailure(ip);
             throw new ApiException(ErrorCode.LINK_CODE_INVALID, "link code invalid or expired");
         }
-        String token = newDeviceToken();
-        elder.link(DeviceTokens.hash(token), now);
+        String token = Tokens.newToken();
+        elder.link(Tokens.hash(token), now);
         return new LinkDeviceResponse(token, elder.getGuardianPhone(), elder.getId());
     }
 
@@ -112,12 +111,6 @@ class ElderService {
             }
         }
         throw new IllegalStateException("could not issue a unique link code");
-    }
-
-    private static String newDeviceToken() {
-        byte[] bytes = new byte[32];
-        RANDOM.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private static String format(LocalTime t) {

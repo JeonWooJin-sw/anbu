@@ -35,6 +35,13 @@ public class Guardian {
         this.createdAt = createdAt;
     }
 
+    static Guardian signUp(UUID id, String loginEmail, String passwordHash, String displayName, Instant now) {
+        Guardian g = new Guardian(id, loginEmail, displayName, now);
+        g.passwordHash = passwordHash;
+        return g;
+    }
+
     public UUID getId() { return id; }
     public String getDisplayName() { return displayName; }
+    String getPasswordHash() { return passwordHash; }
 }
