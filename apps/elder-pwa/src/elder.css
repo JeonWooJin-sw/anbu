@@ -6,6 +6,7 @@
 .screen {
   box-sizing: border-box;
   max-width: 480px;
+  min-height: 100vh; /* 옛 브라우저(크롬 108 미만)는 dvh를 몰라서 vh를 먼저 둔다 */
   min-height: 100dvh;
   margin: 0 auto;
   padding: 0 20px 20px;
@@ -396,4 +397,85 @@
   .bar {
     animation: none;
   }
+}
+
+/* ── E-01 연결 번호 (보호자가 함께 쓰는 화면이라 보통 글자) ── */
+.screen.link {
+  align-items: flex-start;
+  padding: 32px 24px 24px;
+  text-align: left;
+}
+
+.link-title {
+  margin: 0;
+  font-size: var(--font-size-24);
+  font-weight: 700;
+  line-height: 34px;
+  letter-spacing: -0.03em;
+}
+
+.link-lead {
+  margin: 4px 0 0;
+  font-size: var(--font-size-15);
+  color: var(--color-text-muted);
+}
+
+.code-boxes {
+  position: relative;
+  margin-top: 28px;
+  display: flex;
+  gap: 9.6px;
+  cursor: text;
+}
+
+/* 실제 입력칸은 칸들 위에 투명하게 덮어 둔다 (탭하면 숫자 키패드가 뜬다) */
+.code-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* 16px 미만이면 iOS가 화면을 확대한다 */
+}
+
+.code-box {
+  width: 44px;
+  height: 56px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  font-size: var(--font-size-24);
+  font-weight: 700;
+}
+
+.code-box[data-active='true'] {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.code-box[data-active='true']::after {
+  content: '';
+  width: 2px;
+  height: 24px;
+  background: var(--color-primary);
+  animation: blink 1s step-end infinite;
+}
+
+.link-message {
+  min-height: 22px;
+  margin: 16px 0 0;
+  font-size: var(--font-size-15);
+  color: var(--color-text-muted);
+}
+
+.link-message[data-error='true'] {
+  color: var(--color-danger-text);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
 }

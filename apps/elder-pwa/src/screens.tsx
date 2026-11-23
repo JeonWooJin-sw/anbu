@@ -204,12 +204,19 @@ export function Done({ onConfirm }: { onConfirm: () => void }) {
 const ERROR_COPY: Record<ErrorReason, { icon: IconName; title: string; sub?: string; retry?: string }> = {
   offline: { icon: 'wifi-slash', title: '인터넷이\n끊겼어요', retry: '다시 시도' }, // E-12a
   mic: { icon: 'microphone-slash', title: '마이크가\n꺼져 있어요', sub: '설정에서 켜 주세요', retry: '다시 확인' }, // E-12b
-  unlinked: { icon: 'link-break', title: '연결이\n끊겼어요', sub: '보호자에게 새 번호를 받아요' }, // E-12c (번호 입력은 다음 PR)
+  unlinked: { icon: 'link-break', title: '연결이\n끊겼어요', sub: '보호자에게 새 번호를 받아요' }, // E-12c
   unknown: { icon: 'arrow-clockwise', title: '잠시 문제가\n생겼어요', retry: '다시 시도' },
 };
 
+interface ErrorScreenProps {
+  reason: ErrorReason;
+  onRetry: () => void;
+  /** E-12c [번호 다시 넣기] → 연결 번호 화면 */
+  onRelink: () => void;
+}
+
 /** E-12a~c 오류 */
-export function ErrorScreen({ reason, onRetry }: { reason: ErrorReason; onRetry: () => void }) {
+export function ErrorScreen({ reason, onRetry, onRelink }: ErrorScreenProps) {
   const copy = ERROR_COPY[reason];
   return (
     <main className="screen">
@@ -229,7 +236,12 @@ export function ErrorScreen({ reason, onRetry }: { reason: ErrorReason; onRetry:
             <CallGuardian variant="secondary" />
           </>
         ) : (
-          <CallGuardian variant="primary" />
+          <>
+            <CallGuardian variant="primary" />
+            <Button size="lg" variant="secondary" onClick={onRelink}>
+              번호 다시 넣기
+            </Button>
+          </>
         )}
       </div>
     </main>

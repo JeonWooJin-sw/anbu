@@ -7,6 +7,9 @@ export default defineConfig({
   base: '/elder/',
   plugins: [react()],
   server: {
+    // 폰은 USB + `adb reverse tcp:5174 tcp:5174`로 붙는데 adb는 IPv4(127.0.0.1)로 들어온다.
+    // 기본값 'localhost'는 최근 Node에서 IPv6(::1)로만 열려 폰이 못 붙으므로 IPv4로 고정한다.
+    host: '127.0.0.1',
     port: 5174,
     strictPort: true,
     proxy: {
