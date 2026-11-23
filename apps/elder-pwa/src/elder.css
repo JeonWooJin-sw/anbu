@@ -1,0 +1,399 @@
+/* 고령자 앱 화면. 수치는 화면 목업(anbu-screens.html, 어르신 앱 v2, 360×800) 그대로 */
+:root {
+  --shadow-primary: 0 10px 24px 0 rgba(31, 183, 90, 0.3);
+}
+
+.screen {
+  box-sizing: border-box;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 0 20px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.fill {
+  flex: 1 1 0;
+}
+
+/* ── 글자 ── */
+.title-xl {
+  margin: 0;
+  font-size: var(--font-size-38);
+  font-weight: 700;
+  line-height: 50px;
+  letter-spacing: -0.03em;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--font-size-32);
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.035em;
+  white-space: pre-wrap;
+}
+
+.label {
+  margin: 20px 0 0;
+  font-size: var(--font-size-28);
+  font-weight: 700;
+  line-height: 36px;
+  letter-spacing: -0.03em;
+}
+
+.sub {
+  margin: 10px 0 0;
+  font-size: var(--font-size-22);
+  font-weight: 500;
+  line-height: 30px;
+  letter-spacing: -0.02em;
+  color: var(--color-text-sub);
+}
+
+.thanks {
+  margin: 6px 0 0;
+  font-size: var(--font-size-26);
+  font-weight: 500;
+  line-height: 36px;
+  letter-spacing: -0.02em;
+  color: var(--color-text-muted);
+}
+
+.gap-top {
+  margin-top: 28px;
+}
+
+/* ── 버튼 묶음 (버튼 자체는 @anbu/ui Button) ── */
+.buttons {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* ── E-05 대기 ── */
+.brand {
+  align-self: stretch;
+  padding: 16px 4px;
+  text-align: left;
+}
+
+.brand-name {
+  font-size: var(--font-size-24);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--color-primary-text);
+}
+
+/* ── E-06 안부 전화 ── */
+.incoming {
+  padding-top: 110px;
+  padding-bottom: 72px;
+}
+
+.incoming .sub {
+  margin: 0 0 4px;
+  color: var(--color-text-muted);
+}
+
+.ring-button {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  border-radius: 50%;
+}
+
+.ring-button .ring-outer {
+  width: 220px;
+  height: 220px;
+  box-shadow: inset 0 0 0 2px rgba(31, 183, 90, 0.12);
+}
+
+.ring-button .ring-inner {
+  width: 178px;
+  height: 178px;
+  box-shadow: inset 0 0 0 2px rgba(31, 183, 90, 0.28);
+}
+
+.ring-core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  box-shadow: var(--shadow-primary);
+  color: #fff;
+}
+
+.incoming .label {
+  margin-top: 14px;
+}
+
+/* ── E-07 대화 ── */
+.call-top {
+  align-self: stretch;
+  padding: 14px 2px 0 4px;
+  display: flex;
+}
+
+.voice-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px 5px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  font-size: var(--font-size-22);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--color-text-sub);
+}
+
+.voice-pill svg {
+  color: var(--color-text-muted);
+}
+
+.question {
+  align-self: stretch;
+  min-height: 162px;
+  box-sizing: border-box;
+  padding: 16px 4px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  text-align: left;
+}
+
+.dots {
+  display: flex;
+  gap: 7px;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.dot[data-state='done'] {
+  background: var(--color-primary);
+}
+
+.dot[data-state='now'] {
+  background: none;
+  box-shadow: inset 0 0 0 2px var(--color-primary);
+}
+
+.caption {
+  margin: 0;
+  font-size: var(--font-size-32);
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: -0.035em;
+  word-break: keep-all;
+}
+
+.caption[data-dim='true'] {
+  color: var(--color-text-muted);
+}
+
+.skeleton {
+  align-self: stretch;
+  height: 30px;
+  border-radius: var(--radius-10);
+  background: var(--color-surface);
+}
+
+.skeleton.short {
+  align-self: flex-start;
+  width: 190px;
+}
+
+/* 가운데 원 (196.8 상자) */
+.visual {
+  position: relative;
+  width: 197px;
+  height: 197px;
+  flex-shrink: 0;
+}
+
+.visual-core {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 138px;
+  height: 138px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.visual-preparing .visual-core {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1.6px var(--color-border);
+}
+
+.typing {
+  width: 11.5px;
+  height: 11.5px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  animation: blink 1.2s infinite;
+}
+
+.typing:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.typing:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+.visual-playing .ring-outer {
+  width: 194px;
+  height: 194px;
+  box-shadow: inset 0 0 0 1.6px var(--color-primary);
+}
+
+.visual-playing .ring-inner {
+  width: 169px;
+  height: 169px;
+  box-shadow: inset 0 0 0 1.6px var(--color-primary);
+}
+
+.visual-playing .visual-core {
+  background: var(--color-primary);
+  box-shadow: 0 8px 20px 0 rgba(31, 183, 90, 0.3);
+  color: #fff;
+}
+
+.visual-listening .ring-outer {
+  width: 174px;
+  height: 174px;
+  box-shadow: inset 0 0 0 2.5px var(--color-primary);
+}
+
+.visual-listening .visual-core {
+  width: 144px;
+  height: 144px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 6.6px var(--color-primary),
+    0 1.6px 4.9px 0 rgba(29, 28, 25, 0.05),
+    0 9.8px 23px 0 rgba(29, 28, 25, 0.1);
+  color: var(--color-primary-icon);
+}
+
+.visual-checking .visual-core {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.6px var(--color-border);
+  color: var(--color-primary-icon);
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: 167px;
+  height: 167px;
+  border-radius: 50%;
+  border: 3.3px solid var(--color-border);
+  border-top-color: var(--color-primary);
+  border-right-color: var(--color-primary);
+  animation: spin 1.2s linear infinite;
+}
+
+.call-bottom {
+  align-self: stretch;
+  min-height: 170px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 18px;
+}
+
+.bars {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 6px;
+  border-radius: 3px;
+  background: var(--color-primary);
+  animation: pulse 1s ease-in-out infinite alternate;
+}
+
+/* ── E-11 종료 · E-12 오류 가운데 원 ── */
+.badge {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  box-shadow: var(--shadow-primary);
+  color: #fff;
+}
+
+.badge.muted {
+  width: 96px;
+  height: 96px;
+  background: var(--color-surface);
+  box-shadow: none;
+  color: var(--color-text-muted);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@keyframes pulse {
+  to {
+    transform: scaleY(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner,
+  .typing,
+  .bar {
+    animation: none;
+  }
+}
