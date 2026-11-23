@@ -1,0 +1,5 @@
+# 로컬 개발 전용. SPRING_PROFILES_ACTIVE=local 로 직접 켠다 (기본 프로필로 두지 않는다)
+anbu:
+  dev:
+    test-guardian:
+      enabled: true

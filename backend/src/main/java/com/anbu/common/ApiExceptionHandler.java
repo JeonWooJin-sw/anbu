@@ -10,6 +10,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 /** 명세에 있는 오류를 03-spec §1.2 형식 {error:{code,message,requestId,details}}로 응답한다. */
 @RestControllerAdvice
@@ -33,6 +34,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     ResponseEntity<Map<String, Object>> handle(HttpMessageNotReadableException e) {
         return body(ErrorCode.VALIDATION_FAILED, "unreadable request body", Map.of());
+    }
+
+    /** 경로·쿼리 값의 형식이 틀림 (예: UUID가 아닌 elderId). */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    ResponseEntity<Map<String, Object>> handle(MethodArgumentTypeMismatchException e) {
+        return body(ErrorCode.VALIDATION_FAILED, "invalid parameter",
+                Map.of("fields", Map.of(e.getName(), "invalid format")));
     }
 
     private static ResponseEntity<Map<String, Object>> body(
