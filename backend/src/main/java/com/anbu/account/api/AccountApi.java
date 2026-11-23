@@ -20,4 +20,14 @@ public interface AccountApi {
      * @throws java.util.NoSuchElementException 없는 고령자
      */
     ElderSettings getElderSettings(UUID elderId);
+
+    /**
+     * 지금 요청한 보호자 (`Authorization: Bearer {accessToken}`). 보호자 API 컨트롤러에서 부른다.
+     *
+     * @throws com.anbu.common.ApiException `UNAUTHORIZED` — 토큰이 없거나 틀리거나 만료됨
+     */
+    UUID currentGuardianId();
+
+    /** 이 보호자가 이 고령자의 담당인지 (I-06 `checkLink`). 아니면 부른 쪽에서 404로 응답한다 (NFR-10). */
+    boolean isGuardianOf(UUID guardianId, UUID elderId);
 }
