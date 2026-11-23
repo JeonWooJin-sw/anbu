@@ -4,10 +4,21 @@ import { Button } from '@anbu/ui';
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { guardianApi } from '../api/client';
+import { ApiError, ErrorCode } from '../api/http';
 import { emailError, errorMessage, isEmail } from '../auth';
 import { CheckRow, TextField, TopBar } from '../components/form';
 
 const MIN_PASSWORD = 8;
+
+/**
+ * 이미 가입한 이메일인지: 백엔드는 400 VALIDATION_FAILED + details.fields.email로 알려 준다
+ * (Q-22 미정이라 새 오류 코드 없음). 이메일 형식은 화면에서 먼저 막으므로 email 칸 오류는 중복으로 본다.
+ */
+function isTakenEmail(e: unknown): boolean {
+  if (!(e instanceof ApiError) || e.code !== ErrorCode.VALIDATION_FAILED) return false;
+  const fields = e.details.fields;
+  return typeof fields === 'object' && fields !== null && 'email' in fields;
+}
 
 export function SignupPage() {
   const navigate = useNavigate();
@@ -16,10 +27,12 @@ export function SignupPage() {
   const [password, setPassword] = useState('');
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [takenEmail, setTakenEmail] = useState<string | null>(null); // 서버가 이미 가입했다고 한 이메일
   const [busy, setBusy] = useState(false);
 
   const shortPassword = password.length > 0 && password.length < MIN_PASSWORD;
-  const ready = name.trim() && isEmail(email) && password.length >= MIN_PASSWORD && agreed;
+  const ready =
+    name.trim() && isEmail(email) && takenEmail !== email.trim() && password.length >= MIN_PASSWORD && agreed;
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -32,8 +45,8 @@ export function SignupPage() {
       await guardianApi.login({ email: body.email, password });
       navigate('/setup/1', { replace: true });
     } catch (err) {
-      // 이메일 중복 오류 코드는 아직 미정(Q-22)이라 공통 문구를 쓴다
-      setError(errorMessage(err));
+      if (isTakenEmail(err)) setTakenEmail(email.trim());
+      else setError(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -59,7 +72,7 @@ export function SignupPage() {
             autoComplete="email"
             inputMode="email"
             placeholder="minji@example.com"
-            error={emailError(email)}
+            error={emailError(email) ?? (takenEmail === email.trim() ? '이미 가입한 이메일이에요' : null)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
