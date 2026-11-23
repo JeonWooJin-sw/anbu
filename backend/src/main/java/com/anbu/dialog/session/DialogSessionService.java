@@ -1,5 +1,7 @@
 package com.anbu.dialog.session;
 
+import com.anbu.account.api.AccountApi;
+import com.anbu.account.api.ElderSettings;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DayAnswers;
 import com.anbu.dialog.api.DialogApi;
@@ -8,6 +10,7 @@ import com.anbu.dialog.api.SessionTrigger;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.GeneratedQuestion;
 import com.anbu.question.api.QuestionGenerator;
+import com.anbu.question.api.QuestionRequest;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -28,15 +31,15 @@ class DialogSessionService implements DialogApi {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
-    private final ElderSettingsSource settings;
+    private final AccountApi account;
     private final QuestionGenerator questionGenerator;
     private final QuestionAudioStorage audioStorage;
     private final SessionRepository sessions;
     private final TransactionTemplate transaction;
 
-    DialogSessionService(ElderSettingsSource settings, QuestionGenerator questionGenerator,
+    DialogSessionService(AccountApi account, QuestionGenerator questionGenerator,
             QuestionAudioStorage audioStorage, SessionRepository sessions, TransactionTemplate transaction) {
-        this.settings = settings;
+        this.account = account;
         this.questionGenerator = questionGenerator;
         this.audioStorage = audioStorage;
         this.sessions = sessions;
@@ -50,7 +53,9 @@ class DialogSessionService implements DialogApi {
             return existing.get();
         }
 
-        List<GeneratedQuestion> questions = questionGenerator.generateQuestions(settings.getElderSettings(elderId));
+        ElderSettings settings = account.getElderSettings(elderId);
+        List<GeneratedQuestion> questions = questionGenerator.generateQuestions(
+                new QuestionRequest(settings.diseases(), settings.medications(), settings.customQuestions()));
 
         // 음성 파일을 기록보다 먼저 저장한다: 기록이 있으면 음성 파일도 있다
         UUID sessionId = UUID.randomUUID();
