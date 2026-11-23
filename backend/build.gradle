@@ -94,3 +94,37 @@ tasks.register('verifyContractEnums') {
 		}
 	}
 }
+
+// ── 판정 규칙표 ──────────────────────────────────────────────
+// packages/catalog/rules.yaml을 backend 안에 복사해 커밋한다 (Docker 빌드는 backend 폴더만 본다).
+// 원본을 고치면 ./gradlew syncCatalog 를 실행한다. 다르면 test가 실패한다.
+
+def catalogRules = file('../packages/catalog/rules.yaml')
+def catalogCopy = file('src/main/generated/resources/catalog/rules.yaml')
+
+sourceSets.main.resources.srcDir 'src/main/generated/resources'
+
+tasks.register('syncCatalog') {
+	group = 'catalog'
+	description = 'packages/catalog/rules.yaml을 백엔드 리소스로 복사한다'
+	doLast {
+		catalogCopy.parentFile.mkdirs()
+		catalogCopy.setText(catalogRules.getText('UTF-8'), 'UTF-8')
+	}
+}
+
+tasks.register('verifyCatalog') {
+	group = 'catalog'
+	description = '커밋된 rules.yaml 복사본이 원본과 같은지 확인한다'
+	doLast {
+		if (!catalogRules.exists()) return   // Docker 빌드처럼 원본이 없으면 건너뛴다
+		def norm = { it.getText('UTF-8').replace('\r\n', '\n') }
+		if (!catalogCopy.exists() || norm(catalogRules) != norm(catalogCopy)) {
+			throw new GradleException('rules.yaml 복사본이 packages/catalog/rules.yaml과 다릅니다. ./gradlew syncCatalog 를 실행하세요.')
+		}
+	}
+}
+
+tasks.named('test') {
+	dependsOn 'verifyCatalog'
+}
