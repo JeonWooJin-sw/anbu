@@ -13,21 +13,15 @@ import com.anbu.account.api.AccountApi;
 import com.anbu.common.ApiException;
 import com.anbu.common.contract.Disease;
 import com.jayway.jsonpath.JsonPath;
-import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -36,22 +30,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 /** 03-spec §3.2 고령자 등록 · 안부 설정 · 기기 연결을 실제 PostgreSQL에서 확인한다. 경로 앞 /api(context-path)는 MockMvc에서 빠진다. */
 @SpringBootTest(properties = "anbu.dev.test-guardian.enabled=true")
 @AutoConfigureMockMvc
-@Import({TestcontainersConfiguration.class, ElderAccountApiTest.ClockConfig.class})
+@Import({TestcontainersConfiguration.class, MovableClock.Config.class})
 class ElderAccountApiTest {
-
-    /** 연결 번호 만료를 시험하려고 시각을 앞으로 돌릴 수 있는 Clock. */
-    static class MovableClock extends Clock {
-        private volatile Instant now = Instant.parse("2026-11-19T00:00:00Z");
-        void advance(Duration d) { now = now.plus(d); }
-        @Override public ZoneId getZone() { return ZoneOffset.UTC; }
-        @Override public Clock withZone(ZoneId zone) { return this; }
-        @Override public Instant instant() { return now; }
-    }
-
-    @TestConfiguration
-    static class ClockConfig {
-        @Bean @Primary MovableClock movableClock() { return new MovableClock(); }
-    }
 
     private static final String REGISTER = """
             {"name": "이고령", "guardianPhone": "010-0000-0000", "diseases": ["HYPERTENSION"], "consent": true}
