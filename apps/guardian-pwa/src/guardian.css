@@ -2,6 +2,7 @@
 .page {
   box-sizing: border-box;
   max-width: 480px;
+  min-height: 100vh; /* 옛 브라우저(크롬 108 미만)는 dvh를 몰라서 vh를 먼저 둔다 */
   min-height: 100dvh;
   margin: 0 auto;
   display: flex;

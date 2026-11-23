@@ -71,7 +71,7 @@ export function SignupPage() {
             type="email"
             autoComplete="email"
             inputMode="email"
-            placeholder="minji@example.com"
+            placeholder="anbu@example.com"
             error={emailError(email) ?? (takenEmail === email.trim() ? '이미 가입한 이메일이에요' : null)}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
