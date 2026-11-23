@@ -1,29 +1,13 @@
 import { createBrowserRouter, Link, Navigate, useParams } from 'react-router';
 import { RequireAuth } from './auth';
+import { HomePage } from './pages/HomePage';
+import { LinkPage } from './pages/LinkPage';
 import { LoginPage } from './pages/LoginPage';
 import { SignupPage } from './pages/SignupPage';
 import { SetupDraftProvider } from './setup/draft';
 import { SetupStep } from './setup/SetupStep';
 
 // ── 아직 자리만 있는 화면 (다음 PR에서 채운다) ──────────────────────────
-function HomePage() {
-  return (
-    <main className="page">
-      <h1>홈</h1>
-      <Link to="/result/demo">안부 상세 보기</Link>
-    </main>
-  );
-}
-
-function LinkPage() {
-  return (
-    <main className="page">
-      <h1>폰 연결 (다음 PR)</h1>
-      <Link to="/home">홈으로</Link>
-    </main>
-  );
-}
-
 function ResultPage() {
   const { id } = useParams();
   return (

@@ -551,3 +551,156 @@
   flex-shrink: 0;
   color: var(--color-primary-icon);
 }
+
+/* ── G-08 폰 연결 · G-08b 연결 완료 ── */
+.code-card {
+  margin-top: 24px;
+  padding: 16px 20px 14px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: var(--color-surface);
+}
+
+.code-label,
+.code-hint {
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+}
+
+.code {
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 44px;
+  letter-spacing: 0.06em;
+}
+
+.link-status {
+  margin: 16px 0 0;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--font-size-17);
+  font-weight: 500;
+}
+
+.link-status svg {
+  color: var(--color-primary-icon);
+}
+
+.link-status span {
+  flex: 1;
+}
+
+.link-status em {
+  font-style: normal;
+  font-size: var(--font-size-14);
+  color: var(--color-text-muted);
+}
+
+.page-body.center {
+  align-items: center;
+  text-align: center;
+}
+
+.page-body.center .summary-pill {
+  margin-top: 20px;
+}
+
+.done-badge {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  box-shadow: 0 10px 24px rgba(31, 183, 90, 0.3);
+  color: #fff;
+}
+
+.lead.strong {
+  font-size: var(--font-size-17);
+  color: var(--color-text-sub);
+}
+
+/* ── G-09 홈 (회색 바탕 위 흰 카드) ── */
+.page.home {
+  background: var(--color-surface);
+}
+
+.home-header {
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-header h1 {
+  margin: 0;
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.text-button {
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-14);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.home-body {
+  padding: 4px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  padding: 20px;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #fff;
+}
+
+.card .ui-btn {
+  margin-top: 12px;
+}
+
+.card-meta {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.card-title {
+  margin: 0;
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.card-sub {
+  margin: 0;
+  font-size: var(--font-size-15);
+  color: var(--color-text-muted);
+}
+
+.home-notice {
+  margin: 0;
+  padding: 0 4px;
+  font-size: var(--font-size-14);
+  color: var(--color-primary-text);
+}
