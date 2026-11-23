@@ -429,3 +429,125 @@
 .sheet-buttons > * {
   flex: 1;
 }
+
+/* ── 4/6 안부 시간 ── */
+.time-picker {
+  height: 48px;
+  border-radius: var(--radius-14);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-surface);
+  font-size: var(--font-size-20);
+  font-weight: 700;
+}
+
+.time-picker select {
+  height: 100%;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  appearance: none;
+  font: inherit;
+  text-align: center;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.summary-pill {
+  align-self: center;
+  margin: 0 0 16px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-surface);
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-sub);
+}
+
+/* ── 5/6 질문 구성 ── */
+.group-label {
+  margin: 0 0 12px;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.base-questions {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+}
+
+.base-questions li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-13);
+  color: var(--color-text-sub);
+}
+
+.base-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-primary-icon);
+}
+
+.list-row.static {
+  cursor: default;
+}
+
+.list-text small {
+  display: block;
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.sheet-lead {
+  margin-top: -14px;
+}
+
+/* ── 6/6 확인 ── */
+.confirm-all {
+  padding: 16px;
+  border-radius: var(--radius-16);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--color-surface);
+  font-size: var(--font-size-17);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.notices {
+  margin: -8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notices li {
+  padding: 10px 16px 10px 18px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--font-size-15);
+  color: var(--color-text-sub);
+}
+
+.notices svg {
+  flex-shrink: 0;
+  color: var(--color-primary-icon);
+}

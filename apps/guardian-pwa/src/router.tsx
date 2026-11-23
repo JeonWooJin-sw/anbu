@@ -15,6 +15,15 @@ function HomePage() {
   );
 }
 
+function LinkPage() {
+  return (
+    <main className="page">
+      <h1>폰 연결 (다음 PR)</h1>
+      <Link to="/home">홈으로</Link>
+    </main>
+  );
+}
+
 function ResultPage() {
   const { id } = useParams();
   return (
@@ -46,6 +55,7 @@ export const router = createBrowserRouter(
       children: [
         // 설정 (목업 순서): 1 정보 → 2 건강(등록) → 3 약 → 4 안부 시간 → 5 질문 구성 → 6 확인(저장)
         { element: <SetupDraftProvider />, children: [{ path: '/setup/:step', element: <SetupStep /> }] },
+        { path: '/link', element: <LinkPage /> },
         { path: '/home', element: <HomePage /> },
         { path: '/result/:id', element: <ResultPage /> },
       ],
