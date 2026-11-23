@@ -20,6 +20,19 @@ class FakeProvidersTest {
     }
 
     @Test
+    void Fake_TTS는_약_1초_무음_mp3를_돌려준다() {
+        byte[] mp3 = new FakeTtsProvider().synthesize("어젯밤에는 몇 시간 정도 주무셨나요?", 0.85);
+
+        assertThat(mp3).hasSize(FakeTtsProvider.FRAME_BYTES * FakeTtsProvider.FRAME_COUNT);
+        // 모든 프레임이 MPEG 동기 신호(11비트 1)로 시작한다
+        for (int i = 0; i < FakeTtsProvider.FRAME_COUNT; i++) {
+            int at = i * FakeTtsProvider.FRAME_BYTES;
+            assertThat(mp3[at] & 0xFF).isEqualTo(0xFF);
+            assertThat(mp3[at + 1] & 0xE0).isEqualTo(0xE0);
+        }
+    }
+
+    @Test
     void 다른_구현을_고르면_Fake는_빠진다() {
         context.withPropertyValues("anbu.ai.provider=google")
                 .run(ctx -> assertThat(ctx).doesNotHaveBean(SttProvider.class).doesNotHaveBean(TtsProvider.class)
