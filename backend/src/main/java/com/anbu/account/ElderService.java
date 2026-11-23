@@ -1,0 +1,134 @@
+package com.anbu.account;
+
+import com.anbu.common.ApiException;
+import com.anbu.common.ErrorCode;
+import com.anbu.account.ElderDtos.ElderSettingsResponse;
+import com.anbu.account.ElderDtos.LinkDeviceResponse;
+import com.anbu.account.ElderDtos.RegisterElderRequest;
+import com.anbu.account.ElderDtos.RegisterElderResponse;
+import com.anbu.account.ElderDtos.SaveSettingsRequest;
+import com.anbu.account.ElderDtos.SaveSettingsResponse;
+import java.security.SecureRandom;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.util.Base64;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+/** 계정 관리 모듈 중 고령자 등록 · 안부 설정 · 기기 연결 (03 §3). */
+@Service
+class ElderService {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+
+    private final ElderRepository elders;
+    private final CurrentGuardian currentGuardian;
+    private final LinkAttemptLimiter limiter;
+    private final Clock clock;
+    private final Duration codeTtl;
+
+    ElderService(ElderRepository elders, CurrentGuardian currentGuardian, LinkAttemptLimiter limiter,
+                 Clock clock, @Value("${anbu.link.code-ttl}") Duration codeTtl) {
+        this.elders = elders;
+        this.currentGuardian = currentGuardian;
+        this.limiter = limiter;
+        this.clock = clock;
+        this.codeTtl = codeTtl;
+    }
+
+    @Transactional
+    RegisterElderResponse register(RegisterElderRequest req) {
+        Instant now = clock.instant();
+        Elder elder = Elder.register(UUID.randomUUID(), currentGuardian.id(), req.name().strip(),
+                req.guardianPhone(), distinct(req.diseases()), now);
+        issueLinkCode(elder, now);
+        elders.save(elder);
+        return new RegisterElderResponse(elder.getId(), elder.getLinkCode());
+    }
+
+    /** 아직 연결 전인데 번호가 만료됐으면 새 번호를 내려 준다 (03 §1.1). */
+    @Transactional
+    ElderSettingsResponse getSettings(UUID elderId) {
+        Elder elder = owned(elderId);
+        Instant now = clock.instant();
+        if (!elder.isLinked() && !elder.hasValidLinkCode(now)) {
+            issueLinkCode(elder, now);
+        }
+        LocalTime t = elder.getCallTime();
+        return new ElderSettingsResponse(elder.getId(), elder.getDisplayName(), elder.getGuardianPhone(),
+                elder.getDiseases(), elder.getMedications(), t == null ? null : format(t),
+                elder.getCustomQuestions(), elder.totalQuestions(), elder.isLinked(),
+                elder.isLinked() ? null : elder.getLinkCode());
+    }
+
+    @Transactional
+    SaveSettingsResponse saveSettings(UUID elderId, SaveSettingsRequest req) {
+        Elder elder = owned(elderId);
+        LocalTime callTime = LocalTime.parse(req.callTime());
+        elder.changeSettings(callTime, req.guardianPhone(),
+                req.diseases() == null ? null : distinct(req.diseases()),
+                req.medications() == null ? null : strip(req.medications()),
+                strip(req.customQuestions()), clock.instant());
+        // TODO(BE-B 일정·알림): registerSchedule(elderId, callTime)로 매일 안부 스케줄 반영
+        return new SaveSettingsResponse(format(callTime), elder.totalQuestions());
+    }
+
+    @Transactional
+    LinkDeviceResponse link(String code, String ip) {
+        if (limiter.isBlocked(ip)) {
+            throw new ApiException(ErrorCode.TOO_MANY_ATTEMPTS, "too many wrong link codes");
+        }
+        Instant now = clock.instant();
+        Elder elder = elders.findByValidLinkCodeForUpdate(code, now).orElse(null);
+        if (elder == null) {
+            limiter.recordFailure(ip);
+            throw new ApiException(ErrorCode.LINK_CODE_INVALID, "link code invalid or expired");
+        }
+        String token = newDeviceToken();
+        elder.link(DeviceTokens.hash(token), now);
+        return new LinkDeviceResponse(token, elder.getGuardianPhone(), elder.getId());
+    }
+
+    /** 본인 고령자만 (NFR-10). 남의 고령자도 없는 것처럼 404. 앱이 나눠 처리할 일이 없어 오류 코드는 두지 않는다. */
+    private Elder owned(UUID elderId) {
+        return elders.findByIdAndGuardianId(elderId, currentGuardian.id())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    /** 지금 유효한 번호와 겹치지 않게 만든다. 6자리라 겹칠 일은 드물다. */
+    private void issueLinkCode(Elder elder, Instant now) {
+        for (int i = 0; i < 10; i++) {
+            String code = "%06d".formatted(RANDOM.nextInt(1_000_000));
+            if (!elders.existsByLinkCodeAndLinkCodeExpiresAtAfter(code, now)) {
+                elder.issueLinkCode(code, now.plus(codeTtl));
+                return;
+            }
+        }
+        throw new IllegalStateException("could not issue a unique link code");
+    }
+
+    private static String newDeviceToken() {
+        byte[] bytes = new byte[32];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private static String format(LocalTime t) {
+        return "%02d:%02d".formatted(t.getHour(), t.getMinute());
+    }
+
+    private static <T> List<T> distinct(List<T> list) {
+        return list.stream().distinct().toList();
+    }
+
+    private static List<String> strip(List<String> list) {
+        return list.stream().map(String::strip).toList();
+    }
+}

@@ -15,6 +15,8 @@ spring:
 server:
   servlet:
     context-path: /api
+  # ALB 뒤에서 X-Forwarded-For로 접속 IP를 얻는다 (연결 번호 시도 제한). CloudFront 대응은 별도 PR
+  forward-headers-strategy: native
 
 # 상태 확인 주소 /api/actuator/health/liveness · readiness를 켠다 (infra/local/docker-compose.yml이 liveness를 본다)
 management:
@@ -35,3 +37,12 @@ anbu:
         timeout: 5s
         # 모든 서버를 합친 하루(UTC) 호출 한도. DB(ai_call_counts)에 센다. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
+  dev:
+    # 로그인 구현 전까지 쓰는 개발용 보호자. local 프로필(application-local.yml)에서만 켠다
+    test-guardian:
+      enabled: false
+      id: 00000000-0000-0000-0000-000000000001
+  link:
+    code-ttl: 10m           # 연결 번호 유효 시간 (03 §1.1)
+    max-failures: 5         # 같은 IP에서 틀린 번호 허용 횟수
+    failure-window: 10m
