@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -41,6 +42,13 @@ public class ApiExceptionHandler {
     ResponseEntity<Map<String, Object>> handle(MethodArgumentTypeMismatchException e) {
         return body(ErrorCode.VALIDATION_FAILED, "invalid parameter",
                 Map.of("fields", Map.of(e.getName(), "invalid format")));
+    }
+
+    /** 필수 쿼리 값이 없음 (예: checks?date=). */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    ResponseEntity<Map<String, Object>> handle(MissingServletRequestParameterException e) {
+        return body(ErrorCode.VALIDATION_FAILED, "missing parameter",
+                Map.of("fields", Map.of(e.getParameterName(), "required")));
     }
 
     private static ResponseEntity<Map<String, Object>> body(

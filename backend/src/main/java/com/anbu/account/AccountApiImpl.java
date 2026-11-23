@@ -13,9 +13,11 @@ import org.springframework.transaction.annotation.Transactional;
 class AccountApiImpl implements AccountApi {
 
     private final ElderRepository elders;
+    private final CurrentGuardian currentGuardian;
 
-    AccountApiImpl(ElderRepository elders) {
+    AccountApiImpl(ElderRepository elders, CurrentGuardian currentGuardian) {
         this.elders = elders;
+        this.currentGuardian = currentGuardian;
     }
 
     @Override
@@ -34,6 +36,17 @@ class AccountApiImpl implements AccountApi {
     public ElderSettings getElderSettings(UUID elderId) {
         Elder e = elders.findById(elderId).orElseThrow(() -> new NoSuchElementException("elder " + elderId));
         return new ElderSettings(e.getId(), e.getDiseases(), e.getMedications(), e.getCustomQuestions());
+    }
+
+    @Override
+    public UUID currentGuardianId() {
+        return currentGuardian.id();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isGuardianOf(UUID guardianId, UUID elderId) {
+        return elders.findByIdAndGuardianId(elderId, guardianId).isPresent();
     }
 
     private static ApiException unauthorized() {
