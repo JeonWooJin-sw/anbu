@@ -1,6 +1,8 @@
 package com.anbu.account;
 
 import com.anbu.common.contract.Disease;
+import com.anbu.common.contract.SessionResult;
+import com.anbu.common.contract.SessionStatus;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -26,6 +28,11 @@ final class ElderDtos {
             @AssertTrue(message = "consent required") boolean consent) {}
 
     record RegisterElderResponse(UUID elderId, String linkCode) {}
+
+    record ElderSummary(UUID elderId, String name, boolean linked, String callTime,
+                        SessionStatus todayStatus, SessionResult todayResult, String todayOneLine) {}
+
+    record ElderListResponse(List<ElderSummary> elders) {}
 
     record ElderSettingsResponse(
             UUID elderId, String name, String guardianPhone, List<Disease> diseases,

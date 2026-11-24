@@ -1,5 +1,6 @@
 package com.anbu.account;
 
+import com.anbu.account.ElderDtos.ElderListResponse;
 import com.anbu.account.ElderDtos.ElderSettingsResponse;
 import com.anbu.account.ElderDtos.LinkDeviceRequest;
 import com.anbu.account.ElderDtos.LinkDeviceResponse;
@@ -19,7 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** 03-spec §3.2 API 3 · 5 · 6 · 7. 경로 앞의 /api는 context-path. 고령자 목록(4)은 다음 PR. */
+/** 03-spec §3.2 API 3 · 4 · 5 · 6 · 7. 경로 앞의 /api는 context-path. */
 @RestController
 class ElderController {
 
@@ -33,6 +34,11 @@ class ElderController {
     @ResponseStatus(HttpStatus.CREATED)
     RegisterElderResponse register(@Valid @RequestBody RegisterElderRequest req) {
         return service.register(req);
+    }
+
+    @GetMapping("/guardian/elders")
+    ElderListResponse list() {
+        return service.list();
     }
 
     @GetMapping("/guardian/elders/{elderId}/settings")

@@ -1,19 +1,28 @@
 package com.anbu.account;
 
-import com.anbu.common.ApiException;
-import com.anbu.common.ErrorCode;
+import com.anbu.account.ElderDtos.ElderListResponse;
 import com.anbu.account.ElderDtos.ElderSettingsResponse;
+import com.anbu.account.ElderDtos.ElderSummary;
 import com.anbu.account.ElderDtos.LinkDeviceResponse;
 import com.anbu.account.ElderDtos.RegisterElderRequest;
 import com.anbu.account.ElderDtos.RegisterElderResponse;
 import com.anbu.account.ElderDtos.SaveSettingsRequest;
 import com.anbu.account.ElderDtos.SaveSettingsResponse;
+import com.anbu.common.ApiException;
+import com.anbu.common.ErrorCode;
+import com.anbu.common.contract.SessionResult;
+import com.anbu.common.contract.SessionStatus;
+import com.anbu.dialog.api.DialogApi;
+import com.anbu.dialog.api.SessionRecord;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -21,25 +30,38 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** 계정 관리 모듈 중 고령자 등록 · 안부 설정 · 기기 연결 (03 §3). */
+/** 계정 관리 모듈 중 고령자 등록 · 목록 · 안부 설정 · 기기 연결 (03 §3). */
 @Service
 class ElderService {
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
 
     private final ElderRepository elders;
     private final CurrentGuardian currentGuardian;
     private final LinkAttemptLimiter limiter;
+    private final DialogApi dialog;
     private final Clock clock;
     private final Duration codeTtl;
 
     ElderService(ElderRepository elders, CurrentGuardian currentGuardian, LinkAttemptLimiter limiter,
-                 Clock clock, @Value("${anbu.link.code-ttl}") Duration codeTtl) {
+                 DialogApi dialog, Clock clock, @Value("${anbu.link.code-ttl}") Duration codeTtl) {
         this.elders = elders;
         this.currentGuardian = currentGuardian;
         this.limiter = limiter;
+        this.dialog = dialog;
         this.clock = clock;
         this.codeTtl = codeTtl;
+    }
+
+    @Transactional(readOnly = true)
+    ElderListResponse list() {
+        UUID guardianId = currentGuardian.id();
+        LocalDate today = LocalDate.ofInstant(clock.instant(), SEOUL);
+        List<ElderSummary> items = elders.findAllByGuardianIdOrderByCreatedAtAsc(guardianId).stream()
+                .map(elder -> toSummary(elder, dialog.getLastSessionOn(elder.getId(), today)))
+                .toList();
+        return new ElderListResponse(items);
     }
 
     @Transactional
@@ -111,6 +133,14 @@ class ElderService {
             }
         }
         throw new IllegalStateException("could not issue a unique link code");
+    }
+
+    private static ElderSummary toSummary(Elder elder, Optional<SessionRecord> session) {
+        SessionStatus todayStatus = session.map(SessionRecord::status).orElse(SessionStatus.WAITING);
+        SessionResult todayResult = session.map(SessionRecord::result).orElse(null);
+        LocalTime callTime = elder.getCallTime();
+        return new ElderSummary(elder.getId(), elder.getDisplayName(), elder.isLinked(),
+                callTime == null ? null : format(callTime), todayStatus, todayResult, null);
     }
 
     private static String format(LocalTime t) {
