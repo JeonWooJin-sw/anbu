@@ -56,7 +56,16 @@
 
 /* ── G-01 로그인 ── */
 .login {
+  position: relative;
   padding-top: 76px;
+}
+
+/* 로컬 개발 서버 전용 테스트 계정 로그인 (배포 빌드에는 없음) */
+.dev-login {
+  position: absolute;
+  top: 8px;
+  right: 24px;
+  font-size: var(--font-size-13);
 }
 
 .login .fields {

@@ -7,6 +7,21 @@ import { ApiError, ErrorCode } from '../api/http';
 import { emailError, errorMessage, isEmail } from '../auth';
 import { Logo, TextField } from '../components/form';
 
+/** 로컬 개발 서버(pnpm dev)에서만 쓰는 테스트 계정. 실제 비밀이 아니며 배포 빌드에는 들어가지 않는다 */
+const TEST_ACCOUNT = { email: 'test-guardian@example.com', password: 'anbu1234', name: '테스트 보호자' };
+
+/** 테스트 계정으로 로그인한다. 아직 가입하지 않아 401이면 가입한 뒤 다시 로그인한다 */
+async function loginAsTestAccount() {
+  const { email, password } = TEST_ACCOUNT;
+  try {
+    await guardianApi.login({ email, password });
+  } catch (err) {
+    if (!(err instanceof ApiError && err.code === ErrorCode.UNAUTHORIZED)) throw err;
+    await guardianApi.signUp(TEST_ACCOUNT);
+    await guardianApi.login({ email, password });
+  }
+}
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -34,9 +49,33 @@ export function LoginPage() {
     }
   };
 
+  const testLogin = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await loginAsTestAccount();
+      navigate(await nextAfterLogin(), { replace: true });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <main className="page">
       <form className="page-body login" onSubmit={submit} noValidate>
+        {import.meta.env.DEV && (
+          <button
+            type="button"
+            className="text-button dev-login"
+            aria-label="테스트 계정으로 바로 로그인"
+            disabled={busy}
+            onClick={testLogin}
+          >
+            dev
+          </button>
+        )}
         <Logo />
         <h1 className="headline">{'매일 듣는\n부모님 안부'}</h1>
         <p className="lead">AI가 매일 여쭙고 정리해 드려요</p>
