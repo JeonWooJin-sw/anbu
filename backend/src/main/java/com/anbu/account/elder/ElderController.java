@@ -1,13 +1,13 @@
-package com.anbu.account;
+package com.anbu.account.elder;
 
-import com.anbu.account.ElderDtos.ElderListResponse;
-import com.anbu.account.ElderDtos.ElderSettingsResponse;
-import com.anbu.account.ElderDtos.LinkDeviceRequest;
-import com.anbu.account.ElderDtos.LinkDeviceResponse;
-import com.anbu.account.ElderDtos.RegisterElderRequest;
-import com.anbu.account.ElderDtos.RegisterElderResponse;
-import com.anbu.account.ElderDtos.SaveSettingsRequest;
-import com.anbu.account.ElderDtos.SaveSettingsResponse;
+import com.anbu.account.elder.ElderDtos.ElderListResponse;
+import com.anbu.account.elder.ElderDtos.ElderSettingsResponse;
+import com.anbu.account.elder.ElderDtos.LinkDeviceRequest;
+import com.anbu.account.elder.ElderDtos.LinkDeviceResponse;
+import com.anbu.account.elder.ElderDtos.RegisterElderRequest;
+import com.anbu.account.elder.ElderDtos.RegisterElderResponse;
+import com.anbu.account.elder.ElderDtos.SaveSettingsRequest;
+import com.anbu.account.elder.ElderDtos.SaveSettingsResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.util.UUID;

@@ -1,9 +1,9 @@
-package com.anbu.account;
+package com.anbu.account.auth;
 
-import com.anbu.account.AuthDtos.LoginRequest;
-import com.anbu.account.AuthDtos.LoginResponse;
-import com.anbu.account.AuthDtos.SignUpRequest;
-import com.anbu.account.AuthDtos.SignUpResponse;
+import com.anbu.account.auth.AuthDtos.LoginRequest;
+import com.anbu.account.auth.AuthDtos.LoginResponse;
+import com.anbu.account.auth.AuthDtos.SignUpRequest;
+import com.anbu.account.auth.AuthDtos.SignUpResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;

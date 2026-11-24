@@ -2,7 +2,8 @@ package com.anbu.summary.query;
 
 import com.anbu.account.api.AccountApi;
 import com.anbu.common.contract.SessionStatus;
-import com.anbu.summary.query.CheckResultResponse.AnswerView;
+import com.anbu.summary.query.CheckResultDtos.CheckResultResponse;
+import com.anbu.summary.query.CheckResultDtos.CheckResultResponse.AnswerView;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;

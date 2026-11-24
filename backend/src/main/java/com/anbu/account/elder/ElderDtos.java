@@ -1,4 +1,4 @@
-package com.anbu.account;
+package com.anbu.account.elder;
 
 import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.SessionResult;

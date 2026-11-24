@@ -1,0 +1,23 @@
+package com.anbu.summary.query;
+
+import com.anbu.common.contract.Category;
+import com.anbu.common.contract.QuestionResult;
+import com.anbu.common.contract.SessionResult;
+import com.anbu.common.contract.SessionStatus;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+
+/** 03-spec §8.2 안부 결과 조회. */
+final class CheckResultDtos {
+
+    private CheckResultDtos() {}
+
+    /** 안부 결과 조회 응답 (openapi `CheckResult`). */
+    record CheckResultResponse(LocalDate date, SessionStatus status, SessionResult result, Instant startedAt,
+                               Integer durationSec, String oneLine, String summary, List<AnswerView> answers) {
+
+        /** {@code audioUrl}은 녹음 임시 URL(3주차) 전까지 null. */
+        record AnswerView(Category category, String question, String answer, QuestionResult result, String audioUrl) {}
+    }
+}

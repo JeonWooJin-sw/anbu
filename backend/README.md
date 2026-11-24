@@ -11,22 +11,26 @@ Java 21 · Spring Boot 단일 애플리케이션(6개 기능 모듈 + AI 어댑�
 
 ## 모듈 공간
 
-각자 자기 패키지 안에서만 구현한다. 패키지 아래 구조는 담당자가 정한다.
+각자 자기 패키지 안에서만 구현한다. 패키지 아래 구조는 아래 "모듈 안 구성"을 따른다.
 
 | 패키지 (`com.anbu.*`) | 모듈 | 담당 |
 | --- | --- | --- |
 | `account` | 계정 관리 | BE-B |
 | `schedule` | 일정·알림 | BE-B |
-| `summary.query` | 대화 요약(조회) | BE-B |
 | `dialog` | 음성 대화 | BE-A |
 | `question` | 질문 생성 | BE-A |
 | `analysis` | 대화 분석 | BE-A |
-| `summary.generation` | 대화 요약(생성) | BE-A |
+| `summary` | 대화 요약 | BE-A(생성 `summary.generation`) · BE-B(조회 `summary.query`) |
 | `aiadapter` | AI 어댑터 | BE-A |
 | `common` | 오류 형식, Clock 등 공통 코드 | 함께 |
 
-- 다른 모듈은 그 모듈의 `api` 패키지(인터페이스와 입출력 타입)만 사용한다. Repository, Entity, 내부 클래스는 직접 쓰지 않는다.
-- 어기면 `./gradlew test`의 `ModuleBoundaryTest`가 실패한다.
+### 모듈 안 구성
+
+1. 다른 모듈은 그 모듈의 `api` 패키지(`<모듈>/api/`)만 사용한다. `api`에는 인터페이스와 입출력 record만 둔다. Repository, Entity, 내부 클래스는 직접 쓰지 않는다. 어기면 `./gradlew test`의 `ModuleBoundaryTest`가 실패한다.
+2. 모듈 안은 작을 때는 평평하게 두고, 파일이 대략 8~10개를 넘으면 **기능별** 하위 패키지로 나눈다(예: `dialog/session/` · `dialog/turn/`, `account/auth/` · `account/elder/`). 계층별(`controller/` · `service/`)로 나누지 않는다.
+3. HTTP 요청·응답 타입은 컨트롤러 옆 `XxxDtos`(record 모음 클래스)에 둔다.
+4. 다른 모듈에 내주는 인터페이스 이름은 `XxxApi`로 짓는다. 기존 이름(`AnswerAnalyzer`, `QuestionGenerator`, `*Provider`)은 그대로 두고 새 모듈부터 적용한다.
+
 - 테스트는 같은 패키지 이름으로 `src/test/java`에 둔다.
 - 마이그레이션은 `src/main/resources/db/migration/{모듈}/`에 둔다. 예: `db/migration/dialog/`
 
