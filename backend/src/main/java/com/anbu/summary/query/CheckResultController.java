@@ -1,5 +1,6 @@
 package com.anbu.summary.query;
 
+import com.anbu.summary.query.CheckResultDtos.CheckResultResponse;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.springframework.format.annotation.DateTimeFormat;

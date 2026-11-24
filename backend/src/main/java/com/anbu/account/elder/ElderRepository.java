@@ -1,4 +1,4 @@
-package com.anbu.account;
+package com.anbu.account.elder;
 
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -10,7 +10,7 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-interface ElderRepository extends JpaRepository<Elder, UUID> {
+public interface ElderRepository extends JpaRepository<Elder, UUID> {
 
     /** 보호자 본인의 고령자 목록을 등록 순으로 찾는다. */
     List<Elder> findAllByGuardianIdOrderByCreatedAtAsc(UUID guardianId);

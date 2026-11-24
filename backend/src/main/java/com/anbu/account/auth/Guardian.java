@@ -1,4 +1,4 @@
-package com.anbu.account;
+package com.anbu.account.auth;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

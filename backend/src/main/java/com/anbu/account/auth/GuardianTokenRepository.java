@@ -1,4 +1,4 @@
-package com.anbu.account;
+package com.anbu.account.auth;
 
 import java.time.Instant;
 import java.util.Optional;

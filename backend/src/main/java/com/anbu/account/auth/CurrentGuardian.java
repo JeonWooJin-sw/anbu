@@ -1,4 +1,4 @@
-package com.anbu.account;
+package com.anbu.account.auth;
 
 import com.anbu.common.ApiException;
 import com.anbu.common.ErrorCode;
@@ -20,7 +20,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
  * 헤더가 없으면 401인데, local 프로필에서 테스트 보호자를 켜 두면 그 보호자로 처리한다(로그인 없이 화면 개발용).
  */
 @Component
-class CurrentGuardian implements ApplicationRunner {
+public class CurrentGuardian implements ApplicationRunner {
 
     private static final String BEARER = "Bearer ";
 
@@ -43,7 +43,7 @@ class CurrentGuardian implements ApplicationRunner {
         this.clock = clock;
     }
 
-    UUID id() {
+    public UUID id() {
         String header = currentRequest().getHeader("Authorization");
         if (header == null) {
             if (testGuardianEnabled) return testGuardianId;

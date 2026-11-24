@@ -1,9 +1,9 @@
 package com.anbu.schedule;
 
 import com.anbu.account.api.AccountApi;
-import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionTrigger;
+import com.anbu.schedule.RingNowDtos.RingNowResponse;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -21,8 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
  */
 @RestController
 class RingNowController {
-
-    record RingNowResponse(UUID sessionId, SessionStatus status, Instant scheduledAt) {}
 
     private final AccountApi account;
     private final DialogApi dialog;

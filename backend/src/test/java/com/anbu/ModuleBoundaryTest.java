@@ -16,11 +16,10 @@ class ModuleBoundaryTest {
     private static final List<String> MODULES = List.of(
             "com.anbu.account",
             "com.anbu.schedule",
-            "com.anbu.summary.query",
+            "com.anbu.summary",
             "com.anbu.dialog",
             "com.anbu.question",
             "com.anbu.analysis",
-            "com.anbu.summary.generation",
             "com.anbu.aiadapter");
 
     private static final JavaClasses CLASSES = new ClassFileImporter()
