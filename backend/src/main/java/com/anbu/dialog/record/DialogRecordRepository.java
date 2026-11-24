@@ -31,12 +31,23 @@ public class DialogRecordRepository {
     }
 
     public Optional<SessionRecord> findLastSessionOn(UUID elderId, LocalDate date) {
-        List<SessionSummary> rows = jdbc.query("""
+        return findOneSession("""
                 SELECT id, status, result, scheduled_at, started_at, ended_at
                 FROM sessions
                 WHERE elder_id = ? AND check_date = ?
                 ORDER BY scheduled_at DESC
-                LIMIT 1""",
+                LIMIT 1""", elderId, date);
+    }
+
+    public Optional<SessionRecord> findSession(UUID sessionId) {
+        return findOneSession("""
+                SELECT id, status, result, scheduled_at, started_at, ended_at
+                FROM sessions
+                WHERE id = ?""", sessionId);
+    }
+
+    private Optional<SessionRecord> findOneSession(String sql, Object... args) {
+        List<SessionSummary> rows = jdbc.query(sql,
                 (rs, rowNum) -> new SessionSummary(
                         rs.getObject("id", UUID.class),
                         SessionStatus.valueOf(rs.getString("status")),
@@ -44,7 +55,7 @@ public class DialogRecordRepository {
                         instantOrNull(rs, "scheduled_at"),
                         instantOrNull(rs, "started_at"),
                         instantOrNull(rs, "ended_at")),
-                elderId, date);
+                args);
         if (rows.isEmpty()) {
             return Optional.empty();
         }

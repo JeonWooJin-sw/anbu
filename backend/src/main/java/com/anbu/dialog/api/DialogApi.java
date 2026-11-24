@@ -46,4 +46,7 @@ public interface DialogApi {
      * 하루에 세션이 여럿이면(즉시 안부 시작) 그날 마지막 세션이 그날 결과다 (02 §5.3).
      */
     Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date);
+
+    /** 세션 하나의 기록. 대화 요약 생성에 쓴다. 없으면 비어 있다. */
+    Optional<SessionRecord> getSession(UUID sessionId);
 }

@@ -22,6 +22,7 @@ import com.anbu.dialog.turn.TurnRepository.SessionRow;
 import com.anbu.schedule.api.JudgeApi;
 import com.anbu.schedule.api.JudgeRequest;
 import com.anbu.schedule.api.Judgement;
+import com.anbu.summary.api.SummaryApi;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -57,16 +58,19 @@ class ElderSessionService {
     private final AnswerAnalyzer answerAnalyzer;
     private final TtsProvider tts;
     private final JudgeApi judgeApi;
+    private final SummaryApi summaryApi;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     ElderSessionService(TurnRepository repo, QuestionAudioStorage audioStorage, AnswerAnalyzer answerAnalyzer,
-                        TtsProvider tts, JudgeApi judgeApi, TransactionTemplate transaction, Clock clock) {
+                        TtsProvider tts, JudgeApi judgeApi, SummaryApi summaryApi,
+                        TransactionTemplate transaction, Clock clock) {
         this.repo = repo;
         this.audioStorage = audioStorage;
         this.answerAnalyzer = answerAnalyzer;
         this.tts = tts;
         this.judgeApi = judgeApi;
+        this.summaryApi = summaryApi;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -165,6 +169,7 @@ class ElderSessionService {
                     repo.updateQuestionResult(sessionId, qj.no(), qj.result());
                 }
             });
+            summaryApi.summarize(sessionId);
 
             NoticePayload notice = synthesizeNotice(RISK_END_NOTICE, true);
             return new SubmitAnswerResponse(NextAction.END, notice, null);
@@ -210,6 +215,7 @@ class ElderSessionService {
                 repo.updateQuestionResult(sessionId, qj.no(), qj.result());
             }
         });
+        summaryApi.summarize(sessionId);
 
         return new EndSessionResponse(finalStatus, answeredCount);
     }

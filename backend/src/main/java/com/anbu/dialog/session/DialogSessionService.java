@@ -103,4 +103,9 @@ class DialogSessionService implements DialogApi {
     public Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date) {
         return records.findLastSessionOn(elderId, date);
     }
+
+    @Override
+    public Optional<SessionRecord> getSession(UUID sessionId) {
+        return records.findSession(sessionId);
+    }
 }
