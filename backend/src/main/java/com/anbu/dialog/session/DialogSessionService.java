@@ -7,6 +7,7 @@ import com.anbu.dialog.api.DayAnswers;
 import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionRecord;
 import com.anbu.dialog.api.SessionTrigger;
+import com.anbu.dialog.record.DialogRecordRepository;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.GeneratedQuestion;
 import com.anbu.question.api.QuestionGenerator;
@@ -23,7 +24,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * 세션 열기·상태 조회·미응답 기록. 대화 기록 조회는 ③에서 구현한다.
+ * 세션 열기·상태 조회·미응답 기록·대화 기록 조회.
  * 질문 생성(LLM·TTS)과 음성 파일 저장은 트랜잭션 밖에서 하고, 세션·질문 기록만 한 트랜잭션으로 저장한다.
  */
 @Service
@@ -35,14 +36,17 @@ class DialogSessionService implements DialogApi {
     private final QuestionGenerator questionGenerator;
     private final QuestionAudioStorage audioStorage;
     private final SessionRepository sessions;
+    private final DialogRecordRepository records;
     private final TransactionTemplate transaction;
 
     DialogSessionService(AccountApi account, QuestionGenerator questionGenerator,
-            QuestionAudioStorage audioStorage, SessionRepository sessions, TransactionTemplate transaction) {
+            QuestionAudioStorage audioStorage, SessionRepository sessions,
+            DialogRecordRepository records, TransactionTemplate transaction) {
         this.account = account;
         this.questionGenerator = questionGenerator;
         this.audioStorage = audioStorage;
         this.sessions = sessions;
+        this.records = records;
         this.transaction = transaction;
     }
 
@@ -92,11 +96,11 @@ class DialogSessionService implements DialogApi {
 
     @Override
     public List<DayAnswers> getRecentAnswers(UUID elderId, LocalDate from, LocalDate to) {
-        throw new UnsupportedOperationException("TODO(BE-A): 대화 기록 읽기(③ record)에서 구현");
+        return records.findRecentAnswers(elderId, from, to);
     }
 
     @Override
     public Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date) {
-        throw new UnsupportedOperationException("TODO(BE-A): 대화 기록 읽기(③ record)에서 구현");
+        return records.findLastSessionOn(elderId, date);
     }
 }
