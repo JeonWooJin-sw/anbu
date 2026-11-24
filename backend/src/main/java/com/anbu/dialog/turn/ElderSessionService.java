@@ -1,0 +1,300 @@
+package com.anbu.dialog.turn;
+
+import com.anbu.aiadapter.api.AiUnavailableException;
+import com.anbu.aiadapter.api.AnswerAnalysis;
+import com.anbu.aiadapter.api.TtsProvider;
+import com.anbu.analysis.api.AnswerAnalyzer;
+import com.anbu.common.ApiException;
+import com.anbu.common.ErrorCode;
+import com.anbu.common.contract.AnswerClassification;
+import com.anbu.common.contract.NextAction;
+import com.anbu.common.contract.SessionStatus;
+import com.anbu.dialog.storage.QuestionAudioStorage;
+import com.anbu.dialog.turn.ElderSessionDtos.CurrentSessionResponse;
+import com.anbu.dialog.turn.ElderSessionDtos.EndSessionResponse;
+import com.anbu.dialog.turn.ElderSessionDtos.NoticePayload;
+import com.anbu.dialog.turn.ElderSessionDtos.QuestionPayload;
+import com.anbu.dialog.turn.ElderSessionDtos.StartSessionResponse;
+import com.anbu.dialog.turn.ElderSessionDtos.SubmitAnswerResponse;
+import com.anbu.dialog.turn.TurnRepository.AnswerRow;
+import com.anbu.dialog.turn.TurnRepository.QuestionRow;
+import com.anbu.dialog.turn.TurnRepository.SessionRow;
+import com.anbu.schedule.api.JudgeApi;
+import com.anbu.schedule.api.JudgeRequest;
+import com.anbu.schedule.api.Judgement;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Base64;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.server.ResponseStatusException;
+
+/**
+ * 고령자 음성 대화 진행 (03-spec §5.1~5.3).
+ * 외부 AI(분석 · TTS)와 파일 저장은 항상 DB 트랜잭션 밖에서 부른다.
+ */
+@Service
+class ElderSessionService {
+
+    private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
+    private static final double SPEAKING_RATE = 0.85;
+    static final String RETRY_NOTICE = "한 번 더 말씀해 주세요.";
+    static final String RISK_END_NOTICE = "말씀해 주셔서 고마워요. 보호자께 바로 알려 드릴게요.";
+
+    private record PreparedAudio(byte[] bytes, String regeneratedKey) {
+    }
+
+    private final TurnRepository repo;
+    private final QuestionAudioStorage audioStorage;
+    private final AnswerAnalyzer answerAnalyzer;
+    private final TtsProvider tts;
+    private final JudgeApi judgeApi;
+    private final TransactionTemplate transaction;
+    private final Clock clock;
+
+    ElderSessionService(TurnRepository repo, QuestionAudioStorage audioStorage, AnswerAnalyzer answerAnalyzer,
+                        TtsProvider tts, JudgeApi judgeApi, TransactionTemplate transaction, Clock clock) {
+        this.repo = repo;
+        this.audioStorage = audioStorage;
+        this.answerAnalyzer = answerAnalyzer;
+        this.tts = tts;
+        this.judgeApi = judgeApi;
+        this.transaction = transaction;
+        this.clock = clock;
+    }
+
+    CurrentSessionResponse getCurrentSession(UUID elderId) {
+        LocalDate today = LocalDate.ofInstant(clock.instant(), SEOUL);
+        return repo.findCurrentSession(elderId, today)
+                .map(s -> new CurrentSessionResponse(s.id(), s.status(), s.scheduledAt(), false))
+                .orElseGet(() -> new CurrentSessionResponse(null, null, null, false));
+    }
+
+    StartSessionResponse startSession(UUID elderId, UUID sessionId) {
+        SessionRow session = requireSession(elderId, sessionId);
+        requireNotEnded(session.status());
+
+        int totalQuestions = repo.countQuestions(sessionId);
+        QuestionRow firstQuestion = repo.findQuestion(sessionId, 1)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+
+        PreparedAudio audio = prepareQuestionAudio(sessionId, firstQuestion);
+        Instant now = clock.instant();
+
+        transaction.executeWithoutResult(tx -> {
+            SessionRow latest = requireSession(elderId, sessionId);
+            requireNotEnded(latest.status());
+            if (latest.status() == SessionStatus.WAITING) {
+                repo.startSessionIfWaiting(sessionId, now);
+            }
+            if (audio.regeneratedKey() != null) {
+                repo.updateQuestionAudioKey(sessionId, firstQuestion.no(), audio.regeneratedKey());
+            }
+        });
+
+        return new StartSessionResponse(totalQuestions, toQuestionPayload(firstQuestion, audio.bytes()));
+    }
+
+    SubmitAnswerResponse submitAnswer(UUID elderId, UUID sessionId, int questionNo, int attempt,
+                                      byte[] audioBytes, String contentType) {
+        SessionRow session = requireSession(elderId, sessionId);
+        requireNotEnded(session.status());
+        if (session.status() == SessionStatus.WAITING) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "session not started");
+        }
+
+        QuestionRow question = repo.findQuestion(sessionId, questionNo)
+                .orElseThrow(() -> new ApiException(ErrorCode.VALIDATION_FAILED, "question not found",
+                        Map.of("fields", Map.of("questionNo", "invalid"))));
+        Optional<QuestionRow> nextQuestion = repo.findQuestion(sessionId, questionNo + 1);
+
+        Optional<AnswerRow> existing = repo.findAnswer(sessionId, questionNo, attempt);
+        if (existing.isPresent() && existing.get().next() != null) {
+            return responseForSavedAnswer(sessionId, question, nextQuestion, existing.get());
+        }
+
+        String recordingKey = audioStorage.saveRecording(elderId, sessionId, questionNo, attempt, audioBytes);
+
+        AnswerAnalysis analysis;
+        try {
+            analysis = answerAnalyzer.analyzeAnswer(question.text(), audioBytes, contentType);
+        } catch (AiUnavailableException e) {
+            if (existing.isEmpty()) {
+                repo.insertFailedAnswer(sessionId, questionNo, attempt, recordingKey, clock.instant());
+                throw new ApiException(ErrorCode.TRY_AGAIN, "analysis unavailable");
+            }
+            NextAction next = nextQuestion.isPresent() ? NextAction.QUESTION : NextAction.END;
+            repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, "",
+                    AnswerClassification.UNCONFIRMED, false, next, clock.instant());
+            if (next == NextAction.QUESTION) {
+                return new SubmitAnswerResponse(NextAction.QUESTION, null,
+                        loadQuestionPayload(sessionId, nextQuestion.get()));
+            }
+            return new SubmitAnswerResponse(NextAction.END, null, null);
+        }
+
+        String transcript = analysis.transcript() == null ? "" : analysis.transcript();
+
+        if (analysis.risk()) {
+            List<QuestionRow> allQuestions = repo.findQuestions(sessionId);
+            Map<Integer, AnswerRow> latestAnswers = new LinkedHashMap<>(repo.findLatestAnswers(sessionId));
+            latestAnswers.put(questionNo, new AnswerRow(
+                    questionNo, attempt, recordingKey, analysis.answer(), true, NextAction.END));
+
+            SessionStatus finalStatus = latestAnswers.size() < allQuestions.size()
+                    ? SessionStatus.PARTIAL
+                    : SessionStatus.COMPLETED;
+            Judgement judgement = judgeApi.judge(buildJudgeRequest(session, finalStatus, allQuestions, latestAnswers));
+            Instant now = clock.instant();
+
+            transaction.executeWithoutResult(tx -> {
+                SessionRow latest = requireSession(elderId, sessionId);
+                requireNotEnded(latest.status());
+                repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
+                        analysis.answer(), true, NextAction.END, now);
+                repo.finishSession(sessionId, finalStatus, judgement.sessionResult(), now);
+                for (Judgement.QuestionJudgement qj : judgement.questions()) {
+                    repo.updateQuestionResult(sessionId, qj.no(), qj.result());
+                }
+            });
+
+            NoticePayload notice = synthesizeNotice(RISK_END_NOTICE, true);
+            return new SubmitAnswerResponse(NextAction.END, notice, null);
+        }
+
+        if (analysis.answer() == AnswerClassification.UNCONFIRMED && attempt == 1) {
+            repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
+                    AnswerClassification.UNCONFIRMED, false, NextAction.RETRY, clock.instant());
+            NoticePayload notice = synthesizeNotice(RETRY_NOTICE, false);
+            QuestionPayload sameQuestion = loadQuestionPayload(sessionId, question);
+            return new SubmitAnswerResponse(NextAction.RETRY, notice, sameQuestion);
+        }
+
+        NextAction next = nextQuestion.isPresent() ? NextAction.QUESTION : NextAction.END;
+        repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
+                analysis.answer(), false, next, clock.instant());
+        if (next == NextAction.QUESTION) {
+            return new SubmitAnswerResponse(NextAction.QUESTION, null,
+                    loadQuestionPayload(sessionId, nextQuestion.get()));
+        }
+        return new SubmitAnswerResponse(NextAction.END, null, null);
+    }
+
+    EndSessionResponse endSession(UUID elderId, UUID sessionId, boolean closedByUser) {
+        SessionRow session = requireSession(elderId, sessionId);
+        requireNotEnded(session.status());
+
+        List<QuestionRow> allQuestions = repo.findQuestions(sessionId);
+        Map<Integer, AnswerRow> latestAnswers = repo.findLatestAnswers(sessionId);
+        int answeredCount = latestAnswers.size();
+        SessionStatus finalStatus = (closedByUser || answeredCount < allQuestions.size())
+                ? SessionStatus.PARTIAL
+                : SessionStatus.COMPLETED;
+
+        Judgement judgement = judgeApi.judge(buildJudgeRequest(session, finalStatus, allQuestions, latestAnswers));
+        Instant now = clock.instant();
+
+        transaction.executeWithoutResult(tx -> {
+            SessionRow latest = requireSession(elderId, sessionId);
+            requireNotEnded(latest.status());
+            repo.finishSession(sessionId, finalStatus, judgement.sessionResult(), now);
+            for (Judgement.QuestionJudgement qj : judgement.questions()) {
+                repo.updateQuestionResult(sessionId, qj.no(), qj.result());
+            }
+        });
+
+        return new EndSessionResponse(finalStatus, answeredCount);
+    }
+
+    private SubmitAnswerResponse responseForSavedAnswer(UUID sessionId, QuestionRow question,
+                                                        Optional<QuestionRow> nextQuestion, AnswerRow saved) {
+        return switch (saved.next()) {
+            case QUESTION -> new SubmitAnswerResponse(NextAction.QUESTION, null,
+                    loadQuestionPayload(sessionId, nextQuestion.orElseThrow()));
+            case RETRY -> new SubmitAnswerResponse(NextAction.RETRY,
+                    synthesizeNotice(RETRY_NOTICE, false),
+                    loadQuestionPayload(sessionId, question));
+            case END -> new SubmitAnswerResponse(NextAction.END,
+                    Boolean.TRUE.equals(saved.risk()) ? synthesizeNotice(RISK_END_NOTICE, true) : null,
+                    null);
+        };
+    }
+
+    private QuestionPayload loadQuestionPayload(UUID sessionId, QuestionRow question) {
+        PreparedAudio audio = prepareQuestionAudio(sessionId, question);
+        if (audio.regeneratedKey() != null) {
+            repo.updateQuestionAudioKey(sessionId, question.no(), audio.regeneratedKey());
+        }
+        return toQuestionPayload(question, audio.bytes());
+    }
+
+    private PreparedAudio prepareQuestionAudio(UUID sessionId, QuestionRow question) {
+        Optional<byte[]> stored = audioStorage.readQuestionAudio(question.audioKey());
+        if (stored.isPresent()) {
+            return new PreparedAudio(stored.get(), null);
+        }
+        byte[] synthesized;
+        try {
+            synthesized = tts.synthesize(question.text(), SPEAKING_RATE);
+        } catch (AiUnavailableException e) {
+            throw new ApiException(ErrorCode.TRY_AGAIN, "question audio unavailable");
+        }
+        String key = audioStorage.saveQuestionAudio(sessionId, question.no(), synthesized);
+        return new PreparedAudio(synthesized, key);
+    }
+
+    private NoticePayload synthesizeNotice(String text, boolean allowEmptyOnFailure) {
+        byte[] audio;
+        try {
+            audio = tts.synthesize(text, SPEAKING_RATE);
+        } catch (AiUnavailableException e) {
+            if (!allowEmptyOnFailure) {
+                throw new ApiException(ErrorCode.TRY_AGAIN, "notice audio unavailable");
+            }
+            audio = new byte[0];
+        }
+        return new NoticePayload(text, Base64.getEncoder().encodeToString(audio));
+    }
+
+    private static QuestionPayload toQuestionPayload(QuestionRow question, byte[] audio) {
+        return new QuestionPayload(question.no(), question.text(), Base64.getEncoder().encodeToString(audio));
+    }
+
+    private SessionRow requireSession(UUID elderId, UUID sessionId) {
+        return repo.findSessionByIdAndElder(sessionId, elderId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+    }
+
+    private static void requireNotEnded(SessionStatus status) {
+        if (status == SessionStatus.COMPLETED
+                || status == SessionStatus.PARTIAL
+                || status == SessionStatus.NO_ANSWER) {
+            throw new ApiException(ErrorCode.SESSION_ENDED, "session already ended");
+        }
+    }
+
+    private static JudgeRequest buildJudgeRequest(SessionRow session, SessionStatus finalStatus,
+                                                  List<QuestionRow> allQuestions,
+                                                  Map<Integer, AnswerRow> latestAnswers) {
+        List<JudgeRequest.Question> questions = allQuestions.stream()
+                .map(q -> {
+                    AnswerRow ans = latestAnswers.get(q.no());
+                    return new JudgeRequest.Question(
+                            q.no(),
+                            q.category(),
+                            q.disease(),
+                            ans == null ? null : ans.answer(),
+                            ans != null && Boolean.TRUE.equals(ans.risk()));
+                })
+                .toList();
+        return new JudgeRequest(session.id(), session.elderId(), session.checkDate(), finalStatus, questions);
+    }
+}
