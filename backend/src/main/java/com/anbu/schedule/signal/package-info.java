@@ -28,11 +28,13 @@
  * { "type": "CALL_TIME", "elderId": "7c2d…", "sessionId": null, "scheduledAt": "2026-11-26T00:00:00Z" }
  * }</pre>
  * {@code type}은 {@link com.anbu.schedule.signal.SignalType}({@code CALL_TIME} · {@code CHECK_ANSWERED_1} ·
- * {@code CHECK_ANSWERED_2})이고, 응답 확인 신호는 {@code sessionId}가 있다.
+ * {@code CHECK_ANSWERED_2} · {@code POSTPONE_REMIND} · {@code CHECK_POSTPONED})이고, {@code CALL_TIME} 밖의 신호는
+ * {@code sessionId}가 있다.
  * {@code scheduledAt}은 예약된 시각(UTC)이다. 반복 스케줄은 EventBridge의 {@code <aws.scheduler.scheduled-time>}을 넣는다.
  * 같은 신호가 두 번 와도 같은 세션으로 처리되도록 이 값으로 세션을 찾는다.
  *
  * <p><b>스케줄 이름</b> — 반복 {@code anbu-call-{elderId}}(Asia/Seoul 매일), 일회성은 부르는 쪽이 정한다
- * (예: {@code anbu-check-{sessionId}-1}, {@code anbu-postpone-{sessionId}}). 일회성은 실행 뒤 지운다.
+ * ({@code anbu-check-{sessionId}-1} · {@code -2}, {@code anbu-postpone-{sessionId}}, 나중에 받기 재알림 뒤 확인
+ * {@code anbu-check-{sessionId}-3}). 일회성은 실행 뒤 지운다.
  */
 package com.anbu.schedule.signal;

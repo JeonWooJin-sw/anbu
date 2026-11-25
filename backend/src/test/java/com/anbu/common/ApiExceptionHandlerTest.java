@@ -13,11 +13,12 @@ class ApiExceptionHandlerTest {
 
     @Test
     void 오류_코드는_명세의_HTTP_상태와_같다() {
-        assertThat(ErrorCode.values()).hasSize(6);
+        assertThat(ErrorCode.values()).hasSize(7);
         assertThat(ErrorCode.VALIDATION_FAILED.status().value()).isEqualTo(400);
         assertThat(ErrorCode.UNAUTHORIZED.status().value()).isEqualTo(401);
         assertThat(ErrorCode.LINK_CODE_INVALID.status().value()).isEqualTo(404);
         assertThat(ErrorCode.SESSION_ENDED.status().value()).isEqualTo(409);
+        assertThat(ErrorCode.ALREADY_POSTPONED.status().value()).isEqualTo(409);
         assertThat(ErrorCode.TOO_MANY_ATTEMPTS.status().value()).isEqualTo(429);
         assertThat(ErrorCode.TRY_AGAIN.status().value()).isEqualTo(503);
     }

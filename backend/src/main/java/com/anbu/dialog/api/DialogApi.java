@@ -29,6 +29,9 @@ public interface DialogApi {
      */
     SessionStatus getSessionStatus(UUID sessionId);
 
+    /** 이 세션이 이 고령자의 것인지. 없는 세션이면 false. 일정·알림이 나중에 받기 요청을 확인할 때 쓴다. */
+    boolean isSessionOf(UUID sessionId, UUID elderId);
+
     /**
      * 미응답(`NO_ANSWER`)으로 기록한다 (R-10 확정 때).
      * 통화가 이미 시작됐거나 끝난 세션이면 바꾸지 않는다 (03 §4.1 "이미 통화가 시작됐거나 끝난 세션이면 아무것도 하지 않는다").

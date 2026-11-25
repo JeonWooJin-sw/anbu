@@ -55,6 +55,8 @@ public class SignalHandler {
             case CALL_TIME -> onCallTime(signal.elderId(), signal.scheduledAt());
             case CHECK_ANSWERED_1 -> onCheckAnswered1(signal);
             case CHECK_ANSWERED_2 -> onCheckAnswered2(signal);
+            case POSTPONE_REMIND -> onPostponeRemind(signal);
+            case CHECK_POSTPONED -> confirmNoAnswer(signal);
         }
     }
 
@@ -77,9 +79,15 @@ public class SignalHandler {
         push.sendElderCall(elderId, sessionId);
     }
 
-    /** 아직 통화를 시작하지 않았으면 한 번 더 알리고 2차 응답 확인을 예약한다. 재알림은 세션당 한 번. */
+    /**
+     * 아직 통화를 시작하지 않았으면 한 번 더 알리고 2차 응답 확인을 예약한다. 재알림은 세션당 한 번.
+     * 나중에 받기를 한 세션이면 그쪽 재알림(POSTPONE_REMIND)이 대신하므로 건너뛴다.
+     */
     private void onCheckAnswered1(ScheduleSignal signal) {
         if (dialog.getSessionStatus(signal.sessionId()) != SessionStatus.WAITING) {
+            return;
+        }
+        if (reminders.findRemindAt(signal.sessionId()).isPresent()) {
             return;
         }
         if (!reminders.recordReminded(signal.sessionId(), clock.instant())) {
@@ -91,10 +99,38 @@ public class SignalHandler {
     }
 
     /**
+     * 나중에 받기를 한 세션이면 건너뛴다. 미응답 확정은 나중에 받기 재알림 뒤 확인(CHECK_POSTPONED)에서만 한다.
+     */
+    private void onCheckAnswered2(ScheduleSignal signal) {
+        if (reminders.findRemindAt(signal.sessionId()).isPresent()) {
+            return;
+        }
+        confirmNoAnswer(signal);
+    }
+
+    /**
+     * 나중에 받기 시각에 아직 통화를 시작하지 않았으면 다시 알린다. 이 재알림은 세션당 한 번.
+     * 정시 세션만 그 뒤 응답 확인(미응답 확정 · R-10)을 예약한다. 정시 첫 알림 기록이 없는 즉시 안부(ring-now) 세션은 재알림만 한다.
+     */
+    private void onPostponeRemind(ScheduleSignal signal) {
+        if (dialog.getSessionStatus(signal.sessionId()) != SessionStatus.WAITING) {
+            return;
+        }
+        if (!reminders.recordPostponeReminded(signal.sessionId(), clock.instant())) {
+            return;
+        }
+        if (reminders.isNotified(signal.sessionId())) {
+            scheduleCheck(SignalType.CHECK_POSTPONED, 3, signal.elderId(), signal.sessionId(),
+                    signal.scheduledAt().plus(checkDelay));
+        }
+        push.sendElderCall(signal.elderId(), signal.sessionId());
+    }
+
+    /**
      * 아직 통화를 시작하지 않았으면 미응답으로 기록하고 보호자에게 R-10을 보낸다.
      * 미응답이 기록된 세션만 보낸다(그 사이 통화를 시작했으면 보내지 않는다). 같은 알림은 한 번만 간다.
      */
-    private void onCheckAnswered2(ScheduleSignal signal) {
+    private void confirmNoAnswer(ScheduleSignal signal) {
         dialog.markNoAnswer(signal.sessionId());   // WAITING일 때만 바뀐다
         SessionRecord session = dialog.getSession(signal.sessionId()).orElseThrow();
         if (session.status() != SessionStatus.NO_ANSWER) {
