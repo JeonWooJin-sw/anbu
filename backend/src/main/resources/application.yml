@@ -59,6 +59,9 @@ anbu:
         summary-timeout: 30s
         # 두 용도를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
+  schedule:
+    # 안부 신호 예약 구현. local(기본값)은 프로세스 안 타이머(재기동하면 예약이 사라짐), aws는 EventBridge · SQS(인프라 #91)
+    provider: ${ANBU_SCHEDULE_PROVIDER:local}
   push:
     # 웹 푸시 VAPID 키 (base64url). 두 키 중 하나라도 비우면 구독은 받지만 알림은 보내지 않는다
     vapid:
