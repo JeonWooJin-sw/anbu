@@ -17,6 +17,7 @@ import java.util.concurrent.TimeUnit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -35,7 +36,8 @@ class LocalSignalScheduler implements SignalScheduler {
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor();
     private final Map<String, ScheduledFuture<?>> scheduled = new ConcurrentHashMap<>();
 
-    LocalSignalScheduler(SignalHandler handler, Clock clock) {
+    // SignalHandler도 이 스케줄러로 응답 확인을 예약하므로 서로 물린다. 처음 신호를 처리할 때 가져온다
+    LocalSignalScheduler(@Lazy SignalHandler handler, Clock clock) {
         this.handler = handler;
         this.clock = clock;
     }

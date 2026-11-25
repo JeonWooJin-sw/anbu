@@ -1,6 +1,7 @@
 package com.anbu.account;
 
 import com.anbu.account.api.AccountApi;
+import com.anbu.account.api.ElderCallTime;
 import com.anbu.account.api.ElderSettings;
 import com.anbu.account.auth.CurrentGuardian;
 import com.anbu.account.auth.Tokens;
@@ -8,6 +9,7 @@ import com.anbu.account.elder.Elder;
 import com.anbu.account.elder.ElderRepository;
 import com.anbu.common.ApiException;
 import com.anbu.common.ErrorCode;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -51,6 +53,27 @@ class AccountApiImpl implements AccountApi {
     @Transactional(readOnly = true)
     public boolean isGuardianOf(UUID guardianId, UUID elderId) {
         return elders.findByIdAndGuardianId(elderId, guardianId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public UUID getGuardianId(UUID elderId) {
+        return elders.findById(elderId).map(Elder::getGuardianId)
+                .orElseThrow(() -> new NoSuchElementException("elder " + elderId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isDeviceLinked(UUID elderId) {
+        return elders.existsByIdAndDeviceTokenHashIsNotNull(elderId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ElderCallTime> getCallTimes() {
+        return elders.findAllByCallTimeIsNotNull().stream()
+                .map(e -> new ElderCallTime(e.getId(), e.getCallTime()))
+                .toList();
     }
 
     private static ApiException unauthorized() {
