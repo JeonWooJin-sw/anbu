@@ -732,3 +732,20 @@ components:
         body: { type: string, const: 눌러서 받아 주세요 }
         sessionId: { $ref: '#/components/schemas/Uuid' }
         url: { type: string, description: '/elder/sessions/{sessionId}' }
+
+    GuardianAlertPushPayload:
+      description: >-
+        보호자 알림 Web Push payload (API 응답이 아니라 푸시 내용, 03 §4.2 · §4.3).
+        body는 packages/catalog/rules.yaml alerts의 문구를 채운 문장이다.
+      type: object
+      required: [title, body, type, elderId, date, url]
+      properties:
+        title:
+          type: string
+          enum: [안전 확인, 미응답, 주의]
+          description: 알림 이름 (03 §4.3). DANGER → 안전 확인, NO_ANSWER → 미응답, CAUTION → 주의
+        body: { type: string, description: '예) 위험 상황이 감지되었어요 / 9시 안부를 안 받으셨어요 / 이틀 연속 약을 안 드셨대요' }
+        type: { $ref: './schemas/common-enums.schema.json#/$defs/NotificationType' }
+        elderId: { $ref: '#/components/schemas/Uuid' }
+        date: { type: string, format: date, description: 안부 날짜 (Asia/Seoul) }
+        url: { type: string, description: '/guardian/result/{date}' }
