@@ -62,6 +62,8 @@ anbu:
   schedule:
     # 안부 신호 예약 구현. local(기본값)은 프로세스 안 타이머(재기동하면 예약이 사라짐), aws는 EventBridge · SQS(인프라 #91)
     provider: ${ANBU_SCHEDULE_PROVIDER:local}
+    # 알림 뒤 응답 확인까지 기다리는 시간. 첫 알림 → 재알림, 재알림 → 미응답 확정에 같이 쓴다 (03 §4.1)
+    check-delay: 10m
     # provider=aws일 때만 쓴다. 값은 인프라가 서버 환경변수로 넣는다 (자격 증명·리전은 EC2 역할, package-info 참고)
     aws:
       queue-url: ${ANBU_SCHEDULE_AWS_QUEUE_URL:}       # 신호 큐 주소 (서버가 받는다)
