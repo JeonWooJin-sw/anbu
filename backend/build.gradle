@@ -26,6 +26,10 @@ dependencies {
 	implementation 'org.flywaydb:flyway-database-postgresql'
 	implementation 'org.springframework.security:spring-security-crypto'   // 비밀번호 BCrypt만 쓴다 (Spring Security 전체는 넣지 않음)
 	implementation 'software.amazon.awssdk:s3:2.46.7'   // 녹음·질문 음성 S3 저장
+	implementation 'nl.martijndwars:web-push:5.1.2'     // 웹 푸시 발송 (VAPID 서명 · 내용 암호화)
+	implementation 'org.bouncycastle:bcprov-jdk18on:1.80'   // web-push가 쓰는 암호화 구현
+	compileOnly 'org.apache.httpcomponents:httpcore:4.4.16' // web-push 메서드 시그니처의 타입. 실행 때는 web-push가 가져온다
+	compileOnly 'org.bitbucket.b_c:jose4j:0.7.9'           // 위와 같음
 	runtimeOnly 'org.postgresql:postgresql'
 	testImplementation 'org.springframework.boot:spring-boot-starter-actuator-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'

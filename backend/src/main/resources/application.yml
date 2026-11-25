@@ -59,6 +59,13 @@ anbu:
         summary-timeout: 30s
         # 두 용도를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
+  push:
+    # 웹 푸시 VAPID 키 (base64url). 두 키 중 하나라도 비우면 구독은 받지만 알림은 보내지 않는다
+    vapid:
+      public-key: ${ANBU_PUSH_VAPID_PUBLIC_KEY:}
+      private-key: ${ANBU_PUSH_VAPID_PRIVATE_KEY:}
+      # 푸시 서비스가 문제 있을 때 연락할 곳 (mailto: 또는 https 주소)
+      subject: ${ANBU_PUSH_VAPID_SUBJECT:https://di2bi4j8aj2b.cloudfront.net}
   dev:
     # 헤더 없는 보호자 요청을 이 보호자로 처리한다 (화면 개발용). local 프로필(application-local.yml)에서만 켠다
     test-guardian:
