@@ -15,7 +15,7 @@ class QuestionAudioStorageTest {
 
     @Test
     void 질문_음성을_S3_키와_같은_경로에_저장하고_다시_읽는다() throws Exception {
-        QuestionAudioStorage storage = new QuestionAudioStorage(root);
+        QuestionAudioStorage storage = new QuestionAudioStorage(root, "");
         UUID sessionId = UUID.randomUUID();
 
         String key = storage.saveQuestionAudio(sessionId, 3, new byte[] {1, 2, 3});
@@ -27,7 +27,7 @@ class QuestionAudioStorageTest {
 
     @Test
     void 없는_질문_음성이나_빈_키는_비어_있다() {
-        QuestionAudioStorage storage = new QuestionAudioStorage(root);
+        QuestionAudioStorage storage = new QuestionAudioStorage(root, "");
 
         assertThat(storage.readQuestionAudio(null)).isEmpty();
         assertThat(storage.readQuestionAudio("   ")).isEmpty();
@@ -36,7 +36,7 @@ class QuestionAudioStorageTest {
 
     @Test
     void 대답_녹음을_S3_키와_같은_경로에_저장한다() throws Exception {
-        QuestionAudioStorage storage = new QuestionAudioStorage(root);
+        QuestionAudioStorage storage = new QuestionAudioStorage(root, "");
         UUID elderId = UUID.randomUUID();
         UUID sessionId = UUID.randomUUID();
 

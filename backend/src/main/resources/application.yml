@@ -29,6 +29,8 @@ anbu:
   storage:
     # 질문 음성 저장 폴더. 비우면 build/storage (bootRun·테스트에서는 backend/build/storage)
     dir: ${ANBU_STORAGE_DIR:build/storage}
+    # 녹음 버킷 이름. 값이 있으면 dir 대신 이 S3 버킷에 저장한다 (자격 증명은 EC2 역할). 비우면 dir 폴더
+    bucket: ${ANBU_STORAGE_BUCKET:}
   ai:
     # 외부 AI(STT·LLM·TTS) 구현 선택. fake(기본값)는 외부 API를 부르지 않는다
     provider: ${ANBU_AI_PROVIDER:fake}
