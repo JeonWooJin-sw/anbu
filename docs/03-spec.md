@@ -344,6 +344,24 @@ Content-Type: application/json
 }
 ```
 
+**보호자 알림 Web Push payload** (위험 R-01 · 미응답 R-10 · 주의 R-20~22):
+```jsonc
+{
+  "title": "안전 확인",                                  // 알림 이름 (§4.3): DANGER 안전 확인 · NO_ANSWER 미응답 · CAUTION 주의
+  "body": "위험 상황이 감지되었어요",                     // rules.yaml alerts 문구를 채운 문장
+  "type": "DANGER",                                     // NotificationType
+  "elderId": "7c2d9e4a-1b3f-4a6c-9d8e-5f0a2b4c6e07",
+  "date": "2026-11-12",                                 // 안부 날짜 (Asia/Seoul)
+  "url": "/guardian/result/2026-11-12"                  // 누르면 그날 안부 결과
+}
+```
+
+| 종류 | `title` | `body` 예 |
+|---|---|---|
+| `DANGER` (R-01) | 안전 확인 | 위험 상황이 감지되었어요 |
+| `NO_ANSWER` (R-10) | 미응답 | 9시 안부를 안 받으셨어요 |
+| `CAUTION` (R-20~22) | 주의 | 이틀 연속 약을 안 드셨대요 |
+
 #### 즉시 안부 시작 (시연·테스트용) — `POST /api/guardian/elders/{elderId}/sessions/ring-now`
 
 인증: 보호자 · 본문 없음 · 예: `{elderId}` = `7c2d9e4a-1b3f-4a6c-9d8e-5f0a2b4c6e07`

@@ -436,6 +436,25 @@ export interface components {
             /** @description /elder/sessions/{sessionId} */
             url: string;
         };
+        /** @description 보호자 알림 Web Push payload (API 응답이 아니라 푸시 내용, 03 §4.2 · §4.3). body는 packages/catalog/rules.yaml alerts의 문구를 채운 문장이다. */
+        GuardianAlertPushPayload: {
+            /**
+             * @description 알림 이름 (03 §4.3). DANGER → 안전 확인, NO_ANSWER → 미응답, CAUTION → 주의
+             * @enum {string}
+             */
+            title: "안전 확인" | "미응답" | "주의";
+            /** @description 예) 위험 상황이 감지되었어요 / 9시 안부를 안 받으셨어요 / 이틀 연속 약을 안 드셨대요 */
+            body: string;
+            type: components["schemas"]["NotificationType"];
+            elderId: components["schemas"]["Uuid"];
+            /**
+             * Format: date
+             * @description 안부 날짜 (Asia/Seoul)
+             */
+            date: string;
+            /** @description /guardian/result/{date} */
+            url: string;
+        };
         /**
          * @description 세션 진행 상태 (03-spec.md §1.3)
          * @enum {unknown}
@@ -466,6 +485,11 @@ export interface components {
          * @enum {unknown}
          */
         QuestionResult: "NORMAL" | "CAUTION" | "DANGER" | "UNCONFIRMED";
+        /**
+         * @description 보호자 알림 종류 코드 (03-spec.md §4.1)
+         * @enum {unknown}
+         */
+        NotificationType: "NO_ANSWER" | "CAUTION" | "DANGER";
     };
     responses: {
         /** @description VALIDATION_FAILED — 입력값 검증 실패, 읽을 수 없는 요청 본문. 칸별 오류는 details.fields에 담는다 */
