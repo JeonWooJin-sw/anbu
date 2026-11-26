@@ -32,6 +32,8 @@ services:
       ANBU_AI_PROVIDER: ${ANBU_AI_PROVIDER:-fake}
       GOOGLE_TTS_API_KEY: ${GOOGLE_TTS_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      ANBU_PUSH_VAPID_PUBLIC_KEY: ${ANBU_PUSH_VAPID_PUBLIC_KEY:-}    # 비우면 구독은 받고 알림은 안 보낸다 (#89)
+      ANBU_PUSH_VAPID_PRIVATE_KEY: ${ANBU_PUSH_VAPID_PRIVATE_KEY:-}
       ANBU_STORAGE_DIR: /data   # 녹음·질문 음성 저장 위치. 하위 폴더는 백엔드가 정한다
     volumes:
       - anbu-data:/data

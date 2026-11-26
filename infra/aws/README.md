@@ -36,10 +36,13 @@
 | S3 녹음용 | `anbu-rec-473366653756` | 공개 차단, SSE-S3. 수명 주기: `recordings/` · `question-audio/` **2일 뒤 삭제**, `system-audio/` 유지 (02-design §5 저장 경로, NFR-12) |
 | ECR | `anbu-backend` | 올릴 때 검사, 최근 10개만 보관. 태그 `main-{커밋}` + `latest` |
 | EC2 | `anbu-app-1` | `t4g.small`(arm64) · Amazon Linux 2023, `anbu-public-a`, gp3 20GB 암호화, IMDSv2 필수(홉 2) |
-| IAM 역할 | `anbu-ec2-role` | ECR 읽기, SSM 접속, `/anbu/*` 파라미터 읽기, 녹음 버킷 읽기·쓰기 |
+| IAM 역할 | `anbu-ec2-role` | ECR 읽기, SSM 접속, `/anbu` · `/anbu/*` 파라미터 읽기, 녹음 버킷 읽기·쓰기, `anbu` 그룹 스케줄 생성·수정·조회·삭제, `anbu-scheduler-role` 넘기기(`iam:PassRole`, 스케줄러에게만), `anbu-signal` 받기·지우기 |
 | ALB | `anbu-alb` | 퍼블릭 a · c, 리스너 HTTP 80 → 대상 그룹 `anbu-tg`(8080) |
 | 상태 확인 | `anbu-tg` | `GET /api/actuator/health/liveness` 200, 15초 간격, 정상 2회 · 비정상 3회 (Q-27 상태 확인 주소) |
 | CloudFront | `E29TV351DFT8JT` | 아래 표. HTTP → HTTPS 전환, http2 · http3, PriceClass_200 |
+| SQS | `anbu-signal` · `anbu-signal-dlq` | 안부 신호 큐(표준, 가시성 120초, 롱폴링 20초, 보관 4일, SSE-SQS). 5번 처리 실패하면 DLQ(보관 14일) (#96) |
+| EventBridge Scheduler | 그룹 `anbu` | 매일 `anbu-call-{elderId}`(Asia/Seoul cron) · 일회성 `at(…)`(실행 뒤 삭제). 백엔드가 만든다 |
+| IAM 역할 | `anbu-scheduler-role` | 신뢰 주체 `scheduler.amazonaws.com`(이 계정만), `anbu-signal`에 `sqs:SendMessage`만 |
 | CloudFront Function | `anbu-spa-rewrite` | 뷰어 요청. 확장자 없는 `/elder/…` · `/guardian/…`를 각 앱 `index.html`로 (02-design §4.1) |
 
 ### CloudFront 경로
@@ -65,6 +68,7 @@ SSM Parameter Store(`ap-northeast-2`)에만 둔다. 레포 · 로그 · 서버 �
 | `/anbu/ai/google-tts-api-key` | SecureString | Chirp 3 HD 키 (`GOOGLE_TTS_API_KEY`) |
 | `/anbu/push/vapid-public-key` | String | 푸시 공개키 (`ANBU_PUSH_VAPID_PUBLIC_KEY`, 앱 빌드 `VITE_VAPID_PUBLIC_KEY`) |
 | `/anbu/push/vapid-private-key` | SecureString | 푸시 개인키 (`ANBU_PUSH_VAPID_PRIVATE_KEY`) |
+| `/anbu/schedule/queue-url` · `queue-arn` · `role-arn` · `group` | String | 넷 다 있으면 `ANBU_SCHEDULE_PROVIDER=aws`와 `ANBU_SCHEDULE_AWS_*`로 넘김 (#96) |
 
 AI 키 두 개가 **모두 있으면** `ANBU_AI_PROVIDER=google`, 하나라도 없으면 `fake`로 뜬다. 키를 넣은 뒤 `deploy`(또는 서버 재시작)만 하면 바뀐다. 넣을 때는 값이 화면 기록에 남지 않게 한다:
 
@@ -97,7 +101,7 @@ infra/aws/anbu-aws.sh start    # EC2 · RDS 켜기 → 정상까지 대기 (RDS 
 ## 아직 안 한 것
 
 - AI 키 값: SSM `/anbu/ai/*`에 넣기 (자리는 `run.sh`에 준비됨, BE-A에게 받음)
-- 푸시: VAPID 키 생성 · SSM 저장 (#89 머지 뒤 동작)
+- 푸시 · 정시 안부: 키 · 큐 · 스케줄러는 준비됨. 백엔드 #89 · #96이 main에 들어온 뒤 `deploy`하면 동작
 - 접속자 IP: CloudFront → ALB를 거치면 백엔드에 CloudFront IP가 보일 수 있다. 연결 번호 시도 제한(#17)이 실제 접속자 IP를 쓰는지 확인
 - CloudWatch 로그, main 머지 → 자동 배포, 스케줄 · 큐(EventBridge Scheduler → SQS)
 

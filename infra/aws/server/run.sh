@@ -7,6 +7,7 @@
 #   /anbu/db/url · username · password      필수
 #   /anbu/ai/gemini-api-key · google-tts-api-key   둘 다 있으면 ANBU_AI_PROVIDER=google, 아니면 fake
 #   /anbu/push/vapid-public-key · vapid-private-key 있으면 푸시 발송 (#89)
+#   /anbu/schedule/queue-url · queue-arn · role-arn · group   모두 있으면 ANBU_SCHEDULE_PROVIDER=aws (#96)
 set -euo pipefail
 
 REGION=ap-northeast-2
@@ -38,6 +39,17 @@ fi
 export ANBU_PUSH_VAPID_PUBLIC_KEY="$(param /anbu/push/vapid-public-key)"
 export ANBU_PUSH_VAPID_PRIVATE_KEY="$(param /anbu/push/vapid-private-key)"
 
+# 매일 안부 · 일회성 신호는 EventBridge Scheduler → SQS (#96). 넷 다 있어야 aws, 아니면 백엔드 기본값(local)
+export ANBU_SCHEDULE_AWS_QUEUE_URL="$(param /anbu/schedule/queue-url)"
+export ANBU_SCHEDULE_AWS_QUEUE_ARN="$(param /anbu/schedule/queue-arn)"
+export ANBU_SCHEDULE_AWS_ROLE_ARN="$(param /anbu/schedule/role-arn)"
+export ANBU_SCHEDULE_AWS_GROUP="$(param /anbu/schedule/group)"
+export ANBU_SCHEDULE_PROVIDER=""
+if [ -n "$ANBU_SCHEDULE_AWS_QUEUE_URL" ] && [ -n "$ANBU_SCHEDULE_AWS_QUEUE_ARN" ] \
+   && [ -n "$ANBU_SCHEDULE_AWS_ROLE_ARN" ] && [ -n "$ANBU_SCHEDULE_AWS_GROUP" ]; then
+  ANBU_SCHEDULE_PROVIDER=aws
+fi
+
 # 녹음 · 질문 음성은 S3 녹음 버킷 (#86). 자격 증명은 EC2 역할, 컨테이너는 IMDSv2(홉 2)로 받는다
 export ANBU_STORAGE_BUCKET="$RECORDINGS_BUCKET"
 export AWS_REGION="$REGION"
@@ -45,10 +57,12 @@ export AWS_REGION="$REGION"
 # 값이 있는 변수만 넘긴다 (빈 값을 넘기면 애플리케이션 기본값을 덮어쓴다)
 ENV_ARGS=()
 for name in DB_URL DB_USERNAME DB_PASSWORD ANBU_AI_PROVIDER GEMINI_API_KEY GOOGLE_TTS_API_KEY \
-            ANBU_PUSH_VAPID_PUBLIC_KEY ANBU_PUSH_VAPID_PRIVATE_KEY ANBU_STORAGE_BUCKET AWS_REGION; do
+            ANBU_PUSH_VAPID_PUBLIC_KEY ANBU_PUSH_VAPID_PRIVATE_KEY ANBU_STORAGE_BUCKET AWS_REGION \
+            ANBU_SCHEDULE_PROVIDER ANBU_SCHEDULE_AWS_QUEUE_URL ANBU_SCHEDULE_AWS_QUEUE_ARN \
+            ANBU_SCHEDULE_AWS_ROLE_ARN ANBU_SCHEDULE_AWS_GROUP; do
   if [ -n "${!name}" ]; then ENV_ARGS+=(-e "$name"); fi
 done
-echo "AI=${ANBU_AI_PROVIDER} 푸시=$([ -n "$ANBU_PUSH_VAPID_PRIVATE_KEY" ] && echo 켬 || echo 끔) 녹음=s3://${RECORDINGS_BUCKET}"
+echo "AI=${ANBU_AI_PROVIDER} 푸시=$([ -n "$ANBU_PUSH_VAPID_PRIVATE_KEY" ] && echo 켬 || echo 끔) 예약=${ANBU_SCHEDULE_PROVIDER:-local} 녹음=s3://${RECORDINGS_BUCKET}"
 
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${IMAGE%%/*}" >/dev/null
 docker pull -q "$IMAGE"
