@@ -4,6 +4,7 @@ import com.anbu.account.api.AccountApi;
 import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionTrigger;
 import com.anbu.schedule.RingNowDtos.RingNowResponse;
+import com.anbu.schedule.push.PushSender;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -17,7 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 03-spec §4.2 API 9 즉시 안부 시작 (시연 · 테스트용).
- * 지금 시각으로 세션을 연다. 웹 푸시 발송은 푸시 구독 PR에서 붙인다 (11/22 목표: 푸시 없이 세션만).
+ * 지금 시각으로 세션을 열고 고령자 기기에 안부 전화 웹 푸시를 보낸다.
  */
 @RestController
 class RingNowController {
@@ -25,11 +26,13 @@ class RingNowController {
     private final AccountApi account;
     private final DialogApi dialog;
     private final Clock clock;
+    private final PushSender push;
 
-    RingNowController(AccountApi account, DialogApi dialog, Clock clock) {
+    RingNowController(AccountApi account, DialogApi dialog, Clock clock, PushSender push) {
         this.account = account;
         this.dialog = dialog;
         this.clock = clock;
+        this.push = push;
     }
 
     @PostMapping("/guardian/elders/{elderId}/sessions/ring-now")
@@ -40,7 +43,7 @@ class RingNowController {
         }
         Instant scheduledAt = clock.instant().truncatedTo(ChronoUnit.SECONDS);
         UUID sessionId = dialog.openSession(elderId, scheduledAt, SessionTrigger.RING_NOW);
-        // TODO(BE-B): 고령자 기기에 안부 전화 웹 푸시 (푸시 구독 API 뒤)
+        push.sendElderCall(elderId, sessionId);   // 실패해도 세션은 열린 채로 응답한다
         return new RingNowResponse(sessionId, dialog.getSessionStatus(sessionId), scheduledAt);
     }
 }
