@@ -22,6 +22,7 @@ import com.anbu.dialog.turn.TurnRepository.SessionRow;
 import com.anbu.schedule.api.JudgeApi;
 import com.anbu.schedule.api.JudgeRequest;
 import com.anbu.schedule.api.Judgement;
+import com.anbu.schedule.api.PostponeApi;
 import com.anbu.summary.api.SummaryApi;
 import java.time.Clock;
 import java.time.Instant;
@@ -59,11 +60,12 @@ class ElderSessionService {
     private final TtsProvider tts;
     private final JudgeApi judgeApi;
     private final SummaryApi summaryApi;
+    private final PostponeApi postponeApi;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     ElderSessionService(TurnRepository repo, QuestionAudioStorage audioStorage, AnswerAnalyzer answerAnalyzer,
-                        TtsProvider tts, JudgeApi judgeApi, SummaryApi summaryApi,
+                        TtsProvider tts, JudgeApi judgeApi, SummaryApi summaryApi, PostponeApi postponeApi,
                         TransactionTemplate transaction, Clock clock) {
         this.repo = repo;
         this.audioStorage = audioStorage;
@@ -71,6 +73,7 @@ class ElderSessionService {
         this.tts = tts;
         this.judgeApi = judgeApi;
         this.summaryApi = summaryApi;
+        this.postponeApi = postponeApi;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -78,8 +81,13 @@ class ElderSessionService {
     CurrentSessionResponse getCurrentSession(UUID elderId) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), SEOUL);
         return repo.findCurrentSession(elderId, today)
-                .map(s -> new CurrentSessionResponse(s.id(), s.status(), s.scheduledAt(), false))
+                .map(s -> new CurrentSessionResponse(s.id(), s.status(), s.scheduledAt(), canPostpone(s)))
                 .orElseGet(() -> new CurrentSessionResponse(null, null, null, false));
+    }
+
+    /** 나중에 받기는 통화 시작 전(WAITING)에 세션당 1회만 된다 (03 §4.2) */
+    private boolean canPostpone(SessionRow session) {
+        return session.status() == SessionStatus.WAITING && !postponeApi.isPostponed(session.id());
     }
 
     StartSessionResponse startSession(UUID elderId, UUID sessionId) {

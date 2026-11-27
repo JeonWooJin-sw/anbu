@@ -248,6 +248,25 @@ class ElderDialogApiTest {
     }
 
     @Test
+    void 나중에_받기는_시작_전이고_아직_미루지_않은_세션에서만_가능하다() throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
+
+        withToken(get("/elder/sessions/current"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("WAITING"))
+                .andExpect(jsonPath("$.canPostpone").value(true));
+
+        withToken(post("/elder/sessions/" + sessionId + "/postpone"), elder.deviceToken())
+                .andExpect(status().isOk());
+
+        withToken(get("/elder/sessions/current"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sessionId").value(sessionId.toString()))
+                .andExpect(jsonPath("$.canPostpone").value(false));
+    }
+
+    @Test
     void 통화_시작시_누락된_질문_음성을_재생성하고_이미_진행중이면_시작시각을_유지한다() throws Exception {
         LinkedElder elder = createLinkedElder();
         LinkedElder other = createLinkedElder();
