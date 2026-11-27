@@ -3,7 +3,7 @@
 import { useNavigate } from 'react-router';
 import { TextField } from '../components/form';
 import { useSetupDraft } from './draft';
-import { StepLayout } from './StepLayout';
+import { StepLayout, useEditMode } from './StepLayout';
 
 /** 백엔드 검증과 같은 규칙: 숫자와 -만, 9~20자 */
 const PHONE = /^[0-9-]{9,20}$/;
@@ -12,6 +12,7 @@ const MAX_NAME = 40;
 export function Step1Info() {
   const navigate = useNavigate();
   const { draft, update } = useSetupDraft();
+  const editing = useEditMode() !== null; // 이름은 설정 저장(PUT)에 없어 고칠 수 없다
   const phoneInvalid = draft.guardianPhone.length > 0 && !PHONE.test(draft.guardianPhone);
   const canNext = draft.name.trim().length > 0 && PHONE.test(draft.guardianPhone);
 
@@ -21,6 +22,8 @@ export function Step1Info() {
         label="화면에 보일 이름"
         placeholder="어머니"
         maxLength={MAX_NAME}
+        disabled={editing}
+        hint={editing ? '이름은 바꿀 수 없어요' : undefined}
         value={draft.name}
         onChange={(e) => update({ name: e.target.value })}
       />

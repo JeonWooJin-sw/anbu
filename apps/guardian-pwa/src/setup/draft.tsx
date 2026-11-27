@@ -1,6 +1,7 @@
 // 설정 1~6단계 동안 입력값을 모아 두는 곳.
 // 2/6 [다음]에서 고령자 등록(elderId · 연결 번호를 받음), 6/6 [시작하기]에서 설정 저장에 쓴다.
 // 새로고침해도 남도록 sessionStorage에도 저장한다 (탭을 닫으면 지워진다).
+// 설정 고치기(/settings/edit)는 저장된 설정으로 채운 초안(initial)을 쓰고, 보관하지 않는다.
 // 같은 탭에서 다른 계정으로 로그인하면 이전 계정의 초안(특히 elderId)을 쓰면 안 되므로,
 // 초안에 로그인 토큰을 같이 저장해 두고 지금 토큰과 다르면 버린다.
 import { createContext, useCallback, useContext, useState, type ReactNode } from 'react';
@@ -64,12 +65,13 @@ interface DraftContext {
 
 const Ctx = createContext<DraftContext | null>(null);
 
-export function SetupDraftProvider({ children }: { children?: ReactNode }) {
-  const [draft, setDraft] = useState<SetupDraft>(load);
+export function SetupDraftProvider({ children, initial }: { children?: ReactNode; initial?: SetupDraft }) {
+  const [draft, setDraft] = useState<SetupDraft>(initial ?? load);
 
   const update = useCallback((patch: Partial<SetupDraft>) => {
     setDraft((prev) => {
       const next = { ...prev, ...patch };
+      if (initial) return next; // 고치기는 보관하지 않는다
       try {
         sessionStorage.setItem(KEY, JSON.stringify({ ...next, owner: accessToken.get() } satisfies Saved));
       } catch {
@@ -77,7 +79,7 @@ export function SetupDraftProvider({ children }: { children?: ReactNode }) {
       }
       return next;
     });
-  }, []);
+  }, [initial]);
 
   // 지금 보이는 값(draft)은 비우지 않는다. 비우면 단계 보호 규칙(SetupStep)이 이동보다 먼저
   // 1/6으로 돌려보낸다. 설정 화면을 떠나면 이 Provider가 사라지므로 남은 값은 쓰이지 않는다.
