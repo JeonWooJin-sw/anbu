@@ -59,6 +59,17 @@ anbu:
         summary-timeout: 30s
         # 두 용도를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
+  schedule:
+    # 안부 신호 예약 구현. local(기본값)은 프로세스 안 타이머(재기동하면 예약이 사라짐), aws는 EventBridge · SQS(인프라 #91)
+    provider: ${ANBU_SCHEDULE_PROVIDER:local}
+    # 알림 뒤 응답 확인까지 기다리는 시간. 첫 알림 → 재알림, 재알림 → 미응답 확정에 같이 쓴다 (03 §4.1)
+    check-delay: 10m
+    # provider=aws일 때만 쓴다. 값은 인프라가 서버 환경변수로 넣는다 (자격 증명·리전은 EC2 역할, package-info 참고)
+    aws:
+      queue-url: ${ANBU_SCHEDULE_AWS_QUEUE_URL:}       # 신호 큐 주소 (서버가 받는다)
+      queue-arn: ${ANBU_SCHEDULE_AWS_QUEUE_ARN:}       # 신호 큐 ARN (스케줄 대상)
+      role-arn: ${ANBU_SCHEDULE_AWS_ROLE_ARN:}         # 스케줄러가 큐에 넣을 때 쓰는 역할 ARN
+      group: ${ANBU_SCHEDULE_AWS_GROUP:}               # 스케줄 그룹 이름
   push:
     # 웹 푸시 VAPID 키 (base64url). 두 키 중 하나라도 비우면 구독은 받지만 알림은 보내지 않는다
     vapid:

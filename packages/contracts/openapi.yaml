@@ -9,8 +9,8 @@ info:
     - 시각은 ISO 8601 UTC(`Z`). 안부 시각(`callTime`)과 날짜(`date`·`from`·`to`)는 Asia/Seoul 기준이다 (03 §1).
     - ID는 모두 UUID 문자열이다.
     - 상태·판정 값은 schemas/common-enums.schema.json을 참조한다.
-    - 오류 코드는 03 §1.2에 있는 6개만 정했다. 타인 고령자 접근, 이메일 중복,
-      미루기 2회째 등의 코드는 미정이다 (README 미결 Q-22).
+    - 오류 코드는 03 §1.2에 있는 7개만 정했다. 타인 고령자 접근, 이메일 중복
+      등의 코드는 미정이다 (README 미결 Q-22).
 servers:
   - url: /
     description: CloudFront 진입점. `/api/*`가 앱 서버로 간다 (02-design §4.1)
@@ -285,7 +285,7 @@ paths:
       tags: [일정·알림]
       operationId: postpone
       summary: 나중에 받기
-      description: 요청 시각 + 30분에 다시 알린다. 세션당 1회 (두 번째 요청의 오류 코드는 Q-22). 본문 없음.
+      description: 요청 시각 + 30분에 다시 알린다. 세션당 1회 (두 번째 요청은 `409 ALREADY_POSTPONED`). 본문 없음.
       security: [{ deviceToken: [] }]
       responses:
         '200':
@@ -298,7 +298,26 @@ paths:
                 properties:
                   remindAt: { $ref: '#/components/schemas/Instant' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '409': { $ref: '#/components/responses/SessionEnded' }
+        '409':
+          description: |
+            SESSION_ENDED — 이미 끝난 세션
+            ALREADY_POSTPONED — 이 세션에서 이미 나중에 받기를 했음. details.remindAt에 첫 예약 시각
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: '#/components/schemas/Error' }
+                  - type: object
+                    properties:
+                      error:
+                        type: object
+                        properties:
+                          details:
+                            type: object
+                            properties:
+                              remindAt:
+                                $ref: '#/components/schemas/Instant'
+                                description: ALREADY_POSTPONED일 때만. 첫 나중에 받기의 예약 시각
 
   /api/elder/sessions/current:
     get:
@@ -718,7 +737,8 @@ components:
               type: string
               description: |
                 앱은 이 값만 보고 동작과 문구를 정한다. 정해진 값: VALIDATION_FAILED, UNAUTHORIZED,
-                LINK_CODE_INVALID, SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
+                LINK_CODE_INVALID, SESSION_ENDED, ALREADY_POSTPONED, TOO_MANY_ATTEMPTS, TRY_AGAIN.
+                나머지는 Q-22에서 정한다.
             message: { type: string, description: 개발자용 설명. 화면에 그대로 쓰지 않는다 }
             requestId: { type: string, description: 로그 추적용 }
             details: { type: object, additionalProperties: true, description: '입력값 검증 실패 시 {"fields": {...}} 등' }

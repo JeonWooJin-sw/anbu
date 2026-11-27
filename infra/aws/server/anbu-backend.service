@@ -1,0 +1,16 @@
+# 앱 서버(EC2)의 백엔드 서비스. 서버 위치: /etc/systemd/system/anbu-backend.service
+# 서버가 켜지면 run.sh를 실행하고, 컨테이너가 죽으면 15초 뒤 다시 실행한다.
+[Unit]
+Description=anbu backend container
+After=docker.service network-online.target
+Requires=docker.service
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/anbu/run.sh
+ExecStop=/usr/bin/docker stop anbu-backend
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

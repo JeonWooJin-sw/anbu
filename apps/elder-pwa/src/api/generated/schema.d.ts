@@ -159,7 +159,7 @@ export interface paths {
         put?: never;
         /**
          * 나중에 받기
-         * @description 요청 시각 + 30분에 다시 알린다. 세션당 1회 (두 번째 요청의 오류 코드는 Q-22). 본문 없음.
+         * @description 요청 시각 + 30분에 다시 알린다. 세션당 1회 (두 번째 요청은 `409 ALREADY_POSTPONED`). 본문 없음.
          */
         post: operations["postpone"];
         delete?: never;
@@ -413,7 +413,8 @@ export interface components {
             error: {
                 /**
                  * @description 앱은 이 값만 보고 동작과 문구를 정한다. 정해진 값: VALIDATION_FAILED, UNAUTHORIZED,
-                 *     LINK_CODE_INVALID, SESSION_ENDED, TOO_MANY_ATTEMPTS, TRY_AGAIN. 나머지는 Q-22에서 정한다.
+                 *     LINK_CODE_INVALID, SESSION_ENDED, ALREADY_POSTPONED, TOO_MANY_ATTEMPTS, TRY_AGAIN.
+                 *     나머지는 Q-22에서 정한다.
                  */
                 code: string;
                 /** @description 개발자용 설명. 화면에 그대로 쓰지 않는다 */
@@ -876,7 +877,25 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            409: components["responses"]["SessionEnded"];
+            /**
+             * @description SESSION_ENDED — 이미 끝난 세션
+             *     ALREADY_POSTPONED — 이 세션에서 이미 나중에 받기를 했음. details.remindAt에 첫 예약 시각
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"] & {
+                        error?: {
+                            details?: {
+                                /** @description ALREADY_POSTPONED일 때만. 첫 나중에 받기의 예약 시각 */
+                                remindAt?: components["schemas"]["Instant"];
+                            };
+                        };
+                    };
+                };
+            };
         };
     };
     getCurrentSession: {

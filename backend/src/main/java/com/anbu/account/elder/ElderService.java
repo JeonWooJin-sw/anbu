@@ -1,5 +1,6 @@
 package com.anbu.account.elder;
 
+import com.anbu.account.api.ElderCallTimeChanged;
 import com.anbu.account.auth.CurrentGuardian;
 import com.anbu.account.auth.Tokens;
 import com.anbu.account.elder.ElderDtos.ElderListResponse;
@@ -29,6 +30,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -48,10 +50,11 @@ class ElderService {
     private final SummaryApi summaryApi;
     private final Clock clock;
     private final Duration codeTtl;
+    private final ApplicationEventPublisher events;
 
     ElderService(ElderRepository elders, CurrentGuardian currentGuardian, LinkAttemptLimiter limiter,
                  DialogApi dialog, SummaryApi summaryApi, Clock clock,
-                 @Value("${anbu.link.code-ttl}") Duration codeTtl) {
+                 @Value("${anbu.link.code-ttl}") Duration codeTtl, ApplicationEventPublisher events) {
         this.elders = elders;
         this.currentGuardian = currentGuardian;
         this.limiter = limiter;
@@ -59,6 +62,7 @@ class ElderService {
         this.summaryApi = summaryApi;
         this.clock = clock;
         this.codeTtl = codeTtl;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -104,7 +108,7 @@ class ElderService {
                 req.diseases() == null ? null : distinct(req.diseases()),
                 req.medications() == null ? null : strip(req.medications()),
                 strip(req.customQuestions()), clock.instant());
-        // TODO(BE-B 일정·알림): registerSchedule(elderId, callTime)로 매일 안부 스케줄 반영
+        events.publishEvent(new ElderCallTimeChanged(elderId, callTime));   // 커밋 뒤 일정·알림이 매일 스케줄을 맞춘다
         return new SaveSettingsResponse(format(callTime), elder.totalQuestions());
     }
 
