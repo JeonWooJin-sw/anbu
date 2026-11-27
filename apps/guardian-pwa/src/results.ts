@@ -12,6 +12,28 @@ export const RESULT_LABEL: Record<QuestionResult, { label: string; tone: 'normal
   [QuestionResult.UNCONFIRMED]: { label: '확인 필요해요', tone: 'unconfirmed' },
 };
 
+type Verdict = (typeof RESULT_LABEL)[QuestionResult];
+
+/**
+ * 질문별 판정 표시 (03 §9.5 ⑥). 미확인이라도 전사가 있으면 중립 응답이라 '보통이에요'로 보여 준다.
+ * 홈과 안부 상세가 같은 함수를 써서 문구가 갈라지지 않게 한다.
+ */
+export function answerVerdict(a: { result: QuestionResult; answer: string }): Verdict {
+  if (a.result === QuestionResult.UNCONFIRMED && a.answer.trim()) return { label: '보통이에요', tone: 'unconfirmed' };
+  return RESULT_LABEL[a.result];
+}
+
+/** 살펴볼 것을 위로: 위험 → 주의 → 미확인 → 정상 (같으면 원래 순서) */
+const SEVERITY: Record<QuestionResult, number> = {
+  [QuestionResult.DANGER]: 0,
+  [QuestionResult.CAUTION]: 1,
+  [QuestionResult.UNCONFIRMED]: 2,
+  [QuestionResult.NORMAL]: 3,
+};
+
+export const bySeverity = <T extends { result: QuestionResult }>(items: readonly T[]): T[] =>
+  [...items].sort((x, y) => SEVERITY[x.result] - SEVERITY[y.result]);
+
 /** 질문 종류 이름 · 아이콘 (목업 G-10) */
 export const CATEGORY_LABEL: Record<Category, { label: string; icon: IconName }> = {
   [Category.SLEEP]: { label: '잠', icon: 'moon-stars-fill' },
