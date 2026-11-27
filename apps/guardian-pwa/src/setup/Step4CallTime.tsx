@@ -5,10 +5,15 @@ import { useNavigate } from 'react-router';
 import { useSetupDraft } from './draft';
 import { estimateMinutes, totalQuestions } from './questions';
 import { StepLayout } from './StepLayout';
+import { Wheel } from './Wheel';
 
 const DEFAULT_TIME = '09:00';
-const HOURS = Array.from({ length: 12 }, (_, i) => i + 1); // 1~12
-const MINUTES = Array.from({ length: 6 }, (_, i) => i * 10); // 0, 10, …, 50
+const AMPM = [
+  { value: 'am', text: '오전' },
+  { value: 'pm', text: '오후' },
+] as const;
+const HOURS = Array.from({ length: 12 }, (_, i) => ({ value: i + 1, text: String(i + 1) })); // 1~12
+const MINUTES = Array.from({ length: 6 }, (_, i) => ({ value: i * 10, text: String(i * 10).padStart(2, '0') })); // 00~50
 
 /** 'HH:mm'(24시간) ↔ 오전/오후 · 시 · 분 */
 function split(time: string) {
@@ -51,26 +56,13 @@ export function Step4CallTime() {
         </p>
       }
     >
-      <div className="time-picker">
-        <select aria-label="오전 오후" value={pm ? 'pm' : 'am'} onChange={(e) => set({ pm: e.target.value === 'pm' })}>
-          <option value="am">오전</option>
-          <option value="pm">오후</option>
-        </select>
-        <select aria-label="시" value={hour} onChange={(e) => set({ hour: Number(e.target.value) })}>
-          {HOURS.map((h) => (
-            <option key={h} value={h}>
-              {h}
-            </option>
-          ))}
-        </select>
-        <span aria-hidden="true">:</span>
-        <select aria-label="분" value={minute} onChange={(e) => set({ minute: Number(e.target.value) })}>
-          {MINUTES.map((m) => (
-            <option key={m} value={m}>
-              {String(m).padStart(2, '0')}
-            </option>
-          ))}
-        </select>
+      <div className="time-wheel">
+        <Wheel label="오전 오후" items={AMPM} value={pm ? 'pm' : 'am'} onChange={(v) => set({ pm: v === 'pm' })} />
+        <Wheel label="시" items={HOURS} value={hour} onChange={(h) => set({ hour: h })} />
+        <span className="time-colon" aria-hidden="true">
+          :
+        </span>
+        <Wheel label="분" items={MINUTES} value={minute} onChange={(m) => set({ minute: m })} />
       </div>
     </StepLayout>
   );
