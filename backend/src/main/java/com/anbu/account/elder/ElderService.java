@@ -16,6 +16,8 @@ import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionRecord;
+import com.anbu.summary.api.Summary;
+import com.anbu.summary.api.SummaryApi;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -43,15 +45,18 @@ class ElderService {
     private final CurrentGuardian currentGuardian;
     private final LinkAttemptLimiter limiter;
     private final DialogApi dialog;
+    private final SummaryApi summaryApi;
     private final Clock clock;
     private final Duration codeTtl;
 
     ElderService(ElderRepository elders, CurrentGuardian currentGuardian, LinkAttemptLimiter limiter,
-                 DialogApi dialog, Clock clock, @Value("${anbu.link.code-ttl}") Duration codeTtl) {
+                 DialogApi dialog, SummaryApi summaryApi, Clock clock,
+                 @Value("${anbu.link.code-ttl}") Duration codeTtl) {
         this.elders = elders;
         this.currentGuardian = currentGuardian;
         this.limiter = limiter;
         this.dialog = dialog;
+        this.summaryApi = summaryApi;
         this.clock = clock;
         this.codeTtl = codeTtl;
     }
@@ -137,12 +142,15 @@ class ElderService {
         throw new IllegalStateException("could not issue a unique link code");
     }
 
-    private static ElderSummary toSummary(Elder elder, Optional<SessionRecord> session) {
+    /** 오늘 한 줄은 그 세션의 요약이 있을 때만 채운다. 요약은 세션 종료 뒤 비동기로 만들어져 잠시 비어 있을 수 있다. */
+    private ElderSummary toSummary(Elder elder, Optional<SessionRecord> session) {
         SessionStatus todayStatus = session.map(SessionRecord::status).orElse(SessionStatus.WAITING);
         SessionResult todayResult = session.map(SessionRecord::result).orElse(null);
+        String todayOneLine = session.flatMap(s -> summaryApi.getSummary(s.sessionId()))
+                .map(Summary::oneLine).orElse(null);
         LocalTime callTime = elder.getCallTime();
         return new ElderSummary(elder.getId(), elder.getDisplayName(), elder.isLinked(),
-                callTime == null ? null : format(callTime), todayStatus, todayResult, null);
+                callTime == null ? null : format(callTime), todayStatus, todayResult, todayOneLine);
     }
 
     private static String format(LocalTime t) {
