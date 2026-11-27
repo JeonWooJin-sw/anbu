@@ -26,4 +26,10 @@ public interface ElderRepository extends JpaRepository<Elder, UUID> {
     boolean existsByLinkCodeAndLinkCodeExpiresAtAfter(String linkCode, Instant now);
 
     Optional<Elder> findByDeviceTokenHash(String deviceTokenHash);
+
+    /** 기기를 연결했는지. */
+    boolean existsByIdAndDeviceTokenHashIsNotNull(UUID id);
+
+    /** 안부 시각을 정한 고령자 전체. */
+    List<Elder> findAllByCallTimeIsNotNull();
 }

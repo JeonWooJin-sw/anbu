@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.tuple;
 
 import com.anbu.TestcontainersConfiguration;
 import com.anbu.account.api.AccountApi;
+import com.anbu.account.api.ElderCallTime;
 import com.anbu.account.api.ElderSettings;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.Disease;
@@ -96,6 +97,22 @@ class DialogSessionServiceTest {
         @Override
         public boolean isGuardianOf(UUID guardianId, UUID elderId) {
             throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public UUID getGuardianId(UUID elderId) {
+            throw new UnsupportedOperationException();
+        }
+
+        @Override
+        public boolean isDeviceLinked(UUID elderId) {
+            throw new UnsupportedOperationException();
+        }
+
+        // 일정·알림이 서버를 띄울 때 매일 스케줄을 다시 맞추며 부른다
+        @Override
+        public List<ElderCallTime> getCallTimes() {
+            return List.of();
         }
     }
 

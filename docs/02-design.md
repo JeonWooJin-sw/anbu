@@ -266,7 +266,8 @@ flowchart LR
 | `session_questions` | 음성 대화 (BE-A) | `session_id`, `no`, `category`, `disease`, `text`, `source`(LLM 생성/대체 문장/직접 질문), `audio_key`, `result` | `(session_id, no)` | `session_id` → `sessions` |  | 기본 키 `(session_id, no)`. 세션을 열 때 채운다. `result`는 `judge`가 돌려준 질문별 판정을 음성 대화가 저장 |
 | `answers` | 음성 대화 (BE-A) | `session_id`, `question_no`, `attempt`, `recording_key`, `transcript`, `answer`, `risk`, `next`, `created_at` | `(session_id, question_no, attempt)` | `(session_id, question_no)` → `session_questions` |  | 기본 키 `(session_id, question_no, attempt)` → 같은 요청이 다시 오면 저장된 `next`로 같은 응답을 돌려준다. 분석이 실패하면 `answer` 없이 녹음 위치만 남고, 다시 온 요청에서도 실패하면 `UNCONFIRMED`로 채운다 |
 | `summaries` | 대화 요약 (생성 BE-A · 조회 BE-B) | `session_id`, `one_line`, `summary`, `created_at` | `session_id` | `session_id` → `sessions` |  | 세션 종료 뒤 비동기로 채운다 (I-05) |
-| `notifications` | 일정·알림 (BE-B) | `id`, `session_id`, `elder_id`, `type`, `rule`(`R-01` 등), `category`, `message`, `sent_at` | `id` | BE-B 확인 | `(session_id, rule, category)` | `(session_id, rule, category)` 유일 → 같은 알림은 한 번만 간다 |
+| `notifications` | 일정·알림 (BE-B) | `id`, `session_id`, `elder_id`, `type`, `rule`(`R-01` 등), `category`, `message`, `sent_at` | `id` | `session_id` → `sessions` | `(session_id, rule, category)` | `(session_id, rule, category)` 유일 → 같은 알림은 한 번만 간다. `category`가 없는 알림(R-10)도 막도록 NULL을 같은 값으로 본다. 보내기 전에 먼저 남기고, 이미 있으면 보내지 않는다 |
+| `session_reminders` | 일정·알림 (BE-B) | `session_id`, `notified_at`(정시 첫 안부 알림), `reminded_at`(재알림) | `session_id` | `session_id` → `sessions` |  | 같은 신호가 두 번 와도 고령자 알림 · 재알림이 한 번만 가게 한다. 나중에 받기 시각도 이 테이블에 더한다 (이슈 #91, 기획서와 다른 점) |
 
 PK · FK · 유일 칸의 "BE-B 확인"은 담당자가 정해 채운다. 실제 정의(타입 · 제약 · 인덱스)는 마이그레이션 SQL(`backend/src/main/resources/db/migration/{모듈}/`)이 기준이고, 이 표와 다르게 만들면 같은 PR에서 이 표를 고친다.
 

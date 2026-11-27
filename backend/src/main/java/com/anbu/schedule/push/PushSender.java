@@ -1,5 +1,6 @@
 package com.anbu.schedule.push;
 
+import com.anbu.common.contract.NotificationType;
 import com.anbu.schedule.push.PushSubscriptionRepository.SubscriptionRow;
 import java.security.GeneralSecurityException;
 import java.security.Security;
@@ -49,6 +50,19 @@ public class PushSender {
     public void sendElderCall(UUID elderId, UUID sessionId) {
         send(PushOwnerType.ELDER, elderId,
                 new ElderCallPayload("안부 전화가 왔어요", "눌러서 받아 주세요", sessionId, "/elder/sessions/" + sessionId));
+    }
+
+    /**
+     * 03-spec §4.2 보호자 알림 Web Push payload (계약 GuardianAlertPushPayload).
+     *
+     * @param date 안부 날짜 (Asia/Seoul, yyyy-MM-dd)
+     */
+    public record GuardianAlertPayload(String title, String body, NotificationType type, UUID elderId, String date,
+                                       String url) {}
+
+    /** 보호자의 모든 기기에 보호자 알림을 보낸다. */
+    public void sendGuardianAlert(UUID guardianId, GuardianAlertPayload payload) {
+        send(PushOwnerType.GUARDIAN, guardianId, payload);
     }
 
     private void send(PushOwnerType ownerType, UUID ownerId, Object payload) {

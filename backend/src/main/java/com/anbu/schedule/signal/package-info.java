@@ -27,6 +27,8 @@
  * <pre>{@code
  * { "type": "CALL_TIME", "elderId": "7c2d…", "sessionId": null, "scheduledAt": "2026-11-26T00:00:00Z" }
  * }</pre>
+ * {@code type}은 {@link com.anbu.schedule.signal.SignalType}({@code CALL_TIME} · {@code CHECK_ANSWERED_1} ·
+ * {@code CHECK_ANSWERED_2})이고, 응답 확인 신호는 {@code sessionId}가 있다.
  * {@code scheduledAt}은 예약된 시각(UTC)이다. 반복 스케줄은 EventBridge의 {@code <aws.scheduler.scheduled-time>}을 넣는다.
  * 같은 신호가 두 번 와도 같은 세션으로 처리되도록 이 값으로 세션을 찾는다.
  *
