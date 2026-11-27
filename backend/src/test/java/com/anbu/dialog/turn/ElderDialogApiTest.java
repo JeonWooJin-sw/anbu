@@ -16,6 +16,9 @@ import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.storage.QuestionAudioStorage;
+import com.anbu.schedule.signal.ScheduleSignal;
+import com.anbu.schedule.signal.SignalHandler;
+import com.anbu.schedule.signal.SignalType;
 import com.jayway.jsonpath.JsonPath;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -172,6 +175,7 @@ class ElderDialogApiTest {
     @Autowired MutableClock clock;
     @Autowired StubAnalyzer analyzer;
     @Autowired StubTts tts;
+    @Autowired SignalHandler signals;
 
     @Value("${anbu.storage.dir}")
     Path storageDir;
@@ -313,6 +317,41 @@ class ElderDialogApiTest {
                 "SELECT started_at FROM sessions WHERE id = ?", Timestamp.class, sessionId).toInstant();
         assertThat(startedAt).isEqualTo(NOW);
         assertThat(tts.calls).hasSize(ttsCallsBefore);
+    }
+
+    @Test
+    void 통화_중_마지막_대답_뒤_10분_동안_대답이_없으면_부분_완료로_닫는다() throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
+        String q1Key = audioStorage.saveQuestionAudio(sessionId, 1, "q1-mp3".getBytes(StandardCharsets.UTF_8));
+        insertQuestion(sessionId, 1, Category.SLEEP, "어젯밤 잠은 잘 주무셨어요?", q1Key);
+        insertQuestion(sessionId, 2, Category.PAIN, "아프거나 불편한 곳이 있으세요?", null);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk());
+
+        clock.set(NOW.plusSeconds(60));
+        submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("QUESTION"));
+
+        // 시작 10분 뒤 확인: 마지막 대답(1분)에서 10분이 아직 안 지났으면 그대로 둔다
+        ScheduleSignal check = new ScheduleSignal(SignalType.CHECK_CALL_IDLE, elder.elderId(), sessionId,
+                NOW.plusSeconds(600));
+        clock.set(NOW.plusSeconds(600));
+        signals.handle(check);
+        assertThat(sessionStatus(sessionId)).isEqualTo("IN_PROGRESS");
+
+        // 마지막 대답 10분 뒤: 답한 데까지 판정하고 부분 완료로 닫는다
+        clock.set(NOW.plusSeconds(660));
+        signals.handle(check);
+        assertThat(sessionStatus(sessionId)).isEqualTo("PARTIAL");
+        assertThat(jdbc.queryForObject(
+                "SELECT result FROM session_questions WHERE session_id = ? AND no = 1", String.class, sessionId))
+                .isEqualTo("NORMAL");
+
+        // 이미 닫힌 통화에 다시 와도 아무것도 하지 않는다
+        signals.handle(check);
+        assertThat(sessionStatus(sessionId)).isEqualTo("PARTIAL");
     }
 
     @Test

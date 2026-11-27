@@ -291,8 +291,9 @@ Content-Type: application/json
   | 나중에 받기 지연 (`postpone`) | 요청 시각 + **30분** |
   | 나중에 받기 횟수 | 세션당 **1회**. 두 번째 요청은 `409 ALREADY_POSTPONED` + `details.remindAt`(첫 예약 시각) (§1.2, §4.2) |
   | 미응답 확정까지 | 알림 후 최대 **20분**, 나중에 받기를 쓴 경우 최대 **50분** |
+  | 끊긴 통화 (`CHECK_CALL_IDLE`) | 통화 중 마지막 대답(없으면 통화 시작) 뒤 **10분** 동안 대답이 없으면 답한 데까지 판정하고 `PARTIAL`(모두 답했으면 `COMPLETED`)로 닫는다 (NFR-06) |
 
-- **예약 방식**: 응답 확인과 나중에 받기는 모두 EventBridge Scheduler **일회성 스케줄**(실행 후 자동 삭제)로 만들고, 대상은 안부 시각 신호와 같은 SQS 큐다. 스케줄 이름은 `anbu-check-{sessionId}-1`, `anbu-check-{sessionId}-2`, `anbu-postpone-{sessionId}`처럼 세션 ID로 지어 같은 예약이 두 번 만들어지지 않게 한다. SQS 지연 메시지(최대 15분)는 쓰지 않는다. 신호를 받았을 때 이미 통화가 시작됐거나 끝난 세션이면 아무것도 하지 않는다.
+- **예약 방식**: 응답 확인과 나중에 받기는 모두 EventBridge Scheduler **일회성 스케줄**(실행 후 자동 삭제)로 만들고, 대상은 안부 시각 신호와 같은 SQS 큐다. 스케줄 이름은 `anbu-check-{sessionId}-1`, `anbu-check-{sessionId}-2`, `anbu-postpone-{sessionId}`처럼 세션 ID로 지어 같은 예약이 두 번 만들어지지 않게 한다. SQS 지연 메시지(최대 15분)는 쓰지 않는다. 신호를 받았을 때 이미 통화가 시작됐거나 끝난 세션이면 아무것도 하지 않는다. 끊긴 통화 확인만 예외로, 통화를 시작할 때 예약하고(`anbu-idle-{sessionId}-{예약 시각}`) 그사이 대답이 이어졌으면 마지막 대답 시각부터 다시 예약한다.
 
 - **질문별·세션 판정 및 보호자 알림 규칙**:
   - **질문별 판정 (`answers[].result`)**:
@@ -513,7 +514,7 @@ Content-Type: application/json
 ### 5.3 동작 규칙
 
 - 대답이 없거나 알아듣지 못하면 **1번만** 재질문(`RETRY`)하고, 그래도 안 되면 `UNCONFIRMED`로 기록 후 다음 질문 (FR-16).
-- 대화가 중간에 끊겨도 그때까지의 응답은 보존하고 `PARTIAL`로 기록 (NFR-06).
+- 대화가 중간에 끊겨도 그때까지의 응답은 보존하고 `PARTIAL`로 기록 (NFR-06). 앱이 `end`를 보내지 못하면 마지막 대답 뒤 10분에 서버가 닫는다(§4.1).
 - **위험 발언**: `risk: true`이면 바로 `judge`를 호출해 보호자에게 알리고(R-01), `next: END`와 고정 안내 문장(`notice`)을 돌려준 뒤 세션을 닫는다. 남은 질문이 있었으면 `PARTIAL`로 기록한다. 진단·조언은 하지 않는다. 앱은 `end`를 다시 부르지 않아도 된다(불러도 `409 SESSION_ENDED` → 완료 화면).
 - AI 어댑터 실패(`AiUnavailableException`) 시 `503 TRY_AGAIN` — 클라이언트는 같은 녹음을 같은 `questionNo`·`attempt`로 **한 번만** 다시 보낸다.
 - **분석이 계속 실패할 때**: 다시 받은 요청에서도 분석에 실패하면 서버는 `503`을 다시 주지 않고, 그 질문을 `UNCONFIRMED`로 기록한 뒤 다음 질문(`QUESTION` 또는 `END`)을 돌려준다. 녹음은 첫 요청 때 이미 저장되어 있어 보호자가 들을 수 있다.
