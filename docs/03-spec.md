@@ -585,7 +585,7 @@ Content-Type: application/json
       "category": "PAIN",                     // 질문 영역
       "question": "오늘 아프거나 불편한 곳이 있으세요?",  // 실제 질문 문장
       "answer": "무릎이 좀 아파",               // 대답 원문
-      "result": "CAUTION",                    // 질문별 판정 (UNCONFIRMED = 미확인)
+      "result": "CAUTION",                    // 질문별 판정 (UNCONFIRMED = 미확인). 통화가 끝날 때 정해지므로 진행 중(IN_PROGRESS)이면 null
       "audioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/..."  // 녹음 재생 (48시간 후 null)
     }
   ]

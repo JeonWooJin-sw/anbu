@@ -86,6 +86,28 @@ class DialogCheckResultIntegrationTest {
     }
 
     @Test
+    void 통화_중이면_대답은_돌려주고_질문별_판정은_null이다() throws Exception {
+        String token = newGuardianToken();
+        UUID elderId = registerElder(token);
+
+        Instant startedAt = Instant.parse("2026-11-20T00:01:12Z");
+        UUID session = insertSession(elderId, DAY, Instant.parse("2026-11-20T00:00:00Z"),
+                SessionTrigger.SCHEDULED, SessionStatus.IN_PROGRESS, null, startedAt, null);
+        insertQuestion(session, 1, Category.SLEEP, "어젯밤 잘 주무셨어요?", null);
+        insertQuestion(session, 2, Category.MEAL, "아침은 드셨어요?", null);
+        insertAnswer(elderId, session, 1, 1, "잘 잤어요", AnswerClassification.POSITIVE, startedAt.plusSeconds(15));
+
+        call(get("/guardian/elders/" + elderId + "/checks?date=2026-11-20"), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
+                .andExpect(jsonPath("$.result").value(nullValue()))
+                .andExpect(jsonPath("$.answers.length()").value(1))
+                .andExpect(jsonPath("$.answers[0].category").value("SLEEP"))
+                .andExpect(jsonPath("$.answers[0].answer").value("잘 잤어요"))
+                .andExpect(jsonPath("$.answers[0].result").value(nullValue()));
+    }
+
+    @Test
     void 그날_세션이_없으면_WAITING과_빈_목록을_돌려준다() throws Exception {
         String token = newGuardianToken();
         UUID elderId = registerElder(token);
