@@ -7,7 +7,7 @@ import { guardianApi, type CheckResult } from '../api/client';
 import { SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
 import { TopBar } from '../components/form';
-import { CATEGORY_LABEL, RESULT_LABEL } from '../results';
+import { answerVerdict, CATEGORY_LABEL, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatClock, formatDateTitle, formatDuration, seoulToday } from '../time';
 
@@ -96,7 +96,7 @@ function ResultBody({ result }: { result: CheckResult }) {
           <ul>
             {answers.map((a, i) => {
               const c = CATEGORY_LABEL[a.category];
-              const r = RESULT_LABEL[a.result];
+              const r = answerVerdict(a);
               return (
                 <li key={i} className="answer">
                   <p className="answer-head">
