@@ -7,6 +7,7 @@ import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.question.api.QuestionSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -94,6 +95,12 @@ class TurnRepository {
     void updateQuestionAudioKey(UUID sessionId, int no, String audioKey) {
         jdbc.update("UPDATE session_questions SET audio_key = ? WHERE session_id = ? AND no = ?",
                 audioKey, sessionId, no);
+    }
+
+    /** 질문 음성을 만들지 못해 같은 카테고리의 대체 문장과 미리 만든 음성으로 바꾼다. */
+    void replaceQuestionWithFallback(UUID sessionId, int no, String text, String audioKey) {
+        jdbc.update("UPDATE session_questions SET text = ?, source = ?, audio_key = ? WHERE session_id = ? AND no = ?",
+                text, QuestionSource.FALLBACK.name(), audioKey, sessionId, no);
     }
 
     Optional<AnswerRow> findAnswer(UUID sessionId, int questionNo, int attempt) {
