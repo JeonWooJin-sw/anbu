@@ -3,6 +3,7 @@
 import { guardianPhone } from './api/client';
 import type { Phase, Progress } from './call/flow';
 import { Button, ButtonLink, Icon, type IconName } from '@anbu/ui';
+import { useState } from 'react';
 
 export type ErrorReason = 'offline' | 'mic' | 'unlinked' | 'unknown';
 
@@ -61,8 +62,18 @@ const PHASE_LABEL = {
   checking: '확인하고 있어요',
 } as const;
 
+interface CallProps {
+  phase: Phase;
+  /** 듣는 중 마이크 입력 크기(0~1) */
+  level: number;
+  onDone: () => void;
+  /** 닫기 확인에서 [그만하기]를 누르면 */
+  onClose: () => void;
+}
+
 /** E-07a~e 대화 */
-export function Call({ phase, onDone }: { phase: Phase; onDone: () => void }) {
+export function Call({ phase, level, onDone, onClose }: CallProps) {
+  const [confirming, setConfirming] = useState(false);
   const label =
     phase.kind === 'listening'
       ? phase.retry
@@ -77,6 +88,9 @@ export function Call({ phase, onDone }: { phase: Phase; onDone: () => void }) {
           <Icon name="sparkle-fill" size={18} />
           AI 목소리
         </span>
+        <button type="button" className="close-button" onClick={() => setConfirming(true)} aria-label="그만하기">
+          <Icon name="x" size={22} />
+        </button>
       </header>
 
       <section className="question">
@@ -103,13 +117,39 @@ export function Call({ phase, onDone }: { phase: Phase; onDone: () => void }) {
       <div className="call-bottom">
         {phase.kind === 'listening' && (
           <>
-            <Bars />
+            <Bars level={level} />
             <Button size="lg" icon={<Icon name="check" size={32} />} onClick={onDone}>
               다 말했어요
             </Button>
           </>
         )}
       </div>
+
+      {confirming && (
+        <div className="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+          <div className="confirm-box">
+            <p id="confirm-title" className="title">
+              안부를 그만할까요?
+            </p>
+            <p className="sub">답하신 데까지 보호자에게 전해요</p>
+            <div className="buttons">
+              <Button size="lg" onClick={() => setConfirming(false)}>
+                계속하기
+              </Button>
+              <Button
+                size="lg"
+                variant="secondary"
+                onClick={() => {
+                  setConfirming(false);
+                  onClose();
+                }}
+              >
+                그만하기
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
@@ -169,13 +209,17 @@ function Visual({ kind }: { kind: Phase['kind'] }) {
   );
 }
 
-/** 듣는 중 소리 막대 (목업 높이 그대로) */
+/** 듣는 중 소리 막대 (03 §9.2 ⑦). 목업 높이 모양을 입력 크기만큼 키운다 */
 const BAR_HEIGHTS = [10, 22, 38, 26, 48, 34, 18, 40, 28, 14, 24, 12];
-function Bars() {
+/** 이 크기(RMS)면 막대가 목업 높이까지 다 찬다 */
+const FULL_LEVEL = 0.15;
+const MIN_BAR = 6;
+function Bars({ level }: { level: number }) {
+  const scale = Math.min(1, level / FULL_LEVEL);
   return (
     <div className="bars" aria-hidden="true">
       {BAR_HEIGHTS.map((h, i) => (
-        <span key={i} className="bar" style={{ height: h, animationDelay: `${i * 90}ms` }} />
+        <span key={i} className="bar" style={{ height: Math.max(MIN_BAR, h * scale) }} />
       ))}
     </div>
   );
@@ -194,6 +238,31 @@ export function Done({ onConfirm }: { onConfirm: () => void }) {
       <div className="fill" />
       <div className="buttons">
         <Button size="lg" onClick={onConfirm}>
+          확인
+        </Button>
+      </div>
+    </main>
+  );
+}
+
+/**
+ * E-09 보호자에게 알렸어요. 위험 발언으로 통화가 끝나면 서버가 보호자에게 바로 알린다(03 §5.3 · R-01).
+ * 109 안내(E-09b)는 명세에 없어 넣지 않는다.
+ */
+export function Alerted({ onConfirm }: { onConfirm: () => void }) {
+  const hasPhone = Boolean(guardianPhone.get());
+  return (
+    <main className="screen">
+      <div className="fill" />
+      <span className="badge muted alert">
+        <Icon name="bell-fill" size={44} />
+      </span>
+      <h1 className="title gap-top">{'보호자에게 바로\n알렸어요'}</h1>
+      {hasPhone && <p className="sub">{'초록 버튼을 누르면\n바로 전화돼요'}</p>}
+      <div className="fill" />
+      <div className="buttons">
+        <CallGuardian variant="primary" />
+        <Button size="lg" variant={hasPhone ? 'secondary' : 'primary'} onClick={onConfirm}>
           확인
         </Button>
       </div>

@@ -47,8 +47,8 @@ export const elderApi = {
   start: (sessionId: string) =>
     request<StartResult>('POST', apiPath(START, { sessionId }), { token: token() }),
 
-  /** 13. 대답 제출 → next(QUESTION · RETRY · END), notice, 다음 질문 */
-  submitAnswer(sessionId: string, { questionNo, attempt, audio }: AnswerInput) {
+  /** 13. 대답 제출 → next(QUESTION · RETRY · END), notice, 다음 질문. signal로 닫기 때 끊는다 */
+  submitAnswer(sessionId: string, { questionNo, attempt, audio }: AnswerInput, signal?: AbortSignal) {
     const form = new FormData();
     form.append('questionNo', String(questionNo));
     form.append('attempt', String(attempt));
@@ -56,6 +56,7 @@ export const elderApi = {
     return request<AnswerResult>('POST', apiPath(ANSWERS, { sessionId }), {
       body: form,
       token: token(),
+      signal,
     });
   },
 
