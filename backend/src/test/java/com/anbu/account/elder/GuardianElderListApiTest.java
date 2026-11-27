@@ -88,7 +88,9 @@ class GuardianElderListApiTest {
         // 첫 번째 고령자: 서울 어제(UTC 날짜) 세션과 서울 오늘 세션 2건 -> 오늘 마지막 세션(COMPLETED / CAUTION)을 쓴다
         insertSession(first.id(), utcDate, next16z.minus(Duration.ofHours(10)), SessionStatus.NO_ANSWER, null);
         insertSession(first.id(), seoulToday, next16z.minus(Duration.ofMinutes(30)), SessionStatus.WAITING, null);
-        insertSession(first.id(), seoulToday, next16z, SessionStatus.COMPLETED, SessionResult.CAUTION);
+        UUID completed = insertSession(first.id(), seoulToday, next16z, SessionStatus.COMPLETED,
+                SessionResult.CAUTION);
+        insertSummary(completed, "무릎 통증 외에는 평소와 비슷하세요");
 
         // 두 번째 고령자: 서울 어제(UTC 날짜) 세션만 있고 오늘은 없음 -> WAITING / null
         insertSession(second.id(), utcDate, next16z.minus(Duration.ofHours(10)), SessionStatus.COMPLETED,
@@ -103,7 +105,7 @@ class GuardianElderListApiTest {
                 .andExpect(jsonPath("$.elders[0].callTime").value("09:00"))
                 .andExpect(jsonPath("$.elders[0].todayStatus").value("COMPLETED"))
                 .andExpect(jsonPath("$.elders[0].todayResult").value("CAUTION"))
-                .andExpect(jsonPath("$.elders[0].todayOneLine").value(nullValue()))
+                .andExpect(jsonPath("$.elders[0].todayOneLine").value("무릎 통증 외에는 평소와 비슷하세요"))
                 .andExpect(jsonPath("$.elders[1].elderId").value(second.id().toString()))
                 .andExpect(jsonPath("$.elders[1].name").value("이아버지"))
                 .andExpect(jsonPath("$.elders[1].linked").value(false))
@@ -128,13 +130,34 @@ class GuardianElderListApiTest {
                 .andExpect(jsonPath("$.elders[0].todayOneLine").value(nullValue()));
     }
 
-    private void insertSession(UUID elderId, LocalDate checkDate, Instant scheduledAt,
+    @Test
+    void 오늘_세션이_끝났어도_요약이_아직_없으면_todayOneLine은_null() throws Exception {
+        LocalDate seoulToday = LocalDate.ofInstant(clock.instant(), SEOUL);
+        String token = tokenOfNewGuardian();
+        RegisteredElder elder = registerElder(token, "최어르신");
+
+        insertSession(elder.id(), seoulToday, clock.instant(), SessionStatus.COMPLETED, SessionResult.NORMAL);
+
+        call(get("/guardian/elders"), token)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.elders[0].todayStatus").value("COMPLETED"))
+                .andExpect(jsonPath("$.elders[0].todayOneLine").value(nullValue()));
+    }
+
+    private UUID insertSession(UUID elderId, LocalDate checkDate, Instant scheduledAt,
                                SessionStatus status, SessionResult result) {
+        UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO sessions (id, elder_id, check_date, scheduled_at, trigger, status, result)
                 VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                UUID.randomUUID(), elderId, checkDate, scheduledAt.atOffset(ZoneOffset.UTC),
+                id, elderId, checkDate, scheduledAt.atOffset(ZoneOffset.UTC),
                 SessionTrigger.SCHEDULED.name(), status.name(), result == null ? null : result.name());
+        return id;
+    }
+
+    private void insertSummary(UUID sessionId, String oneLine) {
+        jdbc.update("INSERT INTO summaries (session_id, one_line, summary, created_at) VALUES (?, ?, ?, ?)",
+                sessionId, oneLine, "요약", clock.instant().atOffset(ZoneOffset.UTC));
     }
 
     private String tokenOfNewGuardian() throws Exception {
