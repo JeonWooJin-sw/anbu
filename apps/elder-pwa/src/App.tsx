@@ -1,6 +1,6 @@
 // 고령자 앱 화면 전환.
 // 앱을 열면: 기기 토큰 확인(없으면 연결 번호) → 현재 세션 조회 → 대기 · 안부 전화 → [받기] → 통화 → 종료.
-// 통화 중 [닫기] → 부분 완료로 종료. 위험 발언 → 보호자에게 알렸어요.
+// 안부 전화에서 [30분 뒤에 받기] → 미뤘어요. 통화 중 [닫기] → 부분 완료로 종료. 위험 발언 → 보호자에게 알렸어요.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deviceToken, elderApi } from './api/client';
 import { SessionStatus } from './api/generated/enums';
@@ -8,13 +8,14 @@ import { ApiError, ErrorCode } from './api/http';
 import { unlockAudio } from './call/audio';
 import { runCall, type Phase } from './call/flow';
 import { LinkScreen } from './LinkScreen';
-import { Alerted, Call, Done, ErrorScreen, Idle, Incoming, Loading, type ErrorReason } from './screens';
+import { Alerted, Call, Done, ErrorScreen, Idle, Incoming, Loading, Postponed, type ErrorReason } from './screens';
 
 type Screen =
   | { kind: 'loading' }
   | { kind: 'link' }
   | { kind: 'idle' }
-  | { kind: 'incoming'; sessionId: string; scheduledAt: string | null }
+  | { kind: 'incoming'; sessionId: string; scheduledAt: string | null; canPostpone: boolean }
+  | { kind: 'postponed'; remindAt: string }
   | { kind: 'call'; phase: Phase }
   | { kind: 'done' }
   | { kind: 'alerted' }
@@ -23,6 +24,7 @@ type Screen =
 export function App() {
   const [screen, setScreen] = useState<Screen>({ kind: 'loading' });
   const [level, setLevel] = useState(0); // 듣는 중 마이크 입력 크기
+  const [busy, setBusy] = useState(false); // 나중에 받기 요청 중
   const finishAnswer = useRef<(() => void) | null>(null); // "다 말했어요"를 기다리는 중이면 있다
   const closeCall = useRef<AbortController | null>(null); // 통화 중이면 있다. abort = 닫기
 
@@ -33,9 +35,9 @@ export function App() {
     }
     setScreen({ kind: 'loading' });
     try {
-      const { sessionId, status, scheduledAt } = await elderApi.getCurrentSession();
+      const { sessionId, status, scheduledAt, canPostpone } = await elderApi.getCurrentSession();
       const active = status === SessionStatus.WAITING || status === SessionStatus.IN_PROGRESS;
-      setScreen(sessionId && active ? { kind: 'incoming', sessionId, scheduledAt } : { kind: 'idle' });
+      setScreen(sessionId && active ? { kind: 'incoming', sessionId, scheduledAt, canPostpone } : { kind: 'idle' });
     } catch (e) {
       setScreen({ kind: 'error', reason: toReason(e) });
     }
@@ -82,6 +84,25 @@ export function App() {
     finishAnswer.current = null; // 두 번 눌러도 한 번만
   };
 
+  const postpone = async (sessionId: string) => {
+    setBusy(true);
+    try {
+      const { remindAt } = await elderApi.postpone(sessionId);
+      setScreen({ kind: 'postponed', remindAt });
+    } catch (e) {
+      const firstRemindAt = e instanceof ApiError ? e.details.remindAt : undefined;
+      if (e instanceof ApiError && e.code === ErrorCode.ALREADY_POSTPONED && typeof firstRemindAt === 'string') {
+        setScreen({ kind: 'postponed', remindAt: firstRemindAt }); // 이미 미뤘으면 처음 정한 시각을 다시 알려 준다
+      } else if (e instanceof ApiError && e.code === ErrorCode.SESSION_ENDED) {
+        void checkSession();
+      } else {
+        setScreen({ kind: 'error', reason: toReason(e) });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
   switch (screen.kind) {
     case 'loading':
       return <Loading />;
@@ -90,7 +111,18 @@ export function App() {
     case 'idle':
       return <Idle onRefresh={() => void checkSession()} />;
     case 'incoming':
-      return <Incoming scheduledAt={screen.scheduledAt} onAccept={() => accept(screen.sessionId)} />;
+      return (
+        <Incoming
+          scheduledAt={screen.scheduledAt}
+          canPostpone={screen.canPostpone}
+          busy={busy}
+          onAccept={() => accept(screen.sessionId)}
+          onPostpone={() => void postpone(screen.sessionId)}
+        />
+      );
+    case 'postponed':
+      // 미룬 뒤에는 대기 화면으로. 다시 울릴 때 알림이 온다
+      return <Postponed remindAt={screen.remindAt} onConfirm={() => setScreen({ kind: 'idle' })} />;
     case 'call':
       return <Call phase={screen.phase} level={level} onDone={onDone} onClose={() => closeCall.current?.abort()} />;
     case 'done':
