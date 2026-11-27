@@ -1,5 +1,7 @@
 package com.anbu.summary.api;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -14,4 +16,7 @@ public interface SummaryApi {
 
     /** 저장된 요약. 아직 없거나 생성에 실패했으면 비어 있다. */
     Optional<Summary> getSummary(UUID sessionId);
+
+    /** 세션들의 오늘 상태 한 줄을 한 번에 읽는다. 요약이 없는 세션은 키가 없다. */
+    Map<UUID, String> getOneLines(Collection<UUID> sessionIds);
 }

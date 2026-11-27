@@ -12,6 +12,10 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,6 +73,24 @@ class SummaryService implements SummaryApi {
         return jdbc.query("SELECT one_line, summary FROM summaries WHERE session_id = ?",
                 (rs, rowNum) -> new Summary(rs.getString("one_line"), rs.getString("summary")),
                 sessionId).stream().findFirst();
+    }
+
+    @Override
+    public Map<UUID, String> getOneLines(Collection<UUID> sessionIds) {
+        if (sessionIds.isEmpty()) {
+            return Map.of();
+        }
+        String marks = String.join(",", Collections.nCopies(sessionIds.size(), "?"));
+        Map<UUID, String> oneLines = new HashMap<>();
+        jdbc.query("SELECT session_id, one_line FROM summaries WHERE session_id IN (" + marks + ")",
+                rs -> {
+                    String oneLine = rs.getString("one_line");
+                    if (oneLine != null) {
+                        oneLines.put(rs.getObject("session_id", UUID.class), oneLine);
+                    }
+                },
+                sessionIds.toArray());
+        return oneLines;
     }
 
     private static String readResource(String path) {

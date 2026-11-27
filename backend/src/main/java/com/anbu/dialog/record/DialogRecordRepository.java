@@ -7,6 +7,7 @@ import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DayAnswers;
+import com.anbu.dialog.api.DayStatus;
 import com.anbu.dialog.api.SessionRecord;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -86,6 +87,20 @@ public class DialogRecordRepository {
                                 ? List.of()
                                 : findDayAnswers(session.id())))
                 .toList();
+    }
+
+    public List<DayStatus> findDayStatuses(UUID elderId, LocalDate from, LocalDate to) {
+        return jdbc.query("""
+                SELECT DISTINCT ON (check_date) id, check_date, status, result
+                FROM sessions
+                WHERE elder_id = ? AND check_date BETWEEN ? AND ?
+                ORDER BY check_date ASC, scheduled_at DESC""",
+                (rs, rowNum) -> new DayStatus(
+                        rs.getObject("check_date", LocalDate.class),
+                        rs.getObject("id", UUID.class),
+                        SessionStatus.valueOf(rs.getString("status")),
+                        enumOrNull(rs.getString("result"), SessionResult.class)),
+                elderId, from, to);
     }
 
     private List<SessionRecord.Answer> findSessionAnswers(UUID sessionId) {

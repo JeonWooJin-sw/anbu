@@ -50,6 +50,12 @@ public interface DialogApi {
      */
     Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date);
 
+    /**
+     * 기간(Asia/Seoul, 양 끝 포함) 안의 날짜별 마지막 세션의 상태와 판정. 기간별 이력 조회에 쓴다.
+     * 날짜 오름차순이고, 세션이 없는 날은 목록에 없다. 대답은 담지 않는다.
+     */
+    List<DayStatus> getDayStatuses(UUID elderId, LocalDate from, LocalDate to);
+
     /** 세션 하나의 기록. 대화 요약 생성에 쓴다. 없으면 비어 있다. */
     Optional<SessionRecord> getSession(UUID sessionId);
 }

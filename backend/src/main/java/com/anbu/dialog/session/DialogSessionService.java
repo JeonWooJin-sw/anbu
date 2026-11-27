@@ -4,6 +4,7 @@ import com.anbu.account.api.AccountApi;
 import com.anbu.account.api.ElderSettings;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DayAnswers;
+import com.anbu.dialog.api.DayStatus;
 import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionRecord;
 import com.anbu.dialog.api.SessionTrigger;
@@ -107,6 +108,11 @@ class DialogSessionService implements DialogApi {
     @Override
     public Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date) {
         return records.findLastSessionOn(elderId, date);
+    }
+
+    @Override
+    public List<DayStatus> getDayStatuses(UUID elderId, LocalDate from, LocalDate to) {
+        return records.findDayStatuses(elderId, from, to);
     }
 
     @Override
