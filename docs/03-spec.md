@@ -470,6 +470,7 @@ Content-Type: application/json
 | `questionNo` | 숫자 | 질문 번호 |
 | `attempt` | 숫자 | 시도 번호. `1` = 첫 대답, `2` = 재질문(`RETRY`) 뒤의 대답 |
 | `audio` | 파일 (`audio/webm`, 예: `answer.webm`) | 녹음 파일 |
+| `noSpeech` | 참/거짓 (선택, 기본 `false`) | 말 끝 감지가 말소리를 듣지 못하고 보냈으면 `true`. 서버는 전사·분류 없이 알아듣지 못한 대답(`UNCONFIRMED`)으로 처리한다. 전사가 비어 있어도 분류와 상관없이 `UNCONFIRMED`로 본다 |
 
 응답 `200 OK`
 ```jsonc

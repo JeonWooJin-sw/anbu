@@ -116,7 +116,7 @@ class ElderSessionService {
     }
 
     SubmitAnswerResponse submitAnswer(UUID elderId, UUID sessionId, int questionNo, int attempt,
-                                      byte[] audioBytes, String contentType) {
+                                      byte[] audioBytes, String contentType, boolean noSpeech) {
         SessionRow session = requireSession(elderId, sessionId);
         requireNotEnded(session.status());
         if (session.status() == SessionStatus.WAITING) {
@@ -137,7 +137,10 @@ class ElderSessionService {
 
         AnswerAnalysis analysis;
         try {
-            analysis = answerAnalyzer.analyzeAnswer(question.text(), audioBytes, contentType);
+            // 앱이 말소리를 듣지 못했으면 전사·분류를 부르지 않는다. 빈 녹음에 대답을 지어내는 일을 막는다
+            analysis = noSpeech
+                    ? new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false)
+                    : answerAnalyzer.analyzeAnswer(question.text(), audioBytes, contentType);
         } catch (AiUnavailableException e) {
             if (existing.isEmpty()) {
                 repo.insertFailedAnswer(sessionId, questionNo, attempt, recordingKey, clock.instant());

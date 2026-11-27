@@ -316,6 +316,31 @@ class ElderDialogApiTest {
     }
 
     @Test
+    void 말소리가_없다고_보낸_대답은_분석하지_않고_재질문한다() throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
+        String q1Key = audioStorage.saveQuestionAudio(sessionId, 1, "q1-mp3".getBytes(StandardCharsets.UTF_8));
+        insertQuestion(sessionId, 1, Category.SLEEP, "어젯밤 잠은 잘 주무셨어요?", q1Key);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk());
+
+        mvc.perform(multipart("/elder/sessions/" + sessionId + "/answers")
+                        .file(sampleAudio())
+                        .param("questionNo", "1")
+                        .param("attempt", "1")
+                        .param("noSpeech", "true")
+                        .header("Authorization", "Bearer " + elder.deviceToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("RETRY"))
+                .andExpect(jsonPath("$.question.no").value(1));
+
+        assertThat(analyzer.callCount).isZero();
+        assertThat(jdbc.queryForObject(
+                "SELECT answer FROM answers WHERE session_id = ? AND question_no = 1 AND attempt = 1",
+                String.class, sessionId)).isEqualTo("UNCONFIRMED");
+    }
+
+    @Test
     void 재질문_멱등_재전송과_전체_응답_후_COMPLETED_종료() throws Exception {
         LinkedElder elder = createLinkedElder();
         UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
