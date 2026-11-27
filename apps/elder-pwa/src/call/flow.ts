@@ -5,6 +5,7 @@ import { elderApi, type AnswerInput, type AnswerResult, type Question } from '..
 import { NextAction } from '../api/generated/enums';
 import { ApiError, ErrorCode } from '../api/http';
 import { cancelRecording, playBase64, startRecording, stopPlayback, stopRecording } from './audio';
+import { createEndpointDetector, MAX_RECORD_MS } from './endpoint';
 
 /** 진행 점 표시용: 지금 몇 번째 질문인지 / 전체 질문 수 */
 export interface Progress {
@@ -33,11 +34,8 @@ export interface CallHooks {
 
 type Notice = NonNullable<AnswerResult['notice']>;
 
-/** 녹음 최대 길이. 이때는 말 중이어도 멈추고 보낸다 (03 §9.2 "60초") */
-const MAX_RECORD_MS = 60_000;
-
-/** 대답 제출이 실패하면 이만큼 기다렸다가 같은 녹음을 다시 보낸다 (03 §9.6). 횟수 = 길이 */
-const RESEND_DELAYS_MS = [1000, 3000];
+/** 대답 제출이 실패하면 이만큼 기다렸다가 같은 녹음을 다시 보낸다. 횟수 = 길이, 명세상 한 번만 (03 §5.3 · §9.6) */
+const RESEND_DELAYS_MS = [1000];
 
 export async function runCall(sessionId: string, hooks: CallHooks): Promise<CallOutcome> {
   const { signal } = hooks;
@@ -61,11 +59,11 @@ export async function runCall(sessionId: string, hooks: CallHooks): Promise<Call
       await playOrSkip(question.audio, signal);
       if (signal.aborted) break;
 
-      // 2) 재생이 끝난 뒤에만 마이크를 켠다. "다 말했어요" · 60초 · 닫기 중 먼저 오는 것까지 듣는다
-      const ended = listenForAnswer(hooks);
-      await startRecording(hooks.onLevel);
+      // 2) 재생이 끝난 뒤에만 마이크를 켠다. 말 끝 · "다 말했어요" · 60초 · 닫기 중 먼저 오는 것까지 듣는다
+      const listening = listenForAnswer(hooks);
+      await startRecording(listening.onLevel);
       hooks.onPhase({ kind: 'listening', text: question.text, retry: attempt === 2, progress });
-      await ended;
+      await listening.ended;
       if (signal.aborted) break;
       const audio = await stopRecording();
 
@@ -102,10 +100,11 @@ export async function runCall(sessionId: string, hooks: CallHooks): Promise<Call
 }
 
 /**
- * 대답이 끝나는 때를 기다린다: "다 말했어요" · 60초 · 닫기 중 먼저 오는 것.
- * 말 끝 자동 감지(03 §9.2 "약 2초")는 PC에서 말 없이도 넘어가는 문제가 있어 실기기 조정 뒤 따로 넣는다.
+ * 대답이 끝나는 때를 기다린다 (03 §9.2).
+ * 마이크 입력 크기로 말 끝을 보고(endpoint.ts), "다 말했어요" · 60초 · 닫기도 함께 기다린다. 먼저 오는 것으로 끝난다.
  */
-function listenForAnswer(hooks: CallHooks): Promise<void> {
+function listenForAnswer(hooks: CallHooks): { onLevel: (level: number) => void; ended: Promise<void> } {
+  const detector = createEndpointDetector(Date.now());
   let finish: () => void = () => {};
   const ended = new Promise<void>((resolve) => {
     finish = resolve;
@@ -118,7 +117,14 @@ function listenForAnswer(hooks: CallHooks): Promise<void> {
     window.clearTimeout(maxTimer);
     hooks.signal.removeEventListener('abort', finish);
   });
-  return ended;
+
+  return {
+    onLevel(level) {
+      hooks.onLevel(level);
+      if (detector.push(level, Date.now())) finish();
+    },
+    ended,
+  };
 }
 
 /**
