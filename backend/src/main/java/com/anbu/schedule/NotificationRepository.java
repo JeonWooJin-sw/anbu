@@ -4,6 +4,10 @@ import com.anbu.common.contract.Category;
 import com.anbu.common.contract.NotificationType;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -15,6 +19,17 @@ class NotificationRepository {
 
     NotificationRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+    }
+
+    /** 주어진 세션 중 알림 기록이 있는 세션. */
+    Set<UUID> findSessionIds(Collection<UUID> sessionIds) {
+        if (sessionIds.isEmpty()) {
+            return Set.of();
+        }
+        String marks = String.join(",", Collections.nCopies(sessionIds.size(), "?"));
+        return new HashSet<>(jdbc.queryForList(
+                "SELECT DISTINCT session_id FROM notifications WHERE session_id IN (" + marks + ")",
+                UUID.class, sessionIds.toArray()));
     }
 
     /**

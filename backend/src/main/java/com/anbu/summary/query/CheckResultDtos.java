@@ -20,4 +20,10 @@ final class CheckResultDtos {
         /** {@code audioUrl}은 녹음 임시 URL(3주차) 전까지 null. */
         record AnswerView(Category category, String question, String answer, QuestionResult result, String audioUrl) {}
     }
+
+    /** 기간별 안부 이력 조회 응답 (openapi `getCheckHistory`). 세션이 있는 날만 날짜 오름차순으로 담는다. */
+    record CheckHistoryResponse(List<Item> items) {
+
+        record Item(LocalDate date, SessionStatus status, SessionResult result, String oneLine, boolean alertSent) {}
+    }
 }
