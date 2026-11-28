@@ -14,6 +14,7 @@ import com.anbu.aiadapter.api.TtsProvider;
 import com.anbu.analysis.api.AnswerAnalyzer;
 import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
+import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.SystemAudio;
@@ -375,6 +376,35 @@ class ElderDialogApiTest {
     }
 
     @Test
+    void 진행_중_세션의_통화_시작은_답이_끝나지_않은_첫_질문을_돌려준다() throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.IN_PROGRESS);
+        insertQuestion(sessionId, 1, Category.SLEEP, "어젯밤 잠은 잘 주무셨어요?", null);
+        insertQuestion(sessionId, 2, Category.MEAL, "오늘 식사는 하셨어요?", null);
+        insertQuestion(sessionId, 3, Category.PAIN, "아프거나 불편한 곳이 있으세요?", null);
+
+        // 2번까지 답했으면 3번
+        insertAnswer(sessionId, 1, 1, NextAction.QUESTION);
+        insertAnswer(sessionId, 2, 1, NextAction.QUESTION);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalQuestions").value(3))
+                .andExpect(jsonPath("$.question.no").value(3));
+
+        // 3번의 마지막 시도가 RETRY면 3번을 다시 묻는다
+        insertAnswer(sessionId, 3, 1, NextAction.RETRY);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.question.no").value(3));
+
+        // 모두 답했으면 마지막 질문
+        insertAnswer(sessionId, 3, 2, NextAction.END);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.question.no").value(3));
+    }
+
+    @Test
     void 재질문_멱등_재전송과_전체_응답_후_COMPLETED_종료() throws Exception {
         LinkedElder elder = createLinkedElder();
         UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
@@ -703,6 +733,13 @@ class ElderDialogApiTest {
                 INSERT INTO session_questions (session_id, no, category, text, source, audio_key)
                 VALUES (?, ?, ?, ?, 'LLM', ?)""",
                 sessionId, no, category.name(), text, audioKey);
+    }
+
+    private void insertAnswer(UUID sessionId, int questionNo, int attempt, NextAction next) {
+        jdbc.update("""
+                INSERT INTO answers (session_id, question_no, attempt, recording_key, transcript, answer, risk, next, created_at)
+                VALUES (?, ?, ?, 'recording', '', 'POSITIVE', false, ?, ?)""",
+                sessionId, questionNo, attempt, next.name(), NOW.atOffset(ZoneOffset.UTC));
     }
 
     private static byte[] stored(String name) throws Exception {
