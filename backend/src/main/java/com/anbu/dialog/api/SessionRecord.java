@@ -23,6 +23,9 @@ public record SessionRecord(UUID sessionId, SessionStatus status, SessionResult 
      * @param question   실제로 물은 질문 문장
      * @param transcript 대답 원문 (재질문 뒤 마지막 시도의 전사)
      * @param result     질문별 판정 (judge 결과). 판정 전이면 null
+     * @param recordingKey 대답 녹음 S3 키 (재질문 뒤 마지막 시도). 없으면 null
+     * @param audioKey   질문 음성 S3 키. 음성 없이 자막만 보낸 질문이면 null
      */
-    public record Answer(int no, Category category, String question, String transcript, QuestionResult result) {}
+    public record Answer(int no, Category category, String question, String transcript, QuestionResult result,
+                         String recordingKey, String audioKey) {}
 }

@@ -13,6 +13,7 @@ import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.GeneratedQuestion;
 import com.anbu.question.api.QuestionGenerator;
 import com.anbu.question.api.QuestionRequest;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -118,5 +119,10 @@ class DialogSessionService implements DialogApi {
     @Override
     public Optional<SessionRecord> getSession(UUID sessionId) {
         return records.findSession(sessionId);
+    }
+
+    @Override
+    public Optional<String> getTemporaryAudioUrl(String audioKey, Duration validFor) {
+        return audioStorage.temporaryUrl(audioKey, validFor);
     }
 }

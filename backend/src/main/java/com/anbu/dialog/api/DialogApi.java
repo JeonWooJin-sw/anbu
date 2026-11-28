@@ -1,6 +1,7 @@
 package com.anbu.dialog.api;
 
 import com.anbu.common.contract.SessionStatus;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -58,4 +59,12 @@ public interface DialogApi {
 
     /** 세션 하나의 기록. 대화 요약 생성에 쓴다. 없으면 비어 있다. */
     Optional<SessionRecord> getSession(UUID sessionId);
+
+    /**
+     * 저장된 음성(질문 음성 · 대답 녹음)의 임시 다운로드 주소. {@link SessionRecord.Answer}의 키로 만든다.
+     * 키가 비었거나 녹음 버킷이 정해져 있지 않으면(로컬 폴더 저장) 비어 있다.
+     *
+     * @param validFor 주소가 유효한 시간
+     */
+    Optional<String> getTemporaryAudioUrl(String audioKey, Duration validFor);
 }

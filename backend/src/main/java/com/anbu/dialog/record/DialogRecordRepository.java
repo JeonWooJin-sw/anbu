@@ -105,7 +105,8 @@ public class DialogRecordRepository {
 
     private List<SessionRecord.Answer> findSessionAnswers(UUID sessionId) {
         return jdbc.query("""
-                SELECT DISTINCT ON (sq.no) sq.no, sq.category, sq.text, a.transcript, sq.result
+                SELECT DISTINCT ON (sq.no) sq.no, sq.category, sq.text, a.transcript, sq.result,
+                       a.recording_key, sq.audio_key
                 FROM session_questions sq
                 JOIN answers a ON a.session_id = sq.session_id AND a.question_no = sq.no
                 WHERE sq.session_id = ? AND a.answer IS NOT NULL
@@ -115,7 +116,9 @@ public class DialogRecordRepository {
                         Category.valueOf(rs.getString("category")),
                         rs.getString("text"),
                         Objects.requireNonNullElse(rs.getString("transcript"), ""),
-                        enumOrNull(rs.getString("result"), QuestionResult.class)),
+                        enumOrNull(rs.getString("result"), QuestionResult.class),
+                        rs.getString("recording_key"),
+                        rs.getString("audio_key")),
                 sessionId);
     }
 
