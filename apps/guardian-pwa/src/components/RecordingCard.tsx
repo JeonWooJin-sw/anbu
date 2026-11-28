@@ -1,5 +1,5 @@
-// G-10 ④ 대답 녹음 듣기 (03 §9.5 ④) — 질문별 녹음(answers[].audioUrl)을 순서대로 이어서 재생한다.
-// 녹음은 통화가 끝나고 48시간 뒤 지워지고 그 뒤로는 audioUrl이 null이다(NFR-12) → "녹음은 지워졌어요".
+// G-10 ④ 질문·대답 음성 듣기 (03 §9.5 ④) — 질문마다 질문 음성(questionAudioUrl) → 대답 녹음(audioUrl) 순서로 이어서 재생한다.
+// 음성은 통화가 끝나고 48시간 뒤 지워지고 그 뒤로는 두 주소 모두 null이다(NFR-12) → "녹음은 지워졌어요".
 // 재생할 수 없는 녹음은 건너뛴다. 화면을 나가면 멈춘다.
 import { useEffect, useRef, useState } from 'react';
 import type { CheckResult } from '../api/client';
@@ -20,7 +20,7 @@ function keepNote(startedAt: string | null, durationSec: number | null): string 
 }
 
 export function RecordingCard({ answers, startedAt, durationSec }: Props) {
-  const urls = answers.flatMap((a) => (a.audioUrl ? [a.audioUrl] : []));
+  const urls = answers.flatMap((a) => [a.questionAudioUrl, a.audioUrl].filter((u): u is string => !!u));
   const audio = useRef<HTMLAudioElement | null>(null);
   const [index, setIndex] = useState<number | null>(null); // 재생 중인 녹음 순번. null = 멈춤
 
