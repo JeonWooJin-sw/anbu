@@ -52,14 +52,13 @@ export const Disease = {
 } as const;
 export type Disease = (typeof Disease)[keyof typeof Disease];
 
-/** 질문 카테고리 8종 (03-spec.md §1.3, §2) */
+/** 질문 카테고리 7종 (03-spec.md §1.3, §2) */
 export const Category = {
   SLEEP: 'SLEEP',
   MEAL: 'MEAL',
   PAIN: 'PAIN',
   MEDICATION: 'MEDICATION',
   MOOD: 'MOOD',
-  MEMORY: 'MEMORY',
   DISEASE: 'DISEASE',
   CUSTOM: 'CUSTOM',
 } as const;

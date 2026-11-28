@@ -3,14 +3,13 @@
 // 다시 만들기: cd backend && ./gradlew generateContractEnums
 package com.anbu.common.contract;
 
-/** 질문 카테고리 8종 (03-spec.md §1.3, §2) */
+/** 질문 카테고리 7종 (03-spec.md §1.3, §2) */
 public enum Category {
     SLEEP,
     MEAL,
     PAIN,
     MEDICATION,
     MOOD,
-    MEMORY,
     DISEASE,
     CUSTOM
 }

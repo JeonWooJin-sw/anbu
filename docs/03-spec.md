@@ -62,7 +62,7 @@
 | 응답 분류 `answer` | `POSITIVE` / `NEGATIVE` / `UNCONFIRMED` | 상태 좋음 / 나쁨 / 판단 어려움 |
 | 다음 동작 `next` | `QUESTION` / `RETRY` / `END` | 다음 질문 / 같은 질문 다시 / 끝 |
 | 지병 `diseases[]` | `HYPERTENSION` / `DIABETES` / `ARTHRITIS` | 고혈압 / 당뇨 / 관절염 (최소 1개 이상 선택) |
-| 질문 카테고리 `category` | `SLEEP` / `MEAL` / `PAIN` / `MEDICATION` / `MOOD` / `MEMORY` / `DISEASE` / `CUSTOM` | 잠 / 식사 / 통증 / 복약 / 기분 / 기억 / 질병 맞춤 / 직접 질문 |
+| 질문 카테고리 `category` | `SLEEP` / `MEAL` / `PAIN` / `MEDICATION` / `MOOD` / `DISEASE` / `CUSTOM` | 잠 / 식사 / 통증 / 복약 / 기분 / 질병 맞춤 / 직접 질문 |
 
 판정·분류 값 중 정의가 비어 있는 부분은 [open-judgment-values.md](open-judgment-values.md)에 모아 두었다.
 

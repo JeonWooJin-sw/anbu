@@ -618,8 +618,8 @@ components:
       items: { type: string }
     TotalQuestions:
       type: integer
-      minimum: 7
-      description: 기본 6 + 질병 맞춤(선택한 병 수) + 직접 질문(등록한 수)
+      minimum: 6
+      description: 기본 5 + 질병 맞춤(선택한 병 수) + 직접 질문(등록한 수)
 
     ElderSummary:
       type: object

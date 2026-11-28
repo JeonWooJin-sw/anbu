@@ -327,7 +327,7 @@ export interface components {
         Medications: string[];
         /** @description 직접 질문 (보호자가 쓴 문장 그대로 묻는다, 최대 5개, 등록 순) */
         CustomQuestions: string[];
-        /** @description 기본 6 + 질병 맞춤(선택한 병 수) + 직접 질문(등록한 수) */
+        /** @description 기본 5 + 질병 맞춤(선택한 병 수) + 직접 질문(등록한 수) */
         TotalQuestions: number;
         ElderSummary: {
             elderId: components["schemas"]["Uuid"];
@@ -478,10 +478,10 @@ export interface components {
          */
         NextAction: "QUESTION" | "RETRY" | "END";
         /**
-         * @description 질문 카테고리 8종 (03-spec.md §1.3, §2)
+         * @description 질문 카테고리 7종 (03-spec.md §1.3, §2)
          * @enum {unknown}
          */
-        Category: "SLEEP" | "MEAL" | "PAIN" | "MEDICATION" | "MOOD" | "MEMORY" | "DISEASE" | "CUSTOM";
+        Category: "SLEEP" | "MEAL" | "PAIN" | "MEDICATION" | "MOOD" | "DISEASE" | "CUSTOM";
         /**
          * @description 질문별 판정 결과 (03-spec.md §1.3)
          * @enum {unknown}
