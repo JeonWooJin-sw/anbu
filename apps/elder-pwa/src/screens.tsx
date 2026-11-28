@@ -16,8 +16,8 @@ export function Loading() {
   );
 }
 
-/** E-05 대기. 푸시가 아직 없어서 [다시 확인]으로 새 세션을 찾는다 */
-export function Idle({ onRefresh }: { onRefresh: () => void }) {
+/** E-05 대기. 새 안부는 App이 저절로 확인한다(앱으로 돌아올 때 · 알림이 올 때) */
+export function Idle() {
   return (
     <main className="screen">
       <header className="brand">
@@ -27,9 +27,6 @@ export function Idle({ onRefresh }: { onRefresh: () => void }) {
       <p className="title">{'지금은 안부 전화가\n없어요'}</p>
       <div className="fill" />
       <div className="buttons">
-        <Button size="lg" icon={<Icon name="arrow-clockwise" size={32} />} onClick={onRefresh}>
-          다시 확인
-        </Button>
         <CallGuardian variant="secondary" />
       </div>
     </main>
