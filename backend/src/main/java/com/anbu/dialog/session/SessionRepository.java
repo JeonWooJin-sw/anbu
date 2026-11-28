@@ -50,6 +50,11 @@ class SessionRepository {
                 .stream().findFirst().map(SessionStatus::valueOf);
     }
 
+    boolean existsForElder(UUID sessionId, UUID elderId) {
+        return !jdbc.queryForList("SELECT 1 FROM sessions WHERE id = ? AND elder_id = ?", Integer.class, sessionId, elderId)
+                .isEmpty();
+    }
+
     void updateStatus(UUID sessionId, SessionStatus from, SessionStatus to) {
         jdbc.update("UPDATE sessions SET status = ? WHERE id = ? AND status = ?", to.name(), sessionId, from.name());
     }

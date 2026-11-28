@@ -154,6 +154,57 @@
   align-self: stretch;
   padding: 14px 2px 0 4px;
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* E-07 닫기 (03 §9.2 ②) */
+.close-button {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+/* 닫기 확인: 화면 아래에서 올라오는 상자 */
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(25, 31, 40, 0.5);
+}
+
+.confirm-box {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 480px;
+  padding: 28px 20px 20px;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-bg);
+}
+
+/* E-06b 나중에 받기 */
+.postpone-button {
+  margin-top: 18px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--font-size-22);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
 }
 
 .voice-pill {
@@ -346,11 +397,12 @@
   gap: 6px;
 }
 
+/* 높이는 마이크 입력 크기로 정한다 (screens.tsx Bars) */
 .bar {
   width: 6px;
   border-radius: 3px;
   background: var(--color-primary);
-  animation: pulse 1s ease-in-out infinite alternate;
+  transition: height 0.1s linear;
 }
 
 /* ── E-11 종료 · E-12 오류 가운데 원 ── */
@@ -373,6 +425,11 @@
   color: var(--color-text-muted);
 }
 
+/* E-09 보호자에게 알렸어요: 초록 종 */
+.badge.muted.alert {
+  color: var(--color-primary-icon);
+}
+
 @keyframes spin {
   to {
     transform: rotate(360deg);
@@ -385,17 +442,14 @@
   }
 }
 
-@keyframes pulse {
-  to {
-    transform: scaleY(0.4);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .spinner,
-  .typing,
-  .bar {
+  .typing {
     animation: none;
+  }
+
+  .bar {
+    transition: none;
   }
 }
 

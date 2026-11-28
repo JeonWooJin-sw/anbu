@@ -64,6 +64,10 @@ anbu:
     provider: ${ANBU_SCHEDULE_PROVIDER:local}
     # 알림 뒤 응답 확인까지 기다리는 시간. 첫 알림 → 재알림, 재알림 → 미응답 확정에 같이 쓴다 (03 §4.1)
     check-delay: 10m
+    # 나중에 받기 뒤 다시 알리기까지 기다리는 시간. 그 재알림 뒤 check-delay가 지나면 미응답 확정 (03 §4.1)
+    postpone-delay: 30m
+    # 통화 중 마지막 대답 뒤 이만큼 대답이 없으면 끊긴 통화로 보고 답한 데까지 판정해 닫는다 (NFR-06)
+    call-idle-limit: 10m
     # provider=aws일 때만 쓴다. 값은 인프라가 서버 환경변수로 넣는다 (자격 증명·리전은 EC2 역할, package-info 참고)
     aws:
       queue-url: ${ANBU_SCHEDULE_AWS_QUEUE_URL:}       # 신호 큐 주소 (서버가 받는다)

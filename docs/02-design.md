@@ -267,7 +267,7 @@ flowchart LR
 | `answers` | 음성 대화 (BE-A) | `session_id`, `question_no`, `attempt`, `recording_key`, `transcript`, `answer`, `risk`, `next`, `created_at` | `(session_id, question_no, attempt)` | `(session_id, question_no)` → `session_questions` |  | 기본 키 `(session_id, question_no, attempt)` → 같은 요청이 다시 오면 저장된 `next`로 같은 응답을 돌려준다. 분석이 실패하면 `answer` 없이 녹음 위치만 남고, 다시 온 요청에서도 실패하면 `UNCONFIRMED`로 채운다 |
 | `summaries` | 대화 요약 (생성 BE-A · 조회 BE-B) | `session_id`, `one_line`, `summary`, `created_at` | `session_id` | `session_id` → `sessions` |  | 세션 종료 뒤 비동기로 채운다 (I-05) |
 | `notifications` | 일정·알림 (BE-B) | `id`, `session_id`, `elder_id`, `type`, `rule`(`R-01` 등), `category`, `message`, `sent_at` | `id` | `session_id` → `sessions` | `(session_id, rule, category)` | `(session_id, rule, category)` 유일 → 같은 알림은 한 번만 간다. `category`가 없는 알림(R-10)도 막도록 NULL을 같은 값으로 본다. 보내기 전에 먼저 남기고, 이미 있으면 보내지 않는다 |
-| `session_reminders` | 일정·알림 (BE-B) | `session_id`, `notified_at`(정시 첫 안부 알림), `reminded_at`(재알림) | `session_id` | `session_id` → `sessions` |  | 같은 신호가 두 번 와도 고령자 알림 · 재알림이 한 번만 가게 한다. 나중에 받기 시각도 이 테이블에 더한다 (이슈 #91, 기획서와 다른 점) |
+| `session_reminders` | 일정·알림 (BE-B) | `session_id`, `notified_at`(정시 첫 안부 알림, 즉시 안부 세션은 비어 있음), `reminded_at`(재알림), `postponed_at`(나중에 받기), `remind_at`(다시 알릴 시각), `postpone_reminded_at`(나중에 받기 재알림) | `session_id` | `session_id` → `sessions` |  | 같은 신호가 두 번 와도 고령자 알림 · 재알림이 한 번만 가게 하고, 나중에 받기를 세션당 한 번만 남긴다 (이슈 #91, 기획서와 다른 점) |
 
 PK · FK · 유일 칸의 "BE-B 확인"은 담당자가 정해 채운다. 실제 정의(타입 · 제약 · 인덱스)는 마이그레이션 SQL(`backend/src/main/resources/db/migration/{모듈}/`)이 기준이고, 이 표와 다르게 만들면 같은 PR에서 이 표를 고친다.
 
@@ -294,7 +294,8 @@ erDiagram
 |---|---|---|
 | `recordings/{elderId}/{sessionId}/{questionNo}-{attempt}.webm` | 대답 녹음 원본 | 수명 주기 규칙으로 2일 뒤 만료 |
 | `question-audio/{sessionId}/{no}.mp3` | 세션을 열 때 만든 질문 음성 | 수명 주기 규칙으로 2일 뒤 만료 |
-| `system-audio/{이름}.mp3` | 고정 안내 음성(재질문 안내, 위험 종료 안내) | 만료 없음 |
+
+**고정 안내 · 대체 문장 음성**: 재질문 안내, 위험 종료 안내, 대체 문장 9개(기본 6 · 지병 3)의 음성은 S3가 아니라 백엔드 앱 리소스 `backend/src/main/resources/system-audio/{이름}.mp3`에 미리 만들어 넣고 서버가 그대로 읽어 보낸다(서버가 새로 합성하지 않는다). 문장을 고치면 이 파일도 같은 목소리·속도(`Chirp 3 HD`, `speakingRate = 0.85`)로 다시 만들어 바꾼다. 약 이름이 들어간 대체 문장과 직접 질문은 미리 만들 수 없어 세션을 열 때 합성한다.
 
 **음성 48시간 삭제 (Q-24 제안)**: 서버는 통화 종료 48시간 뒤부터 녹음 임시 URL을 내주지 않는다(`audioUrl: null`). S3 수명 주기는 일 단위라 실제 삭제는 그보다 늦을 수 있으므로 "접근 차단은 48시간, 물리 삭제는 최대 72시간"으로 적는다.
 

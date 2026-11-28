@@ -29,6 +29,9 @@ public interface DialogApi {
      */
     SessionStatus getSessionStatus(UUID sessionId);
 
+    /** 이 세션이 이 고령자의 것인지. 없는 세션이면 false. 일정·알림이 나중에 받기 요청을 확인할 때 쓴다. */
+    boolean isSessionOf(UUID sessionId, UUID elderId);
+
     /**
      * 미응답(`NO_ANSWER`)으로 기록한다 (R-10 확정 때).
      * 통화가 이미 시작됐거나 끝난 세션이면 바꾸지 않는다 (03 §4.1 "이미 통화가 시작됐거나 끝난 세션이면 아무것도 하지 않는다").
@@ -46,6 +49,12 @@ public interface DialogApi {
      * 하루에 세션이 여럿이면(즉시 안부 시작) 그날 마지막 세션이 그날 결과다 (02 §5.3).
      */
     Optional<SessionRecord> getLastSessionOn(UUID elderId, LocalDate date);
+
+    /**
+     * 기간(Asia/Seoul, 양 끝 포함) 안의 날짜별 마지막 세션의 상태와 판정. 기간별 이력 조회에 쓴다.
+     * 날짜 오름차순이고, 세션이 없는 날은 목록에 없다. 대답은 담지 않는다.
+     */
+    List<DayStatus> getDayStatuses(UUID elderId, LocalDate from, LocalDate to);
 
     /** 세션 하나의 기록. 대화 요약 생성에 쓴다. 없으면 비어 있다. */
     Optional<SessionRecord> getSession(UUID sessionId);

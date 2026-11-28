@@ -1,13 +1,15 @@
 // G-09 홈 — 오늘 안부 상태(02 §6.1: 예정 · 진행 중 · 완료 · 부분 완료 · 미응답)와 오늘 판정.
 // 상태는 고령자 목록(GET /elders), 한 줄 요약 · 질문별 판정은 그날 결과(GET /checks?date=)에서 읽는다.
 // 하루짜리 주의는 알림 없이 화면에만 보이므로(01 FR-15) 오늘 판정을 홈에 표시한다. 문구 · 색은 안부 상세와 같다(03 §9.5 ⑥).
-// 이번 범위 밖: 이번 주 줄(기간별 이력 API 미구현), 진행 중 "N개 중 M개", 미응답 [전화하기], 아래 탭.
+// 진행 점 · "N개 중 M개"의 전체 수는 설정의 totalQuestions, 답한 수는 오늘 결과의 대답 수다.
+// 이번 범위 밖: 이번 주 줄(기간별 이력 API 미구현), 미응답 [전화하기].
 import { Button, Icon } from '@anbu/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { guardianApi, type CheckResult, type ElderList } from '../api/client';
-import { SessionStatus } from '../api/generated/enums';
+import { QuestionResult, SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
+import { TabBar } from '../components/TabBar';
 import { answerVerdict, bySeverity, CATEGORY_LABEL, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatCallTime } from '../setup/Step4CallTime';
@@ -23,13 +25,19 @@ const SUMMARY_WAIT_MS = 60_000;
 const PREVIEW = 3;
 
 const isDone = (s: SessionStatus) => s === SessionStatus.COMPLETED || s === SessionStatus.PARTIAL;
+type Answer = CheckResult['answers'][number];
+/** 묻지 못했거나 알아듣지 못한 질문(전사 없는 미확인)은 한 줄로 묶는다 (목업 G-09f) */
+const isUnheard = (a: Answer) => a.result === QuestionResult.UNCONFIRMED && !a.answer.trim();
+/** "8개 중 3개". 전체 수를 모르면 '' */
+const ofTotal = (answered: number, total: number | null) => (total ? `${total}개 중 ${answered}개` : '');
 /** 어제 한국 날짜 'YYYY-MM-DD' (한국은 서머타임이 없어 24시간을 빼면 된다) */
 const seoulYesterday = () => seoulToday(new Date(Date.now() - 24 * 60 * 60 * 1000));
 
 export function HomePage() {
   const navigate = useNavigate();
   const [elder, setElder] = useState<Elder | null | undefined>(undefined); // undefined = 불러오는 중, null = 없음
-  const [today, setToday] = useState<CheckResult | null>(null); // 완료 · 부분 완료일 때만
+  const [today, setToday] = useState<CheckResult | null>(null); // 진행 중 · 완료 · 부분 완료일 때만
+  const [total, setTotal] = useState<number | null>(null); // 설정의 질문 수
   const [yesterday, setYesterday] = useState<CheckResult | null>(null); // 안부 전일 때만
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -55,14 +63,17 @@ export function HomePage() {
 
     // 결과는 덧붙이는 정보라, 실패해도 홈은 목록만으로 그대로 보인다
     const { elderId, todayStatus } = found;
-    const [t, y] = await Promise.all([
-      isDone(todayStatus) ? guardianApi.getCheckResult(elderId, seoulToday()).catch(() => null) : null,
-      todayStatus === SessionStatus.WAITING
+    const started = isDone(todayStatus) || todayStatus === SessionStatus.IN_PROGRESS;
+    const [t, y, s] = await Promise.all([
+      started ? guardianApi.getCheckResult(elderId, seoulToday()).catch(() => null) : null,
+      todayStatus === SessionStatus.WAITING || todayStatus === SessionStatus.IN_PROGRESS
         ? guardianApi.getCheckResult(elderId, seoulYesterday()).catch(() => null)
         : null,
+      guardianApi.getSettings(elderId).catch(() => null),
     ]);
     setToday(t);
     setYesterday(y);
+    if (s) setTotal(s.totalQuestions);
   }, [fail]);
 
   useEffect(() => {
@@ -98,31 +109,26 @@ export function HomePage() {
     }
   };
 
-  const logout = () => {
-    guardianApi.logout();
-    currentElderId.clear();
-    navigate('/login', { replace: true });
-  };
-
   if (elder === null) return <Navigate to="/setup/1" replace />;
 
   const status = elder?.todayStatus;
-  const showYesterday = status === SessionStatus.WAITING && yesterday && yesterday.status !== SessionStatus.WAITING;
+  const showYesterday =
+    (status === SessionStatus.WAITING || status === SessionStatus.IN_PROGRESS) &&
+    yesterday &&
+    yesterday.status !== SessionStatus.WAITING;
   const showNext = elder?.linked && elder.callTime && status && (isDone(status) || status === SessionStatus.NO_ANSWER);
 
   return (
     <main className="page home">
       <header className="home-header">
         <h1>{elder?.name ?? ''}</h1>
-        <button type="button" className="text-button" onClick={logout}>
-          로그아웃
-        </button>
       </header>
       <div className="home-body">
         {elder && (
           <TodayCard
             elder={elder}
             today={today}
+            total={total}
             busy={busy}
             onRingNow={ringNow}
             onLink={() => navigate('/link')}
@@ -134,6 +140,14 @@ export function HomePage() {
           <p className="form-error" role="alert">
             {error}
           </p>
+        )}
+        {elder && !elder.linked && elder.callTime && (
+          <section className="card next-card">
+            <div className="next-text">
+              <p className="card-meta">첫 안부</p>
+              <p className="card-title">연결하면 {formatCallTime(elder.callTime)}</p>
+            </div>
+          </section>
         )}
         {showYesterday && <YesterdayCard result={yesterday} onOpen={() => navigate(`/result/${yesterday.date}`)} />}
         {showNext && elder.callTime && (
@@ -150,6 +164,7 @@ export function HomePage() {
           </section>
         )}
       </div>
+      <TabBar />
     </main>
   );
 }
@@ -157,6 +172,7 @@ export function HomePage() {
 interface TodayCardProps {
   elder: Elder;
   today: CheckResult | null;
+  total: number | null;
   busy: boolean;
   onRingNow: () => void;
   onLink: () => void;
@@ -164,7 +180,7 @@ interface TodayCardProps {
 }
 
 /** 오늘 상태 카드 — 연결 전 / 예정 / 진행 중 / 완료 · 부분 완료 / 미응답 */
-function TodayCard({ elder, today, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
+function TodayCard({ elder, today, total, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
   if (!elder.linked) {
     return (
       <section className="card">
@@ -178,19 +194,29 @@ function TodayCard({ elder, today, busy, onRingNow, onLink, onDetail }: TodayCar
   switch (elder.todayStatus) {
     case SessionStatus.COMPLETED:
     case SessionStatus.PARTIAL:
-      return <DoneCard elder={elder} today={today} onDetail={onDetail} />;
+      return <DoneCard elder={elder} today={today} total={total} onDetail={onDetail} />;
 
-    case SessionStatus.IN_PROGRESS:
+    case SessionStatus.IN_PROGRESS: {
+      // G-09e: 진행 점이 5초마다 찬다 (위 다시 불러오기)
+      const answered = today?.answers.length ?? 0;
       return (
         <section className="card">
           <p className="card-meta" data-tone="normal">
             <span className="status-dot" />
-            진행 중
+            진행 중{total ? ` · ${ofTotal(answered, total)}` : ''}
           </p>
           <h2 className="card-title">지금 대답하고 계세요</h2>
           <p className="card-sub">끝나면 바로 정리해 드려요</p>
+          {total ? (
+            <span className="progress-dots" aria-hidden="true">
+              {Array.from({ length: total }, (_, i) => (
+                <span key={i} className="progress-dot" data-done={i < answered} />
+              ))}
+            </span>
+          ) : null}
         </section>
       );
+    }
 
     case SessionStatus.NO_ANSWER:
       return (
@@ -227,22 +253,42 @@ function TodayCard({ elder, today, busy, onRingNow, onLink, onDetail }: TodayCar
   }
 }
 
-/** 완료 · 부분 완료 (G-09 · G-09f): 시각 · 길이, 오늘 판정, 한 줄 요약, 살펴볼 질문 3개 */
-function DoneCard({ elder, today, onDetail }: { elder: Elder; today: CheckResult | null; onDetail: () => void }) {
+interface DoneCardProps {
+  elder: Elder;
+  today: CheckResult | null;
+  total: number | null;
+  onDetail: () => void;
+}
+
+/**
+ * 완료 · 부분 완료 (G-09 · G-09f): 시각 · 길이, 오늘 판정, 한 줄 요약, 살펴볼 질문 3개.
+ * 부분 완료는 "N개 중 M개 답하셨어요"를 제목으로, 묻지 못한 · 알아듣지 못한 질문은 한 줄로 묶는다.
+ */
+function DoneCard({ elder, today, total, onDetail }: DoneCardProps) {
   const partial = elder.todayStatus === SessionStatus.PARTIAL;
   const verdict = elder.todayResult ? RESULT_LABEL[elder.todayResult] : null;
   const answers = today?.answers ?? [];
-  const title = today?.oneLine ?? elder.todayOneLine ?? (partial ? '중간에 끝났어요' : '오늘 안부를 마쳤어요');
+  const oneLine = today?.oneLine ?? elder.todayOneLine;
+  const answeredCount = answers.filter((a) => !isUnheard(a)).length;
+  const counted = partial && today && total ? ofTotal(answeredCount, total) : '';
+  const title = counted ? `${counted} 답하셨어요` : (oneLine ?? (partial ? '중간에 끝났어요' : '오늘 안부를 마쳤어요'));
+
+  const rows = partial ? answers.filter((a) => !isUnheard(a)) : answers;
+  const unheard = partial ? answers.filter(isUnheard).map((a) => CATEGORY_LABEL[a.category].label) : [];
+  const notAsked = partial && total ? Math.max(0, total - answers.length) : 0;
+  if (notAsked > 0) unheard.push(`묻지 못한 ${notAsked}개`);
 
   return (
     <section className="card">
       <p className="card-meta" data-tone={partial ? undefined : 'normal'}>
         <Icon name={partial ? 'clock' : 'check-circle-fill'} size={16} />
         {partial ? '부분 완료' : '완료'}
+        {counted && ` · ${counted}`}
         {today?.startedAt && ` · ${formatClock(today.startedAt)}`}
         {today?.durationSec != null && ` · ${formatDuration(Math.max(1, Math.round(today.durationSec / 60)))}`}
       </p>
       <h2 className="card-title">{title}</h2>
+      {counted && oneLine && <p className="card-sub">{oneLine}</p>}
       {verdict && (
         <span className="verdict" data-tone={verdict.tone}>
           {verdict.tone === 'danger' && <Icon name="warning-circle-fill" size={16} />}
@@ -253,7 +299,7 @@ function DoneCard({ elder, today, onDetail }: { elder: Elder; today: CheckResult
       {answers.length > 0 ? (
         <>
           <ul className="home-answers">
-            {bySeverity(answers)
+            {bySeverity(rows)
               .slice(0, PREVIEW)
               .map((a, i) => {
                 const c = CATEGORY_LABEL[a.category];
@@ -271,6 +317,17 @@ function DoneCard({ elder, today, onDetail }: { elder: Elder; today: CheckResult
                   </li>
                 );
               })}
+            {unheard.length > 0 && (
+              <li>
+                <span className="answer-icon">
+                  <Icon name="info" size={18} />
+                </span>
+                <span className="home-answer-category">{unheard.join(' · ')}</span>
+                <span className="verdict" data-tone="unconfirmed">
+                  {RESULT_LABEL[QuestionResult.UNCONFIRMED].label}
+                </span>
+              </li>
+            )}
           </ul>
           <button type="button" className="more-button" onClick={onDetail}>
             {answers.length}개 모두 보기

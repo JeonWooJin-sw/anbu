@@ -1,6 +1,7 @@
 package com.anbu.analysis;
 
 import com.anbu.aiadapter.api.AnswerAnalysis;
+import com.anbu.common.contract.AnswerClassification;
 import com.anbu.aiadapter.api.SttProvider;
 import com.anbu.analysis.api.AnswerAnalyzer;
 import java.util.Locale;
@@ -18,7 +19,12 @@ public class AnswerAnalysisService implements AnswerAnalyzer {
 
     @Override
     public AnswerAnalysis analyzeAnswer(String questionText, byte[] audio, String mimeType) {
-        return stt.transcribeAndClassify(audio, baseMimeType(mimeType), questionText);
+        AnswerAnalysis result = stt.transcribeAndClassify(audio, baseMimeType(mimeType), questionText);
+        // 알아들은 말이 없으면 분류를 믿지 않고 알아듣지 못한 대답으로 본다
+        if (result.transcript() == null || result.transcript().isBlank()) {
+            return new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, result.risk());
+        }
+        return result;
     }
 
     /** 형식이 없으면 계약(openapi 녹음 파트)대로 webm으로 본다. */

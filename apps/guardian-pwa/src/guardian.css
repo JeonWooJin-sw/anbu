@@ -432,28 +432,69 @@
 }
 
 /* ── 4/6 안부 시간 ── */
-.time-picker {
-  height: 48px;
-  border-radius: var(--radius-14);
+/* G-05 시간 휠: 다섯 칸이 보이고 가운데(회색 띠)가 고른 값 */
+.time-wheel {
+  position: relative;
+  height: 220px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  background: var(--color-surface);
-  font-size: var(--font-size-20);
-  font-weight: 700;
 }
 
-.time-picker select {
+.time-wheel::before {
+  content: '';
+  position: absolute;
+  inset: 86px 0 auto;
+  height: 48px;
+  border-radius: var(--radius-14);
+  background: var(--color-surface);
+}
+
+.wheel {
+  position: relative;
+  width: 64px;
   height: 100%;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  appearance: none;
-  font: inherit;
-  text-align: center;
-  color: var(--color-text);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 88px 0;
+  box-sizing: border-box;
+  outline-offset: -2px;
+}
+
+.wheel:first-child {
+  width: 84px;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 44px;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  font-size: var(--font-size-17);
+  color: var(--color-text-disabled);
   cursor: pointer;
+}
+
+.wheel-item[data-distance='1'] {
+  color: var(--color-text-muted);
+}
+
+.wheel-item[data-distance='0'] {
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.time-colon {
+  position: relative;
+  font-size: var(--font-size-20);
+  font-weight: 700;
 }
 
 .summary-pill {
@@ -797,6 +838,145 @@
 
 .yesterday-card > svg {
   color: var(--color-text-disabled);
+}
+
+/* G-09e 진행 점: 답한 만큼 초록 */
+.progress-dots {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.progress-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--color-border);
+}
+
+.progress-dot[data-done='true'] {
+  background: var(--color-primary);
+}
+
+/* ── 아래 탭 (G-09 · G-13). 화면 아래에 붙어 있다 ── */
+.home-body,
+.settings-body {
+  flex: 1;
+}
+
+.tab-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: #fff;
+  box-shadow: inset 0 1px 0 var(--color-surface);
+}
+
+.tab {
+  flex: 1;
+  padding: 8px 0 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+  text-decoration: none;
+}
+
+.tab.active {
+  font-weight: 700;
+  color: var(--color-primary-text);
+}
+
+.tab.active svg {
+  color: var(--color-primary-icon);
+}
+
+/* ── G-13 설정 ── */
+.settings-body {
+  padding: 4px 24px 24px;
+  display: flex;
+  flex-direction: column;
+}
+
+.elder-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--color-surface);
+}
+
+.elder-avatar {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: var(--color-text-muted);
+}
+
+.elder-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.elder-text strong {
+  font-size: var(--font-size-17);
+  letter-spacing: -0.02em;
+}
+
+.elder-text span,
+.settings-group,
+.setting-value {
+  font-size: var(--font-size-14);
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.settings-group {
+  margin: 20px 0 2px;
+}
+
+.setting-row {
+  padding: 12px 0;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.setting-row:disabled {
+  cursor: default;
+}
+
+.setting-label {
+  flex: 1;
+  font-size: var(--font-size-17);
+  letter-spacing: -0.02em;
+}
+
+.setting-row > svg {
+  color: var(--color-text-disabled);
+}
+
+.setting-row.logout {
+  margin-top: 20px;
+  font-size: var(--font-size-17);
+  color: var(--color-text-sub);
 }
 
 .home-notice {

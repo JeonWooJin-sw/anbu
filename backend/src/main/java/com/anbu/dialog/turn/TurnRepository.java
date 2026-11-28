@@ -7,6 +7,7 @@ import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.question.api.QuestionSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -59,13 +60,26 @@ class TurnRepository {
                 TurnRepository::mapSession, sessionId, elderId).stream().findFirst();
     }
 
-    void startSessionIfWaiting(UUID sessionId, Instant startedAt) {
-        jdbc.update("""
+    /** @return 이번에 통화를 시작했으면 true */
+    boolean startSessionIfWaiting(UUID sessionId, Instant startedAt) {
+        return jdbc.update("""
                 UPDATE sessions
                 SET status = ?, started_at = ?
                 WHERE id = ? AND status = ?""",
                 SessionStatus.IN_PROGRESS.name(), startedAt.atOffset(ZoneOffset.UTC),
-                sessionId, SessionStatus.WAITING.name());
+                sessionId, SessionStatus.WAITING.name()) == 1;
+    }
+
+    /** 진행 중인 세션의 마지막 대답 시각(대답이 없으면 시작 시각). 진행 중이 아니면 비어 있다. */
+    Optional<Instant> findLastActivity(UUID sessionId) {
+        return jdbc.query("""
+                SELECT GREATEST(s.started_at, MAX(a.created_at)) AS last_activity
+                FROM sessions s
+                LEFT JOIN answers a ON a.session_id = s.id
+                WHERE s.id = ? AND s.status = ?
+                GROUP BY s.started_at""",
+                (rs, rowNum) -> rs.getObject("last_activity", OffsetDateTime.class).toInstant(),
+                sessionId, SessionStatus.IN_PROGRESS.name()).stream().findFirst();
     }
 
     List<QuestionRow> findQuestions(UUID sessionId) {
@@ -94,6 +108,12 @@ class TurnRepository {
     void updateQuestionAudioKey(UUID sessionId, int no, String audioKey) {
         jdbc.update("UPDATE session_questions SET audio_key = ? WHERE session_id = ? AND no = ?",
                 audioKey, sessionId, no);
+    }
+
+    /** 질문 음성을 만들지 못해 같은 카테고리의 대체 문장과 미리 만든 음성으로 바꾼다. */
+    void replaceQuestionWithFallback(UUID sessionId, int no, String text, String audioKey) {
+        jdbc.update("UPDATE session_questions SET text = ?, source = ?, audio_key = ? WHERE session_id = ? AND no = ?",
+                text, QuestionSource.FALLBACK.name(), audioKey, sessionId, no);
     }
 
     Optional<AnswerRow> findAnswer(UUID sessionId, int questionNo, int attempt) {

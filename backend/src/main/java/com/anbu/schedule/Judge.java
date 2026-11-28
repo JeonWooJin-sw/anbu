@@ -3,7 +3,6 @@ package com.anbu.schedule;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
-import com.anbu.schedule.api.JudgeApi;
 import com.anbu.schedule.api.JudgeRequest;
 import com.anbu.schedule.api.Judgement;
 import com.anbu.schedule.api.Judgement.QuestionJudgement;
@@ -15,10 +14,10 @@ import org.springframework.stereotype.Component;
 
 /**
  * 질문별 · 세션 판정. 규칙은 rules.yaml(question · session)을 따른다. DB · 외부 호출 없음.
- * 보호자 알림(rules.yaml alerts)은 다음 PR에서 붙인다.
+ * 보호자 알림(rules.yaml alerts)은 {@link JudgeService}가 이 결과로 보낸다.
  */
 @Component
-class Judge implements JudgeApi {
+class Judge {
 
     private final JudgeRules rules;
 
@@ -31,7 +30,6 @@ class Judge implements JudgeApi {
         this.rules = rules;
     }
 
-    @Override
     public Judgement judge(JudgeRequest req) {
         List<QuestionJudgement> perQuestion = req.questions().stream()
                 .map(q -> new QuestionJudgement(q.no(), judgeQuestion(q)))

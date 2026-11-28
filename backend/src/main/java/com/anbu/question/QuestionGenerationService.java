@@ -17,6 +17,7 @@ import com.anbu.question.api.GeneratedQuestion;
 import com.anbu.question.api.QuestionGenerator;
 import com.anbu.question.api.QuestionRequest;
 import com.anbu.question.api.QuestionSource;
+import com.anbu.question.api.SystemAudio;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.io.IOException;
 import java.io.InputStream;
@@ -69,10 +70,12 @@ public class QuestionGenerationService implements QuestionGenerator {
     private final String prompt;
     private final Fallbacks fallbacks;
     private final Rules rules;
+    private final SystemAudio systemAudio;
 
-    public QuestionGenerationService(LlmProvider llm, TtsProvider tts) {
+    public QuestionGenerationService(LlmProvider llm, TtsProvider tts, SystemAudio systemAudio) {
         this.llm = llm;
         this.tts = tts;
+        this.systemAudio = systemAudio;
         this.prompt = readResource(PROMPT);
         this.fallbacks = JSON.readValue(readResource(FALLBACKS), Fallbacks.class);
         this.rules = JSON.readValue(readResource(RULES), Rules.class);
@@ -96,8 +99,7 @@ public class QuestionGenerationService implements QuestionGenerator {
             if (followsRules(text)) {
                 questions.add(question(slot.no(), slot.category(), slot.disease(), QuestionSource.LLM, text));
             } else {
-                questions.add(question(slot.no(), slot.category(), slot.disease(), QuestionSource.FALLBACK,
-                        fallback(slot, request.medicationNames())));
+                questions.add(fallbackQuestion(slot, request.medicationNames()));
             }
         }
         for (String custom : request.customQuestions()) {
@@ -151,14 +153,17 @@ public class QuestionGenerationService implements QuestionGenerator {
                 && rules.negativeExpressions().stream().noneMatch(text::contains);
     }
 
-    private String fallback(Slot slot, List<String> medicationNames) {
-        if (slot.disease() != null) {
-            return fallbacks.diseases().get(slot.disease());
+    /** 대체 문장 질문. 약 이름이 들어간 문장만 음성을 합성하고, 나머지는 미리 만든 음성을 쓴다. */
+    private GeneratedQuestion fallbackQuestion(Slot slot, List<String> medicationNames) {
+        if (slot.disease() == null && slot.category() == MEDICATION && !medicationNames.isEmpty()) {
+            return question(slot.no(), slot.category(), null, QuestionSource.FALLBACK,
+                    fallbacks.medicationWithName().replace("{name}", String.join(", ", medicationNames)));
         }
-        if (slot.category() == MEDICATION && !medicationNames.isEmpty()) {
-            return fallbacks.medicationWithName().replace("{name}", String.join(", ", medicationNames));
-        }
-        return fallbacks.categories().get(slot.category());
+        SystemAudio.FallbackQuestion fallback = systemAudio.fallbackQuestion(slot.category(), slot.disease())
+                .orElseThrow();
+        byte[] audio = fallback.audio().length == 0 ? null : fallback.audio();
+        return new GeneratedQuestion(slot.no(), slot.category(), slot.disease(), QuestionSource.FALLBACK,
+                fallback.text(), audio);
     }
 
     /** 음성을 만들지 못하면 audio를 null로 둔다 (음성 대화가 통화 시작 때 다시 만든다, 03-spec §5.1). */
@@ -172,7 +177,7 @@ public class QuestionGenerationService implements QuestionGenerator {
         return new GeneratedQuestion(no, category, disease, source, text, audio);
     }
 
-    private static String readResource(String path) {
+    static String readResource(String path) {
         try (InputStream in = QuestionGenerationService.class.getClassLoader().getResourceAsStream(path)) {
             if (in == null) {
                 throw new IllegalStateException("catalog file not found: " + path);
