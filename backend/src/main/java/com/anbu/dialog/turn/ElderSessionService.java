@@ -103,24 +103,40 @@ class ElderSessionService implements IdleCallApi {
         requireNotEnded(session.status());
 
         int totalQuestions = repo.countQuestions(sessionId);
-        QuestionRow firstQuestion = repo.findQuestion(sessionId, 1)
+        int startNo = session.status() == SessionStatus.WAITING ? 1 : resumeQuestionNo(sessionId, totalQuestions);
+        QuestionRow startQuestion = repo.findQuestion(sessionId, startNo)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
 
-        PreparedAudio audio = prepareQuestionAudio(sessionId, firstQuestion);
+        PreparedAudio audio = prepareQuestionAudio(sessionId, startQuestion);
         Instant now = clock.instant();
 
         boolean started = Boolean.TRUE.equals(transaction.execute(tx -> {
             SessionRow latest = requireSession(elderId, sessionId);
             requireNotEnded(latest.status());
             boolean startedNow = latest.status() == SessionStatus.WAITING && repo.startSessionIfWaiting(sessionId, now);
-            saveAudioChange(sessionId, firstQuestion, audio);
+            saveAudioChange(sessionId, startQuestion, audio);
             return startedNow;
         }));
         if (started) {
             callWatch.watchCall(elderId, sessionId, now);   // 앱이 꺼져 대답이 끊기면 부분 완료로 닫는다 (NFR-06)
         }
 
-        return new StartSessionResponse(totalQuestions, toQuestionPayload(firstQuestion, audio));
+        return new StartSessionResponse(totalQuestions, toQuestionPayload(startQuestion, audio));
+    }
+
+    /**
+     * 진행 중인 세션에서 이어서 물을 질문 번호. 답이 끝난(RETRY가 아닌) 질문은 건너뛰고,
+     * 모두 끝났으면 마지막 질문을 돌려준다(다시 보내면 저장된 END가 와서 통화가 끝난다).
+     */
+    private int resumeQuestionNo(UUID sessionId, int totalQuestions) {
+        Map<Integer, AnswerRow> latestAnswers = repo.findLatestAnswers(sessionId);
+        for (int no = 1; no <= totalQuestions; no++) {
+            AnswerRow latest = latestAnswers.get(no);
+            if (latest == null || latest.next() == NextAction.RETRY) {
+                return no;
+            }
+        }
+        return totalQuestions;
     }
 
     @Override
