@@ -4,6 +4,7 @@ import com.anbu.account.api.AccountApi;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.summary.query.CheckResultDtos.CheckResultResponse;
 import com.anbu.summary.query.CheckResultDtos.CheckResultResponse.AnswerView;
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -16,12 +17,19 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 class CheckResultService {
 
+    /** 음성은 통화 종료 48시간 뒤에 지운다 (02-design §5.3, NFR-12). 그 뒤에는 주소를 주지 않는다. */
+    private static final Duration AUDIO_RETENTION = Duration.ofHours(48);
+    /** 음성 임시 주소가 유효한 시간. */
+    private static final Duration URL_VALID_FOR = Duration.ofMinutes(15);
+
     private final AccountApi account;
     private final CheckRecords records;
+    private final Clock clock;
 
-    CheckResultService(AccountApi account, CheckRecords records) {
+    CheckResultService(AccountApi account, CheckRecords records, Clock clock) {
         this.account = account;
         this.records = records;
+        this.clock = clock;
     }
 
     CheckResultResponse getCheckResult(UUID elderId, LocalDate date) {
@@ -30,15 +38,25 @@ class CheckResultService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND);   // 남의 고령자도 없는 것처럼
         }
         return records.lastSessionOn(elderId, date)
-                .map(s -> new CheckResultResponse(date, s.status(), s.result(), s.startedAt(),
-                        s.startedAt() != null && s.endedAt() != null
-                                ? (int) Duration.between(s.startedAt(), s.endedAt()).toSeconds() : null,
-                        s.oneLine(), s.summary(),
-                        s.answers().stream()
-                                .map(a -> new AnswerView(a.category(), a.question(), a.transcript(), a.result(), null))
-                                .toList()))
+                .map(s -> {
+                    boolean audioExpired = s.endedAt() != null
+                            && clock.instant().isAfter(s.endedAt().plus(AUDIO_RETENTION));
+                    return new CheckResultResponse(date, s.status(), s.result(), s.startedAt(),
+                            s.startedAt() != null && s.endedAt() != null
+                                    ? (int) Duration.between(s.startedAt(), s.endedAt()).toSeconds() : null,
+                            s.oneLine(), s.summary(),
+                            s.answers().stream()
+                                    .map(a -> new AnswerView(a.category(), a.question(), a.transcript(), a.result(),
+                                            audioUrl(a.recordingKey(), audioExpired),
+                                            audioUrl(a.audioKey(), audioExpired)))
+                                    .toList());
+                })
                 // 그날 세션이 아직 없으면 안부 전
                 .orElseGet(() -> new CheckResultResponse(date, SessionStatus.WAITING, null, null, null,
                         null, null, List.of()));
+    }
+
+    private String audioUrl(String key, boolean expired) {
+        return expired ? null : records.temporaryAudioUrl(key, URL_VALID_FOR).orElse(null);
     }
 }

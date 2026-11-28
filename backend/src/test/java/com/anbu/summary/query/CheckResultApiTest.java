@@ -11,6 +11,7 @@ import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -41,6 +42,9 @@ class CheckResultApiTest {
         @Override public Optional<Session> lastSessionOn(UUID elderId, LocalDate date) {
             return Optional.ofNullable(sessions.get(elderId + "/" + date));
         }
+        @Override public Optional<String> temporaryAudioUrl(String audioKey, Duration validFor) {
+            return Optional.empty();
+        }
     }
 
     @TestConfiguration
@@ -61,7 +65,7 @@ class CheckResultApiTest {
                 SessionStatus.COMPLETED, SessionResult.CAUTION,
                 Instant.parse("2026-11-12T00:01:12Z"), Instant.parse("2026-11-12T00:04:51Z"), null, null,
                 List.of(new CheckRecords.Answer(3, Category.PAIN, "오늘 아프거나 불편한 곳은 없으세요?", "무릎이 좀 아파",
-                        QuestionResult.CAUTION))));
+                        QuestionResult.CAUTION, null, null))));
 
         call(get("/guardian/elders/" + elderId + "/checks?date=2026-11-12"), token)
                 .andExpect(status().isOk())
