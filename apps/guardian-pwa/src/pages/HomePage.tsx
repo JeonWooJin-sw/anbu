@@ -3,6 +3,8 @@
 // 하루짜리 주의는 알림 없이 화면에만 보이므로(01 FR-15) 오늘 판정을 홈에 표시한다. 문구 · 색은 안부 상세와 같다(03 §9.5 ⑥).
 // 진행 점 · "N개 중 M개"의 전체 수는 설정의 totalQuestions, 답한 수는 오늘 결과의 대답 수다.
 // 이번 주 줄은 기간별 이력(GET .../checks/history)으로 그린다(WeekCard). 이번 범위 밖: 미응답 [전화하기].
+// 알림을 아직 안 물었으면 [켜기] 카드를 보여 준다. 위험 · 미응답 · 주의는 알림으로 알려야 해서(01 FR-14 · FR-15, #103).
+// 이번 범위 밖: 이번 주 줄(기간별 이력 API 미구현), 미응답 [전화하기].
 import { Button, Icon } from '@anbu/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
@@ -11,6 +13,7 @@ import { QuestionResult, SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
 import { TabBar } from '../components/TabBar';
 import { WeekCard } from '../components/WeekCard';
+import { notificationState, refreshSubscription, requestNotifications } from '../push';
 import { answerVerdict, bySeverity, CATEGORY_LABEL, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatCallTime } from '../setup/Step4CallTime';
@@ -44,6 +47,7 @@ export function HomePage() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [askAlerts, setAskAlerts] = useState(() => notificationState() === 'prompt');
 
   const fail = useCallback(
     (e: unknown) => (isUnauthorized(e) ? navigate('/login', { replace: true }) : setError(errorMessage(e))),
@@ -83,7 +87,10 @@ export function HomePage() {
 
   useEffect(() => {
     void load();
+    refreshSubscription(); // 이미 알림을 허용한 기기면 이 계정으로 구독을 다시 등록해 둔다
   }, [load]);
+
+  const turnOnAlerts = () => void requestNotifications().then((s) => setAskAlerts(s === 'prompt'));
 
   // 진행 중이면 끝날 때까지 다시 불러온다. 요약은 통화가 끝난 뒤 따로 만들어지므로(03 §8.1 summarize, 비동기)
   // 끝났는데 한 줄 요약이 아직 없으면 조금 더(최대 SUMMARY_WAIT_MS) 불러온다.
@@ -156,6 +163,18 @@ export function HomePage() {
             </div>
           </section>
         )}
+        {askAlerts && (
+          <section className="card next-card">
+            <div className="next-text">
+              <p className="card-title">알림을 켜 주세요</p>
+              <p className="card-sub">위험한 말씀이나 안부를 안 받으시면 바로 알려 드려요</p>
+            </div>
+            <Button variant="secondary" block={false} onClick={turnOnAlerts}>
+              켜기
+            </Button>
+          </section>
+        )}
+        {showYesterday && <YesterdayCard result={yesterday} onOpen={() => navigate(`/result/${yesterday.date}`)} />}
         {showNext && elder.callTime && (
           <section className="card next-card">
             <div className="next-text">
@@ -186,7 +205,10 @@ interface TodayCardProps {
 }
 
 /** 오늘 상태 카드 — 연결 전 / 예정 / 진행 중 / 완료 · 부분 완료 / 미응답 */
-function TodayCard({ elder, today, total, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
+function TodayCard({ elder, today: loaded, total, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
+  // 목록과 오늘 결과는 따로 불러온다. 통화가 막 끝나 목록만 먼저 완료로 바뀐 사이에는
+  // 진행 중에 받아 둔 결과(판정 null)를 완료 카드에 쓰지 않는다 (#121)
+  const today = loaded?.status === elder.todayStatus ? loaded : null;
   if (!elder.linked) {
     return (
       <section className="card">

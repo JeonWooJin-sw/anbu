@@ -3,6 +3,12 @@
   --shadow-primary: 0 10px 24px 0 rgba(31, 183, 90, 0.3);
 }
 
+/* 화면을 아래로 당겨서 새로고침하지 않게 한다. 통화 중에 실수로 당기면 통화가 끊긴다 */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 .screen {
   box-sizing: border-box;
   max-width: 480px;
@@ -607,4 +613,92 @@
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
+}
+
+/* ── E-00 홈 화면에 추가 ── */
+.install-tabs {
+  align-self: stretch;
+  margin-top: 24px;
+  padding: 3px;
+  border-radius: 12px;
+  display: flex;
+  gap: 4px;
+  background: var(--color-surface);
+}
+
+.install-tab {
+  flex: 1;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-10);
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-15);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.install-tab[aria-selected='true'] {
+  background: #fff;
+  box-shadow:
+    0 1px 3px rgba(25, 31, 40, 0.04),
+    0 6px 20px rgba(25, 31, 40, 0.06);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.install-steps {
+  align-self: stretch;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.install-steps li {
+  padding: 10px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.install-no {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  font-size: var(--font-size-13);
+  font-weight: 700;
+  color: var(--color-text-sub);
+}
+
+.install-text {
+  flex: 1;
+  font-size: var(--font-size-17);
+  font-weight: 500;
+}
+
+.install-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+}
+
+.install-note {
+  align-self: center;
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+}
+
+.install-note svg {
+  color: var(--color-primary-icon);
 }

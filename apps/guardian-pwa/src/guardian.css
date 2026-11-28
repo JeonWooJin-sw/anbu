@@ -973,6 +973,13 @@
   color: var(--color-text-disabled);
 }
 
+/* 알림이 막혔을 때 푸는 방법 */
+.settings-hint {
+  margin: -4px 0 4px;
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+}
+
 .setting-row.logout {
   margin-top: 20px;
   font-size: var(--font-size-17);

@@ -9,7 +9,7 @@ import java.util.List;
 public interface QuestionGenerator {
 
     /**
-     * 순서는 03-spec §2를 따른다: SLEEP → MEAL → PAIN → MEDICATION → MOOD → MEMORY → DISEASE(등록 순) → CUSTOM(등록 순).
+     * 순서는 03-spec §2를 따른다: SLEEP → MEAL → PAIN → MEDICATION → MOOD → DISEASE(등록 순) → CUSTOM(등록 순).
      * 문장을 만들지 못한 질문은 대체 문장을, 음성을 만들지 못한 질문은 {@code audio = null}을 돌려준다. 예외를 던지지 않는다.
      *
      * @param request 질문 구성에 필요한 고령자 정보와 직접 질문

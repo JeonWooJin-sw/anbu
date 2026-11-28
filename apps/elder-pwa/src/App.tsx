@@ -1,5 +1,5 @@
 // 고령자 앱 화면 전환.
-// 앱을 열면: 기기 토큰 확인(없으면 연결 번호) → 현재 세션 조회 → 대기 · 안부 전화 → [받기] → 통화 → 종료.
+// 앱을 열면: 기기 토큰 확인(없으면 설치 안내 → 연결 번호 → 권한) → 현재 세션 조회 → 대기 · 안부 전화 → [받기] → 통화 → 종료.
 // 안부 전화에서 [30분 뒤에 받기] → 미뤘어요. 통화 중 [닫기] → 부분 완료로 종료. 위험 발언 → 보호자에게 알렸어요.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deviceToken, elderApi } from './api/client';
@@ -7,6 +7,7 @@ import { SessionStatus } from './api/generated/enums';
 import { ApiError, ErrorCode } from './api/http';
 import { unlockAudio } from './call/audio';
 import { runCall, type Phase } from './call/flow';
+import { InstallScreen, isInstalledApp } from './InstallScreen';
 import { LinkScreen } from './LinkScreen';
 import { PermissionScreen } from './PermissionScreen';
 import { permissionsDone, refreshSubscription } from './push';
@@ -14,6 +15,7 @@ import { Alerted, Call, Done, ErrorScreen, Idle, Incoming, Loading, Postponed, t
 
 type Screen =
   | { kind: 'loading' }
+  | { kind: 'install' }
   | { kind: 'link' }
   | { kind: 'permissions' }
   | { kind: 'idle' }
@@ -34,7 +36,8 @@ export function App() {
   /** quiet면 확인하는 동안 지금 화면을 그대로 둔다 (대기 화면 자동 확인) */
   const checkSession = useCallback(async (quiet = false) => {
     if (!deviceToken.get()) {
-      setScreen({ kind: 'link' }); // 처음이거나 연결이 풀렸으면 연결 번호부터
+      // 처음이거나 연결이 풀렸으면 연결 번호부터. 브라우저 탭으로 열었으면 홈 화면 추가 안내를 먼저 보여 준다(E-00)
+      setScreen({ kind: isInstalledApp() ? 'link' : 'install' });
       return;
     }
     if (!permissionsDone.get()) {
@@ -55,6 +58,16 @@ export function App() {
     void checkSession();
     if (deviceToken.get()) refreshSubscription(); // 이미 알림을 허용한 기기면 구독을 다시 등록해 둔다
   }, [checkSession]);
+
+  // 통화 중에 새로고침 · 뒤로가기로 나가려 하면 브라우저가 "나가시겠어요?"를 묻게 한다.
+  // 폰 브라우저는 이 경고를 안 띄우기도 해서 완전히 막지는 못한다. 당겨서 새로고침은 elder.css에서 막는다.
+  const inCall = screen.kind === 'call';
+  useEffect(() => {
+    if (!inCall) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [inCall]);
 
   // 대기 화면일 때만: 앱으로 돌아오거나(화면 켜짐 · 앱 전환) 알림이 오면(sw.js) 새 안부가 있는지 본다
   const idle = screen.kind === 'idle';
@@ -129,6 +142,8 @@ export function App() {
   switch (screen.kind) {
     case 'loading':
       return <Loading />;
+    case 'install':
+      return <InstallScreen onNext={() => setScreen({ kind: 'link' })} />;
     case 'link':
       return (
         <LinkScreen

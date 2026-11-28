@@ -63,13 +63,13 @@ export async function runCall(sessionId: string, hooks: CallHooks): Promise<Call
       const listening = listenForAnswer(hooks);
       await startRecording(listening.onLevel);
       hooks.onPhase({ kind: 'listening', text: question.text, retry: attempt === 2, progress });
-      await listening.ended;
+      const noSpeech = await listening.ended;
       if (signal.aborted) break;
       const audio = await stopRecording();
 
       // 3) 대답 제출 → 다음 동작
       hooks.onPhase({ kind: 'checking', text: question.text, progress });
-      const res = await submitWithResend(sessionId, { questionNo: question.no, attempt, audio }, signal);
+      const res = await submitWithResend(sessionId, { questionNo: question.no, attempt, audio, noSpeech }, signal);
       notice = res.notice;
 
       if (res.next === NextAction.END) {
@@ -102,13 +102,15 @@ export async function runCall(sessionId: string, hooks: CallHooks): Promise<Call
 /**
  * 대답이 끝나는 때를 기다린다 (03 §9.2).
  * 마이크 입력 크기로 말 끝을 보고(endpoint.ts), "다 말했어요" · 60초 · 닫기도 함께 기다린다. 먼저 오는 것으로 끝난다.
+ * ended는 말소리를 한 번도 듣지 못하고 끝났으면(말 끝 감지의 no-speech) true다. 서버에 noSpeech로 알린다(#121).
  */
-function listenForAnswer(hooks: CallHooks): { onLevel: (level: number) => void; ended: Promise<void> } {
+function listenForAnswer(hooks: CallHooks): { onLevel: (level: number) => void; ended: Promise<boolean> } {
   const detector = createEndpointDetector(Date.now());
-  let finish: () => void = () => {};
-  const ended = new Promise<void>((resolve) => {
-    finish = resolve;
+  let resolveEnded: (noSpeech: boolean) => void = () => {};
+  const ended = new Promise<boolean>((resolve) => {
+    resolveEnded = resolve;
   });
+  const finish = () => resolveEnded(false);
 
   const maxTimer = window.setTimeout(finish, MAX_RECORD_MS);
   hooks.signal.addEventListener('abort', finish, { once: true });
@@ -121,7 +123,8 @@ function listenForAnswer(hooks: CallHooks): { onLevel: (level: number) => void; 
   return {
     onLevel(level) {
       hooks.onLevel(level);
-      if (detector.push(level, Date.now())) finish();
+      const reason = detector.push(level, Date.now());
+      if (reason) resolveEnded(reason === 'no-speech');
     },
     ended,
   };
