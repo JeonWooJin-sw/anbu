@@ -47,3 +47,18 @@ export const formatDateTitle = (date: string) => seoulDateTitle.format(new Date(
 
 /** UTC 시각 → 한국 시각 "오전 9:12" */
 export const formatClock = (iso: string) => seoulClockKo.format(new Date(iso));
+
+/** 'YYYY-MM-DD'에 n일을 더한다 (날짜만 계산하므로 UTC로 셈해도 된다) */
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** 그 날짜가 든 주의 월요일~일요일 'YYYY-MM-DD' 7개 (목업 G-09 이번 주 줄) */
+export function weekDates(date: string): string[] {
+  const mondayOffset = (new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7; // 월 0 … 일 6
+  return Array.from({ length: 7 }, (_, i) => addDays(date, i - mondayOffset));
+}
+
+export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;

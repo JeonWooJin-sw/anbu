@@ -2,18 +2,19 @@
 // 상태는 고령자 목록(GET /elders), 한 줄 요약 · 질문별 판정은 그날 결과(GET /checks?date=)에서 읽는다.
 // 하루짜리 주의는 알림 없이 화면에만 보이므로(01 FR-15) 오늘 판정을 홈에 표시한다. 문구 · 색은 안부 상세와 같다(03 §9.5 ⑥).
 // 진행 점 · "N개 중 M개"의 전체 수는 설정의 totalQuestions, 답한 수는 오늘 결과의 대답 수다.
-// 이번 범위 밖: 이번 주 줄(기간별 이력 API 미구현), 미응답 [전화하기].
+// 이번 주 줄은 기간별 이력(GET .../checks/history)으로 그린다(WeekCard). 이번 범위 밖: 미응답 [전화하기].
 import { Button, Icon } from '@anbu/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
-import { guardianApi, type CheckResult, type ElderList } from '../api/client';
+import { guardianApi, type CheckHistory, type CheckResult, type ElderList } from '../api/client';
 import { QuestionResult, SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
 import { TabBar } from '../components/TabBar';
+import { WeekCard } from '../components/WeekCard';
 import { answerVerdict, bySeverity, CATEGORY_LABEL, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatCallTime } from '../setup/Step4CallTime';
-import { formatClock, formatDuration, minutesUntil, seoulToday } from '../time';
+import { formatClock, formatDuration, minutesUntil, seoulToday, weekDates } from '../time';
 
 type Elder = ElderList['elders'][number];
 
@@ -39,6 +40,7 @@ export function HomePage() {
   const [today, setToday] = useState<CheckResult | null>(null); // 진행 중 · 완료 · 부분 완료일 때만
   const [total, setTotal] = useState<number | null>(null); // 설정의 질문 수
   const [yesterday, setYesterday] = useState<CheckResult | null>(null); // 안부 전일 때만
+  const [week, setWeek] = useState<CheckHistory['items']>([]); // 이번 주 월~일 이력
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,15 +66,18 @@ export function HomePage() {
     // 결과는 덧붙이는 정보라, 실패해도 홈은 목록만으로 그대로 보인다
     const { elderId, todayStatus } = found;
     const started = isDone(todayStatus) || todayStatus === SessionStatus.IN_PROGRESS;
-    const [t, y, s] = await Promise.all([
+    const thisWeek = weekDates(seoulToday());
+    const [t, y, s, w] = await Promise.all([
       started ? guardianApi.getCheckResult(elderId, seoulToday()).catch(() => null) : null,
       todayStatus === SessionStatus.WAITING || todayStatus === SessionStatus.IN_PROGRESS
         ? guardianApi.getCheckResult(elderId, seoulYesterday()).catch(() => null)
         : null,
       guardianApi.getSettings(elderId).catch(() => null),
+      guardianApi.getCheckHistory(elderId, thisWeek[0] ?? '', thisWeek[6] ?? '').catch(() => null),
     ]);
     setToday(t);
     setYesterday(y);
+    if (w) setWeek(w.items);
     if (s) setTotal(s.totalQuestions);
   }, [fail]);
 
@@ -141,6 +146,8 @@ export function HomePage() {
             {error}
           </p>
         )}
+        {showYesterday && <YesterdayCard result={yesterday} onOpen={() => navigate(`/result/${yesterday.date}`)} />}
+        {elder && <WeekCard today={seoulToday()} items={week} onOpen={(date) => navigate(`/result/${date}`)} />}
         {elder && !elder.linked && elder.callTime && (
           <section className="card next-card">
             <div className="next-text">
@@ -149,7 +156,6 @@ export function HomePage() {
             </div>
           </section>
         )}
-        {showYesterday && <YesterdayCard result={yesterday} onOpen={() => navigate(`/result/${yesterday.date}`)} />}
         {showNext && elder.callTime && (
           <section className="card next-card">
             <div className="next-text">
