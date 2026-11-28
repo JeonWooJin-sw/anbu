@@ -47,7 +47,6 @@ export const CATEGORY_LABEL: Record<Category, { label: string; icon: IconName }>
   [Category.PAIN]: { label: '몸 상태', icon: 'person-simple-walk-fill' },
   [Category.MEDICATION]: { label: '약', icon: 'pill-fill' },
   [Category.MOOD]: { label: '기분', icon: 'smiley-fill' },
-  [Category.MEMORY]: { label: '기억', icon: 'brain-fill' },
   [Category.DISEASE]: { label: '병', icon: 'heartbeat-fill' },
   [Category.CUSTOM]: { label: '직접 질문', icon: 'chat-teardrop-text' },
 };
