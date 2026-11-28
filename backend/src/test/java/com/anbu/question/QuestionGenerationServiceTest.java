@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 
 class QuestionGenerationServiceTest {
 
@@ -39,7 +40,7 @@ class QuestionGenerationServiceTest {
             prompts.add(prompt);
             return llmJson("1", "2", "3", "4", "5", "6", "7", "8");
         };
-        QuestionGenerationService service = new QuestionGenerationService(llm, TTS);
+        QuestionGenerationService service = new QuestionGenerationService(llm, TTS, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.ARTHRITIS, Disease.HYPERTENSION), List.of(),
@@ -69,7 +70,7 @@ class QuestionGenerationServiceTest {
     void LLM이_실패하면_모든_질문이_대체_문장이다() {
         QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> {
             throw new AiUnavailableException("test", null);
-        }, TTS);
+        }, TTS, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.DIABETES), List.of("혈압약", "당뇨약"), List.of()));
@@ -91,7 +92,7 @@ class QuestionGenerationServiceTest {
         QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> {
             prompts.add(prompt);
             return "{}";
-        }, TTS);
+        }, TTS, new SystemAudioService());
 
         service.generateQuestions(new QuestionRequest(List.of(Disease.DIABETES), List.of("혈압약", "당뇨약"), List.of()));
 
@@ -108,7 +109,7 @@ class QuestionGenerationServiceTest {
                   {"no":4,"text":"약을 안 드셨나요?"},
                   {"no":6,"text":"  어제 무엇을 하셨는지 기억나세요?  "}
                 ]}""";
-        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> response, TTS);
+        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> response, TTS, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(
                 new QuestionRequest(List.of(Disease.HYPERTENSION), List.of(), List.of()));
@@ -125,7 +126,7 @@ class QuestionGenerationServiceTest {
 
     @Test
     void LLM_응답이_JSON이_아니면_모든_질문이_대체_문장이다() {
-        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> "질문입니다", TTS);
+        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> "질문입니다", TTS, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(
                 new QuestionRequest(List.of(Disease.HYPERTENSION), List.of(), List.of()));
@@ -143,19 +144,52 @@ class QuestionGenerationServiceTest {
             }
             return text.getBytes(StandardCharsets.UTF_8);
         };
-        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> "{}", tts);
+        QuestionGenerationService service = new QuestionGenerationService(
+                (purpose, prompt) -> llmJson("1", "2", "3", "4", "5", "6", "7"), tts, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.HYPERTENSION), List.of(), List.of("산책은 다녀오셨어요?")));
 
         assertThat(rates).hasSize(8).containsOnly(0.85);
-        assertThat(questions.get(0).audio()).isEqualTo(BASIC_FALLBACKS.get(0).getBytes(StandardCharsets.UTF_8));
+        assertThat(questions.get(0).audio()).isEqualTo("문장 1이세요?".getBytes(StandardCharsets.UTF_8));
         assertThat(questions.get(7).audio()).isNull();
     }
 
     @Test
+    void 대체_문장은_음성을_합성하지_않고_미리_만든_음성을_쓴다() throws Exception {
+        List<String> synthesized = new ArrayList<>();
+        TtsProvider tts = (text, rate) -> {
+            synthesized.add(text);
+            return text.getBytes(StandardCharsets.UTF_8);
+        };
+        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> "{}", tts, new SystemAudioService());
+
+        List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
+                List.of(Disease.ARTHRITIS), List.of(), List.of()));
+
+        assertThat(synthesized).isEmpty();
+        assertThat(questions.get(0).audio()).isEqualTo(stored("fallback-SLEEP"));
+        assertThat(questions.get(6).audio()).isEqualTo(stored("fallback-ARTHRITIS"));
+        assertThat(questions).allSatisfy(q -> assertThat(q.audio()).isNotEmpty());
+    }
+
+    @Test
+    void 약_이름이_들어간_대체_문장과_직접_질문만_음성을_합성한다() {
+        List<String> synthesized = new ArrayList<>();
+        TtsProvider tts = (text, rate) -> {
+            synthesized.add(text);
+            return text.getBytes(StandardCharsets.UTF_8);
+        };
+        QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> "{}", tts, new SystemAudioService());
+
+        service.generateQuestions(new QuestionRequest(List.of(), List.of("혈압약"), List.of("산책은 다녀오셨어요?")));
+
+        assertThat(synthesized).containsExactly("오늘 혈압약은 챙겨 드셨나요?", "산책은 다녀오셨어요?");
+    }
+
+    @Test
     void Fake_LLM과_TTS로도_대체_문장으로_전체_질문과_음성이_나온다() {
-        QuestionGenerationService service = new QuestionGenerationService(new FakeLlmProvider(), new FakeTtsProvider());
+        QuestionGenerationService service = new QuestionGenerationService(new FakeLlmProvider(), new FakeTtsProvider(), new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.HYPERTENSION, Disease.DIABETES, Disease.ARTHRITIS), List.of(), List.of()));
@@ -163,6 +197,10 @@ class QuestionGenerationServiceTest {
         assertThat(questions).hasSize(9);
         assertThat(questions).extracting(GeneratedQuestion::source).containsOnly(QuestionSource.FALLBACK);
         assertThat(questions).allSatisfy(q -> assertThat(q.audio()).isNotNull());
+    }
+
+    private static byte[] stored(String name) throws Exception {
+        return new ClassPathResource("system-audio/" + name + ".mp3").getContentAsByteArray();
     }
 
     /** 번호 1부터 "문장 {n}이세요?"를 넣은 LLM 응답. */

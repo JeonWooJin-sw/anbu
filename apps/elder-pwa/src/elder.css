@@ -532,6 +532,81 @@ body {
   color: var(--color-danger-text);
 }
 
+/* ── E-02 권한 (연결 번호 화면과 같은 보통 글자) ── */
+.screen.link .link-title {
+  white-space: pre-wrap;
+}
+
+.permission-row {
+  align-self: stretch;
+  margin-top: 12px;
+  padding: 12px 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.link-title + .permission-row {
+  margin-top: 24px;
+}
+
+.permission-icon {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  color: var(--color-primary-icon);
+}
+
+.permission-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--font-size-13);
+  color: var(--color-text-muted);
+}
+
+.permission-text strong {
+  font-size: var(--font-size-17);
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.permission-done {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-15);
+  font-weight: 500;
+  color: var(--color-primary-text);
+}
+
+.permission-done svg {
+  color: var(--color-primary-icon);
+}
+
+.permission-allow {
+  height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-10);
+  background: var(--color-primary);
+  font: inherit;
+  font-size: var(--font-size-15);
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.permission-allow:disabled {
+  opacity: 0.5;
+}
+
 .sr-only {
   position: absolute;
   width: 1px;
