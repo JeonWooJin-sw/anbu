@@ -29,6 +29,8 @@ export interface AnswerInput {
   attempt: 1 | 2;
   /** 녹음 파일 (audio/webm) */
   audio: Blob;
+  /** 말 끝 감지가 말소리를 듣지 못하고 보냈으면 true. 서버가 전사 없이 재질문한다 (#121) */
+  noSpeech?: boolean;
 }
 
 const token = () => deviceToken.get();
@@ -54,11 +56,12 @@ export const elderApi = {
     request<PostponeResult>('POST', apiPath(POSTPONE, { sessionId }), { token: token() }),
 
   /** 13. 대답 제출 → next(QUESTION · RETRY · END), notice, 다음 질문. signal로 닫기 때 끊는다 */
-  submitAnswer(sessionId: string, { questionNo, attempt, audio }: AnswerInput, signal?: AbortSignal) {
+  submitAnswer(sessionId: string, { questionNo, attempt, audio, noSpeech }: AnswerInput, signal?: AbortSignal) {
     const form = new FormData();
     form.append('questionNo', String(questionNo));
     form.append('attempt', String(attempt));
     form.append('audio', audio, 'answer.webm');
+    if (noSpeech) form.append('noSpeech', 'true');
     return request<AnswerResult>('POST', apiPath(ANSWERS, { sessionId }), {
       body: form,
       token: token(),

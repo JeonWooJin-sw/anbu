@@ -393,7 +393,8 @@ export interface components {
             question: string;
             /** @description 대답 원문 (전사) */
             answer: string;
-            result: components["schemas"]["QuestionResult"];
+            /** @description 질문별 판정. 통화가 끝날 때 정해지므로 진행 중(IN_PROGRESS)이면 null */
+            result: components["schemas"]["QuestionResult"] | null;
             /**
              * Format: uri
              * @description 녹음 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12)
@@ -977,6 +978,11 @@ export interface operations {
                      * @description 녹음 파일 (audio/webm)
                      */
                     audio: string;
+                    /**
+                     * @description 앱의 말 끝 감지가 말소리를 듣지 못하고 보냈으면 true. 서버는 전사·분류 없이 알아듣지 못한 대답(UNCONFIRMED)으로 처리한다
+                     * @default false
+                     */
+                    noSpeech?: boolean;
                 };
             };
         };
