@@ -22,8 +22,8 @@ import java.util.UUID;
 @Table(name = "elders")
 public class Elder {
 
-    /** 기본 질문 수: SLEEP · MEAL · PAIN · MEDICATION · MOOD · MEMORY (03 §2). */
-    static final int BASE_QUESTIONS = 6;
+    /** 기본 질문 수: SLEEP · MEAL · PAIN · MEDICATION · MOOD (03 §2). */
+    static final int BASE_QUESTIONS = 5;
 
     @Id private UUID id;
     @Column(name = "guardian_id", nullable = false) private UUID guardianId;

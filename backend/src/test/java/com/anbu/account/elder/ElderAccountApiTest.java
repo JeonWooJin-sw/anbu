@@ -64,7 +64,7 @@ class ElderAccountApiTest {
                 .andExpect(jsonPath("$.medications.length()").value(0))
                 .andExpect(jsonPath("$.callTime").isEmpty())          // 설정 저장 전 (Q-28)
                 .andExpect(jsonPath("$.customQuestions.length()").value(0))
-                .andExpect(jsonPath("$.totalQuestions").value(7))     // 기본 6 + 질병 1
+                .andExpect(jsonPath("$.totalQuestions").value(6))     // 기본 5 + 질병 1
                 .andExpect(jsonPath("$.linked").value(false))
                 .andExpect(jsonPath("$.linkCode").value(code));
     }
@@ -90,7 +90,7 @@ class ElderAccountApiTest {
                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.callTime").value("09:00"))
-                .andExpect(jsonPath("$.totalQuestions").value(8));
+                .andExpect(jsonPath("$.totalQuestions").value(7));
 
         call(get("/guardian/elders/" + id + "/settings"))
                 .andExpect(jsonPath("$.callTime").value("09:00"))
@@ -102,7 +102,7 @@ class ElderAccountApiTest {
         call(put("/guardian/elders/" + id + "/settings").content("""
                 {"callTime": "20:30", "diseases": ["DIABETES", "ARTHRITIS", "DIABETES"], "customQuestions": []}
                 """))
-                .andExpect(jsonPath("$.totalQuestions").value(8));            // 6 + 질병 2 (중복 제거)
+                .andExpect(jsonPath("$.totalQuestions").value(7));            // 5 + 질병 2 (중복 제거)
     }
 
     @Test

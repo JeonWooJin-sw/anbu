@@ -55,11 +55,11 @@ alerts:
     message: 어제부터 몸이 불편하다고 하셨어요
   - id: R-22
     type: CAUTION
-    categories: [SLEEP, MEAL, MOOD, MEMORY]
+    categories: [SLEEP, MEAL, MOOD]
     consecutive_days: 2
     message: "{days} {category} 상태가 좋지 않으셨대요"
     # {category} 자리에 들어갈 이름 (03 §2 유형)
-    category_names: {SLEEP: 잠, MEAL: 식사, MOOD: 기분, MEMORY: 기억}
+    category_names: {SLEEP: 잠, MEAL: 식사, MOOD: 기분}
 
 # 연속 판단 (R-20~22 공통)
 consecutive:

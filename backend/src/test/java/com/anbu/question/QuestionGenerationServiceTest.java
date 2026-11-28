@@ -29,8 +29,7 @@ class QuestionGenerationServiceTest {
             "오늘 식사는 어떻게 하셨어요?",
             "오늘 몸에 아프거나 불편한 곳이 있으세요?",
             "오늘 챙겨 드실 약은 드셨나요?",
-            "오늘 기분은 좀 어떠세요?",
-            "오늘이 무슨 요일인지 기억나세요?");
+            "오늘 기분은 좀 어떠세요?");
 
     @Test
     void 정해진_순서로_구성하고_직접_질문은_문장_그대로_쓴다() {
@@ -38,7 +37,7 @@ class QuestionGenerationServiceTest {
         LlmProvider llm = (purpose, prompt) -> {
             assertThat(purpose).isEqualTo(LlmPurpose.QUESTION);
             prompts.add(prompt);
-            return llmJson("1", "2", "3", "4", "5", "6", "7", "8");
+            return llmJson("1", "2", "3", "4", "5", "6", "7");
         };
         QuestionGenerationService service = new QuestionGenerationService(llm, TTS, new SystemAudioService());
 
@@ -54,15 +53,14 @@ class QuestionGenerationServiceTest {
                         tuple(3, Category.PAIN, null, QuestionSource.LLM, "문장 3이세요?"),
                         tuple(4, Category.MEDICATION, null, QuestionSource.LLM, "문장 4이세요?"),
                         tuple(5, Category.MOOD, null, QuestionSource.LLM, "문장 5이세요?"),
-                        tuple(6, Category.MEMORY, null, QuestionSource.LLM, "문장 6이세요?"),
-                        tuple(7, Category.DISEASE, Disease.ARTHRITIS, QuestionSource.LLM, "문장 7이세요?"),
-                        tuple(8, Category.DISEASE, Disease.HYPERTENSION, QuestionSource.LLM, "문장 8이세요?"),
-                        tuple(9, Category.CUSTOM, null, QuestionSource.CUSTOM, "손주 전화는 받으셨어요"),
-                        tuple(10, Category.CUSTOM, null, QuestionSource.CUSTOM, "산책은 다녀오셨어요?"));
+                        tuple(6, Category.DISEASE, Disease.ARTHRITIS, QuestionSource.LLM, "문장 6이세요?"),
+                        tuple(7, Category.DISEASE, Disease.HYPERTENSION, QuestionSource.LLM, "문장 7이세요?"),
+                        tuple(8, Category.CUSTOM, null, QuestionSource.CUSTOM, "손주 전화는 받으셨어요"),
+                        tuple(9, Category.CUSTOM, null, QuestionSource.CUSTOM, "산책은 다녀오셨어요?"));
         assertThat(prompts).hasSize(1);
         assertThat(prompts.get(0))
-                .contains("1. SLEEP\n2. MEAL\n3. PAIN\n4. MEDICATION\n5. MOOD\n6. MEMORY\n"
-                        + "7. DISEASE: ARTHRITIS\n8. DISEASE: HYPERTENSION")
+                .contains("1. SLEEP\n2. MEAL\n3. PAIN\n4. MEDICATION\n5. MOOD\n"
+                        + "6. DISEASE: ARTHRITIS\n7. DISEASE: HYPERTENSION")
                 .doesNotContain("손주", "산책");
     }
 
@@ -82,7 +80,6 @@ class QuestionGenerationServiceTest {
                 "오늘 몸에 아프거나 불편한 곳이 있으세요?",
                 "오늘 혈압약, 당뇨약은 챙겨 드셨나요?",
                 "오늘 기분은 좀 어떠세요?",
-                "오늘이 무슨 요일인지 기억나세요?",
                 "오늘 혈당은 재 보셨어요?");
     }
 
@@ -107,7 +104,7 @@ class QuestionGenerationServiceTest {
                   {"no":2,"text":"밥 먹었어?"},
                   {"no":3,"text":"처방받은 곳이 아프세요?"},
                   {"no":4,"text":"약을 안 드셨나요?"},
-                  {"no":6,"text":"  어제 무엇을 하셨는지 기억나세요?  "}
+                  {"no":5,"text":"  오늘 하루 기분은 어떠셨어요?  "}
                 ]}""";
         QuestionGenerationService service = new QuestionGenerationService((purpose, prompt) -> response, TTS, new SystemAudioService());
 
@@ -119,8 +116,7 @@ class QuestionGenerationServiceTest {
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(1)),
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(2)),
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(3)),
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(4)),
-                tuple(QuestionSource.LLM, "어제 무엇을 하셨는지 기억나세요?"),
+                tuple(QuestionSource.LLM, "오늘 하루 기분은 어떠셨어요?"),
                 tuple(QuestionSource.FALLBACK, "오늘 혈압은 재 보셨어요?"));
     }
 
@@ -145,14 +141,14 @@ class QuestionGenerationServiceTest {
             return text.getBytes(StandardCharsets.UTF_8);
         };
         QuestionGenerationService service = new QuestionGenerationService(
-                (purpose, prompt) -> llmJson("1", "2", "3", "4", "5", "6", "7"), tts, new SystemAudioService());
+                (purpose, prompt) -> llmJson("1", "2", "3", "4", "5", "6"), tts, new SystemAudioService());
 
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.HYPERTENSION), List.of(), List.of("산책은 다녀오셨어요?")));
 
-        assertThat(rates).hasSize(8).containsOnly(0.85);
+        assertThat(rates).hasSize(7).containsOnly(0.85);
         assertThat(questions.get(0).audio()).isEqualTo("문장 1이세요?".getBytes(StandardCharsets.UTF_8));
-        assertThat(questions.get(7).audio()).isNull();
+        assertThat(questions.get(6).audio()).isNull();
     }
 
     @Test
@@ -169,7 +165,7 @@ class QuestionGenerationServiceTest {
 
         assertThat(synthesized).isEmpty();
         assertThat(questions.get(0).audio()).isEqualTo(stored("fallback-SLEEP"));
-        assertThat(questions.get(6).audio()).isEqualTo(stored("fallback-ARTHRITIS"));
+        assertThat(questions.get(5).audio()).isEqualTo(stored("fallback-ARTHRITIS"));
         assertThat(questions).allSatisfy(q -> assertThat(q.audio()).isNotEmpty());
     }
 
@@ -194,7 +190,7 @@ class QuestionGenerationServiceTest {
         List<GeneratedQuestion> questions = service.generateQuestions(new QuestionRequest(
                 List.of(Disease.HYPERTENSION, Disease.DIABETES, Disease.ARTHRITIS), List.of(), List.of()));
 
-        assertThat(questions).hasSize(9);
+        assertThat(questions).hasSize(8);
         assertThat(questions).extracting(GeneratedQuestion::source).containsOnly(QuestionSource.FALLBACK);
         assertThat(questions).allSatisfy(q -> assertThat(q.audio()).isNotNull());
     }

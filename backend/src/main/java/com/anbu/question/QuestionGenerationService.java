@@ -2,7 +2,6 @@ package com.anbu.question;
 
 import static com.anbu.common.contract.Category.MEAL;
 import static com.anbu.common.contract.Category.MEDICATION;
-import static com.anbu.common.contract.Category.MEMORY;
 import static com.anbu.common.contract.Category.MOOD;
 import static com.anbu.common.contract.Category.PAIN;
 import static com.anbu.common.contract.Category.SLEEP;
@@ -43,7 +42,7 @@ public class QuestionGenerationService implements QuestionGenerator {
     static final String RULES = "catalog/question-rules.json";
     static final double SPEAKING_RATE = 0.85;
 
-    private static final List<Category> BASIC_CATEGORIES = List.of(SLEEP, MEAL, PAIN, MEDICATION, MOOD, MEMORY);
+    private static final List<Category> BASIC_CATEGORIES = List.of(SLEEP, MEAL, PAIN, MEDICATION, MOOD);
     private static final String SENTENCE_ENDS = ".?!\n\r";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
