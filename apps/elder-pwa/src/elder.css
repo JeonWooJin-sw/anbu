@@ -191,6 +191,22 @@
   background: var(--color-bg);
 }
 
+/* E-06b 나중에 받기 */
+.postpone-button {
+  margin-top: 18px;
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: var(--font-size-22);
+  font-weight: 500;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
 .voice-pill {
   display: flex;
   align-items: center;

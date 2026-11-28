@@ -13,12 +13,14 @@ const CURRENT = '/api/elder/sessions/current';
 const START = '/api/elder/sessions/{sessionId}/start';
 const ANSWERS = '/api/elder/sessions/{sessionId}/answers';
 const END = '/api/elder/sessions/{sessionId}/end';
+const POSTPONE = '/api/elder/sessions/{sessionId}/postpone';
 
 export type LinkResult = JsonResponse<typeof LINK, 'post', 200>;
 export type CurrentSession = JsonResponse<typeof CURRENT, 'get', 200>;
 export type StartResult = JsonResponse<typeof START, 'post', 200>;
 export type AnswerResult = JsonResponse<typeof ANSWERS, 'post', 200>;
 export type EndResult = JsonResponse<typeof END, 'post', 200>;
+export type PostponeResult = JsonResponse<typeof POSTPONE, 'post', 200>;
 export type Question = StartResult['question'];
 
 export interface AnswerInput {
@@ -46,6 +48,10 @@ export const elderApi = {
   /** 12. 통화 시작 → 전체 질문 수와 첫 질문 */
   start: (sessionId: string) =>
     request<StartResult>('POST', apiPath(START, { sessionId }), { token: token() }),
+
+  /** 10. 나중에 받기 → 다시 알릴 시각. 세션당 1회, 두 번째는 409 ALREADY_POSTPONED (03 §4.2) */
+  postpone: (sessionId: string) =>
+    request<PostponeResult>('POST', apiPath(POSTPONE, { sessionId }), { token: token() }),
 
   /** 13. 대답 제출 → next(QUESTION · RETRY · END), notice, 다음 질문. signal로 닫기 때 끊는다 */
   submitAnswer(sessionId: string, { questionNo, attempt, audio }: AnswerInput, signal?: AbortSignal) {

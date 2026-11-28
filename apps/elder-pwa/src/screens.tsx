@@ -37,14 +37,23 @@ export function Idle({ onRefresh }: { onRefresh: () => void }) {
   );
 }
 
-/** E-06 안부 전화. 초록 원이 곧 받기 버튼. 거절 없음 */
-export function Incoming({ scheduledAt, onAccept }: { scheduledAt: string | null; onAccept: () => void }) {
+interface IncomingProps {
+  scheduledAt: string | null;
+  /** 이 세션에서 아직 나중에 받기를 안 했으면 true (현재 세션 조회의 canPostpone) */
+  canPostpone: boolean;
+  busy: boolean;
+  onAccept: () => void;
+  onPostpone: () => void;
+}
+
+/** E-06 안부 전화 · E-06b 나중에 받기. 초록 원이 곧 받기 버튼. 거절 없음 */
+export function Incoming({ scheduledAt, canPostpone, busy, onAccept, onPostpone }: IncomingProps) {
   return (
     <main className="screen incoming">
       {scheduledAt && <p className="sub">{formatTime(scheduledAt)}</p>}
       <h1 className="title-xl">안부 전화</h1>
       <div className="fill" />
-      <button type="button" className="ring-button" onClick={onAccept} aria-label="받기">
+      <button type="button" className="ring-button" onClick={onAccept} disabled={busy} aria-label="받기">
         <span className="ring ring-outer" />
         <span className="ring ring-inner" />
         <span className="ring-core">
@@ -52,6 +61,32 @@ export function Incoming({ scheduledAt, onAccept }: { scheduledAt: string | null
         </span>
       </button>
       <p className="label">받기</p>
+      {canPostpone && (
+        <button type="button" className="postpone-button" onClick={onPostpone} disabled={busy}>
+          <Icon name="clock" size={22} />
+          30분 뒤에 받기
+        </button>
+      )}
+    </main>
+  );
+}
+
+/** E-06c 미뤘어요. 다시 울릴 시각(remindAt, 한국 시각)을 알려 준다 */
+export function Postponed({ remindAt, onConfirm }: { remindAt: string; onConfirm: () => void }) {
+  const at = formatRemindAt(remindAt);
+  return (
+    <main className="screen">
+      <div className="fill" />
+      <span className="badge muted">
+        <Icon name="clock" size={44} />
+      </span>
+      <h1 className="title gap-top">{at ? `${at}에\n다시 울릴게요` : '조금 뒤에\n다시 울릴게요'}</h1>
+      <div className="fill" />
+      <div className="buttons">
+        <Button size="lg" onClick={onConfirm}>
+          확인
+        </Button>
+      </div>
     </main>
   );
 }
@@ -338,4 +373,20 @@ const timeFormat = new Intl.DateTimeFormat('ko-KR', {
 function formatTime(iso: string): string {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? '' : timeFormat.format(date);
+}
+
+const clock24 = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Seoul',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+/** UTC 시각 → 어르신께 말하듯 "9시 30분" · "10시" (목업 E-06c). 읽을 수 없으면 '' */
+function formatRemindAt(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const [h = 0, m = 0] = clock24.format(date).split(':').map(Number);
+  const hour = h % 12 === 0 ? 12 : h % 12;
+  return m === 0 ? `${hour}시` : `${hour}시 ${m}분`;
 }
