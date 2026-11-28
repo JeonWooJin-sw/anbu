@@ -4,6 +4,7 @@ import com.anbu.common.contract.Category;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -22,6 +23,13 @@ interface CheckRecords {
     record Session(SessionStatus status, SessionResult result, Instant startedAt, Instant endedAt,
                    String oneLine, String summary, List<Answer> answers) {}
 
-    /** 질문 순서대로. {@code transcript}는 대답 원문(전사). */
-    record Answer(int no, Category category, String question, String transcript, QuestionResult result) {}
+    /** 저장된 음성의 임시 다운로드 주소. 키가 비었거나 녹음 버킷이 없으면(로컬 폴더 저장) 비어 있음. */
+    Optional<String> temporaryAudioUrl(String audioKey, Duration validFor);
+
+    /**
+     * 질문 순서대로. {@code transcript}는 대답 원문(전사).
+     * {@code recordingKey}는 대답 녹음(마지막 시도), {@code audioKey}는 질문 음성의 S3 키. 없으면 null.
+     */
+    record Answer(int no, Category category, String question, String transcript, QuestionResult result,
+                  String recordingKey, String audioKey) {}
 }

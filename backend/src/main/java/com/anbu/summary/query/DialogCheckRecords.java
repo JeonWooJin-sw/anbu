@@ -4,6 +4,7 @@ import com.anbu.dialog.api.DialogApi;
 import com.anbu.dialog.api.SessionRecord;
 import com.anbu.summary.api.Summary;
 import com.anbu.summary.api.SummaryApi;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
@@ -26,6 +27,11 @@ class DialogCheckRecords implements CheckRecords {
         return dialog.getLastSessionOn(elderId, date).map(this::toSession);
     }
 
+    @Override
+    public Optional<String> temporaryAudioUrl(String audioKey, Duration validFor) {
+        return dialog.getTemporaryAudioUrl(audioKey, validFor);
+    }
+
     private Session toSession(SessionRecord record) {
         Optional<Summary> summary = summaryApi.getSummary(record.sessionId());
         return new Session(
@@ -36,7 +42,8 @@ class DialogCheckRecords implements CheckRecords {
                 summary.map(Summary::oneLine).orElse(null),
                 summary.map(Summary::summary).orElse(null),
                 record.answers().stream()
-                        .map(a -> new Answer(a.no(), a.category(), a.question(), a.transcript(), a.result()))
+                        .map(a -> new Answer(a.no(), a.category(), a.question(), a.transcript(), a.result(),
+                                a.recordingKey(), a.audioKey()))
                         .toList());
     }
 }
