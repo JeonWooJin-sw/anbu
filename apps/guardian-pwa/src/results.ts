@@ -1,7 +1,7 @@
 // 판정 · 질문 종류 → 화면 문구 · 색 · 아이콘. 값은 공용 상수(QuestionResult · Category)만 쓴다.
 // 목업의 질문별 문구("드셨어요" 등)는 데이터에 없어서 판정 4가지 고정 문구로 보여 준다.
 import type { IconName } from '@anbu/ui';
-import { Category, QuestionResult } from './api/generated/enums';
+import { Category, QuestionResult, SessionResult, SessionStatus } from './api/generated/enums';
 
 /** 판정 표시. tone은 CSS의 data-tone → 공용 토큰 --color-result-* */
 export const RESULT_LABEL: Record<QuestionResult, { label: string; tone: 'normal' | 'caution' | 'danger' | 'unconfirmed' }> = {
@@ -51,3 +51,14 @@ export const CATEGORY_LABEL: Record<Category, { label: string; icon: IconName }>
   [Category.DISEASE]: { label: '병', icon: 'heartbeat-fill' },
   [Category.CUSTOM]: { label: '직접 질문', icon: 'chat-teardrop-text' },
 };
+
+/** 날짜 칸 표시 (홈 이번 주 줄 · 기록 달력). 목업 G-11 범례: 완료 · 주의 · 확인 필요 · 부분 완료 */
+export type DayMark = { tone: 'done' | 'caution' | 'missed' | 'partial'; label: string };
+
+/** 그날 안부 → 날짜 칸 표시. 아직 끝나지 않았으면(예정 · 진행 중) null */
+export function dayMark(day: { status: SessionStatus; result: SessionResult | null }): DayMark | null {
+  if (day.status === SessionStatus.NO_ANSWER) return { tone: 'missed', label: '확인 필요' };
+  if (day.status !== SessionStatus.COMPLETED && day.status !== SessionStatus.PARTIAL) return null;
+  if (day.result === SessionResult.CAUTION || day.result === SessionResult.DANGER) return { tone: 'caution', label: '주의' };
+  return day.status === SessionStatus.PARTIAL ? { tone: 'partial', label: '부분 완료' } : { tone: 'done', label: '완료' };
+}

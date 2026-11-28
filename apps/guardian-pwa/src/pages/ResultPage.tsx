@@ -1,5 +1,5 @@
 // G-10 안부 상세 — 그날 결과(GET .../checks?date=)의 요약과 질문별 대답 · 판정.
-// /result/today 또는 /result/YYYY-MM-DD (한국 날짜). 녹음 듣기는 목업 설명대로 최종 범위라 이번엔 넣지 않는다.
+// /result/today 또는 /result/YYYY-MM-DD (한국 날짜). 통화가 끝났으면 요약 아래에 녹음 듣기(RecordingCard)를 둔다.
 import { Icon } from '@anbu/ui';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router';
@@ -7,6 +7,7 @@ import { guardianApi, type CheckResult } from '../api/client';
 import { SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
 import { TopBar } from '../components/form';
+import { RecordingCard } from '../components/RecordingCard';
 import { answerVerdict, CATEGORY_LABEL, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatClock, formatDateTitle, formatDuration, seoulToday } from '../time';
@@ -61,6 +62,7 @@ export function ResultPage() {
 function ResultBody({ result }: { result: CheckResult }) {
   const { status, startedAt, durationSec, oneLine, summary, answers } = result;
   const session = result.result ? RESULT_LABEL[result.result] : null;
+  const ended = status === SessionStatus.COMPLETED || status === SessionStatus.PARTIAL;
 
   return (
     <>
@@ -85,6 +87,9 @@ function ResultBody({ result }: { result: CheckResult }) {
               대답으로만 쓴 AI 요약이에요
             </p>
           </>
+        )}
+        {ended && answers.length > 0 && (
+          <RecordingCard answers={answers} startedAt={startedAt} durationSec={durationSec} />
         )}
       </section>
 

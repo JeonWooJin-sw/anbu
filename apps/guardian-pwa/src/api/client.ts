@@ -12,6 +12,7 @@ const ELDERS = '/api/guardian/elders';
 const SETTINGS = '/api/guardian/elders/{elderId}/settings';
 const RING_NOW = '/api/guardian/elders/{elderId}/sessions/ring-now';
 const CHECKS = '/api/guardian/elders/{elderId}/checks';
+const HISTORY = '/api/guardian/elders/{elderId}/checks/history';
 const PUSH = '/api/push/subscriptions';
 
 export type SignUpBody = JsonBody<typeof SIGN_UP, 'post'>;
@@ -28,6 +29,7 @@ export type ElderSettings = JsonResponse<typeof SETTINGS, 'get', 200>;
 export type SaveSettingsResult = JsonResponse<typeof SETTINGS, 'put', 200>;
 export type RingNowResult = JsonResponse<typeof RING_NOW, 'post', 201>;
 export type CheckResult = JsonResponse<typeof CHECKS, 'get', 200>;
+export type CheckHistory = JsonResponse<typeof HISTORY, 'get', 200>;
 
 /** 토큰을 붙여 부른다. 401이면 저장된 토큰을 지운다 → 화면은 로그인으로 보낸다 */
 async function authed<T>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T> {
@@ -74,4 +76,11 @@ export const guardianApi = {
   /** 15. 그날 안부 결과 (date: YYYY-MM-DD, 한국 날짜) */
   getCheckResult: (elderId: string, date: string) =>
     authed<CheckResult>('GET', `${apiPath(CHECKS, { elderId })}?date=${encodeURIComponent(date)}`),
+
+  /** 16. 기간별 안부 이력 (from · to: YYYY-MM-DD, 한국 날짜, 양끝 포함). 안부가 없던 날은 빠진다 */
+  getCheckHistory: (elderId: string, from: string, to: string) =>
+    authed<CheckHistory>(
+      'GET',
+      `${apiPath(HISTORY, { elderId })}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    ),
 };
