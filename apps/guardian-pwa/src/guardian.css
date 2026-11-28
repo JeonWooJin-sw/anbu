@@ -432,28 +432,69 @@
 }
 
 /* ── 4/6 안부 시간 ── */
-.time-picker {
-  height: 48px;
-  border-radius: var(--radius-14);
+/* G-05 시간 휠: 다섯 칸이 보이고 가운데(회색 띠)가 고른 값 */
+.time-wheel {
+  position: relative;
+  height: 220px;
   display: flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  background: var(--color-surface);
-  font-size: var(--font-size-20);
-  font-weight: 700;
 }
 
-.time-picker select {
+.time-wheel::before {
+  content: '';
+  position: absolute;
+  inset: 86px 0 auto;
+  height: 48px;
+  border-radius: var(--radius-14);
+  background: var(--color-surface);
+}
+
+.wheel {
+  position: relative;
+  width: 64px;
   height: 100%;
-  padding: 0 8px;
-  border: 0;
-  background: none;
-  appearance: none;
-  font: inherit;
-  text-align: center;
-  color: var(--color-text);
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding: 88px 0;
+  box-sizing: border-box;
+  outline-offset: -2px;
+}
+
+.wheel:first-child {
+  width: 84px;
+}
+
+.wheel::-webkit-scrollbar {
+  display: none;
+}
+
+.wheel-item {
+  height: 44px;
+  display: grid;
+  place-items: center;
+  scroll-snap-align: center;
+  font-size: var(--font-size-17);
+  color: var(--color-text-disabled);
   cursor: pointer;
+}
+
+.wheel-item[data-distance='1'] {
+  color: var(--color-text-muted);
+}
+
+.wheel-item[data-distance='0'] {
+  font-size: var(--font-size-20);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.time-colon {
+  position: relative;
+  font-size: var(--font-size-20);
+  font-weight: 700;
 }
 
 .summary-pill {

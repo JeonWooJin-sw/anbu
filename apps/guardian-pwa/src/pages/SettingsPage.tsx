@@ -1,5 +1,5 @@
 // G-13 설정 — 어르신 카드 · 설정 항목 · 로그아웃 (03 §3.2 설정 조회).
-// 항목을 눌러 고치는 화면은 다음 PR(#102 2차)에서 붙인다. 지금은 저장된 값을 보여 주고, 폰 연결만 연결 화면으로 간다.
+// 항목을 누르면 설정 단계 화면을 고치기 모드로 연다(SettingsEditPage). 폰은 연결 화면으로 간다.
 // 목업의 잠시 멈추기 · 알림 받기 · 하루 요약 · 어르신 삭제 · 탈퇴는 명세 · 계약에 없어 넣지 않는다.
 import { Icon } from '@anbu/ui';
 import { useEffect, useState } from 'react';
@@ -62,9 +62,13 @@ export function SettingsPage() {
         )}
 
         <h2 className="settings-group">{name}</h2>
-        <SettingRow label="정보 · 건강 · 약" />
-        <SettingRow label="안부 시간" value={callTime} />
-        <SettingRow label="질문" value={settings ? `${settings.totalQuestions}개` : null} />
+        <SettingRow label="정보 · 건강 · 약" onClick={settings ? () => navigate('/settings/edit/1') : undefined} />
+        <SettingRow label="안부 시간" value={callTime} onClick={settings ? () => navigate('/settings/edit/4') : undefined} />
+        <SettingRow
+          label="질문"
+          value={settings ? `${settings.totalQuestions}개` : null}
+          onClick={settings ? () => navigate('/settings/edit/5') : undefined}
+        />
         <SettingRow label={`${name} 폰`} value={phone} onClick={() => navigate('/link')} />
 
         <button type="button" className="setting-row logout" onClick={logout}>
