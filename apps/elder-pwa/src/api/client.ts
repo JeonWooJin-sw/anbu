@@ -1,6 +1,6 @@
 // 고령자 앱이 부르는 API (03 §3, §5). 11/22 흐름에 필요한 것만 둔다.
 // API 주소는 이 파일에만 둔다. 주소는 apiPath()로 만들어 계약에 있는 경로인지 타입으로 검사한다.
-import { apiPath, request, type JsonResponse } from './http';
+import { apiPath, request, type JsonBody, type JsonResponse } from './http';
 import { storedValue } from './storage';
 
 /** 기기 토큰. 만료 없음. 연결이 해제되면 서버가 401을 준다 (03 §1.1) */
@@ -13,6 +13,7 @@ const CURRENT = '/api/elder/sessions/current';
 const START = '/api/elder/sessions/{sessionId}/start';
 const ANSWERS = '/api/elder/sessions/{sessionId}/answers';
 const END = '/api/elder/sessions/{sessionId}/end';
+const PUSH = '/api/push/subscriptions';
 const POSTPONE = '/api/elder/sessions/{sessionId}/postpone';
 
 export type LinkResult = JsonResponse<typeof LINK, 'post', 200>;
@@ -20,6 +21,7 @@ export type CurrentSession = JsonResponse<typeof CURRENT, 'get', 200>;
 export type StartResult = JsonResponse<typeof START, 'post', 200>;
 export type AnswerResult = JsonResponse<typeof ANSWERS, 'post', 200>;
 export type EndResult = JsonResponse<typeof END, 'post', 200>;
+export type PushSubscriptionBody = JsonBody<typeof PUSH, 'post'>;
 export type PostponeResult = JsonResponse<typeof POSTPONE, 'post', 200>;
 export type Question = StartResult['question'];
 
@@ -41,6 +43,9 @@ export const elderApi = {
     guardianPhone.set(res.guardianPhone);
     return res;
   },
+
+  /** 8. 푸시 구독 등록 — 이 기기의 구독을 고령자 것으로 저장한다 (03 §4.2) */
+  subscribePush: (body: PushSubscriptionBody) => request<unknown>('POST', apiPath(PUSH), { body, token: token() }),
 
   /** 11. 현재 세션 — 오늘 열린 세션이 없으면 sessionId가 null */
   getCurrentSession: () => request<CurrentSession>('GET', apiPath(CURRENT), { token: token() }),
