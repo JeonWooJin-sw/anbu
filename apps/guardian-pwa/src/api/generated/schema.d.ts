@@ -400,6 +400,11 @@ export interface components {
              * @description 녹음 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12)
              */
             audioUrl: string | null;
+            /**
+             * Format: uri
+             * @description AI가 읽어 준 질문 음성 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12). 음성 없이 자막만 보낸 질문도 null
+             */
+            questionAudioUrl: string | null;
         };
         CheckHistoryItem: {
             /** Format: date */

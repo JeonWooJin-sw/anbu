@@ -705,7 +705,7 @@ components:
 
     AnswerView:
       type: object
-      required: [category, question, answer, result, audioUrl]
+      required: [category, question, answer, result, audioUrl, questionAudioUrl]
       properties:
         category: { $ref: './schemas/common-enums.schema.json#/$defs/Category' }
         question: { type: string, description: 실제 질문 문장 }
@@ -717,6 +717,10 @@ components:
             - { type: 'null' }
         audioUrl:
           description: 녹음 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12)
+          type: [string, 'null']
+          format: uri
+        questionAudioUrl:
+          description: AI가 읽어 준 질문 음성 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12). 음성 없이 자막만 보낸 질문도 null
           type: [string, 'null']
           format: uri
 

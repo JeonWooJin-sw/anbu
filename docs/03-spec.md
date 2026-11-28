@@ -591,7 +591,8 @@ Content-Type: application/json
       "question": "오늘 아프거나 불편한 곳이 있으세요?",  // 실제 질문 문장
       "answer": "무릎이 좀 아파",               // 대답 원문
       "result": "CAUTION",                    // 질문별 판정 (UNCONFIRMED = 미확인). 통화가 끝날 때 정해지므로 진행 중(IN_PROGRESS)이면 null
-      "audioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/..."  // 녹음 재생 (48시간 후 null)
+      "audioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/...",  // 대답 녹음 재생 (48시간 후 null)
+      "questionAudioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/..."  // AI가 읽어 준 질문 음성 재생 (48시간 후 null. 음성 없이 자막만 보낸 질문도 null)
     }
   ]
 }
@@ -617,7 +618,7 @@ Content-Type: application/json
 ```
 
 - 보호자는 자신이 등록한 고령자의 결과만 조회 가능 (NFR-10). 연결되지 않은 고령자 조회 시의 오류 코드는 `미정`.
-- `audioUrl`은 S3 임시 URL. 원본 음성은 48시간 후 삭제되며 이후 `null` (NFR-12).
+- `audioUrl`(대답 녹음)과 `questionAudioUrl`(질문 음성)은 S3 임시 URL. 원본 음성은 48시간 후 삭제되며 이후 `null` (NFR-12).
 
 ### 8.3 AI 어댑터 — 함수
 
@@ -698,7 +699,7 @@ Content-Type: application/json
 | ① | 안부 시각 · 통화 길이 | 통화 시작 시각과 통화 길이를 표시한다 | `startedAt`, `durationSec` |
 | ② | 오늘 상태 한 줄 | 대답 전체를 한 줄로 요약한다 | `oneLine` |
 | ③ | AI 요약 | 고령자 대답으로만 만든 요약을 함께 표시한다 ("어머니 대답으로만 쓴 AI 요약이에요") | `summary` |
-| ④ | 대답 녹음 듣기 | 통화 내용 원문을 재생한다. 원문은 48시간 동안만 유지된다 ("2일 뒤 지워져요") | `answers[].audioUrl` |
+| ④ | 질문·대답 음성 듣기 | 질문 음성과 대답 녹음을 질문 순서대로 이어 재생한다. 원문은 48시간 동안만 유지된다 ("2일 뒤 지워져요") | `answers[].questionAudioUrl`, `answers[].audioUrl` |
 | ⑤ | 질문별 대답 | 질문 영역 · 실제 질문 문장 · 어르신 대답 원문 | `answers[].category/question/answer` |
 | ⑥ | 판정 | **색과 글자로 함께** 표시: `NORMAL` = "좋아요"(초록), `CAUTION` = "살펴봐요"(빨강/주황), `DANGER` = "바로 확인해요"(빨강 강조), `UNCONFIRMED` = "확인 필요해요"(회색, 단 전사가 있는 중립 응답은 "보통이에요") | `answers[].result` |
 
