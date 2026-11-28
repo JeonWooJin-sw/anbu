@@ -16,6 +16,7 @@ import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.storage.QuestionAudioStorage;
+import com.anbu.question.api.SystemAudio;
 import com.anbu.schedule.signal.ScheduleSignal;
 import com.anbu.schedule.signal.SignalHandler;
 import com.anbu.schedule.signal.SignalType;
@@ -39,6 +40,7 @@ import java.util.UUID;
 import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -282,13 +284,6 @@ class ElderDialogApiTest {
         withToken(post("/elder/sessions/" + sessionId + "/start"), other.deviceToken())
                 .andExpect(status().isNotFound());
 
-        // TTS 실패 시 503 TRY_AGAIN, 세션은 WAITING 유지
-        tts.failNext = true;
-        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
-                .andExpect(status().isServiceUnavailable())
-                .andExpect(jsonPath("$.error.code").value("TRY_AGAIN"));
-        assertThat(sessionStatus(sessionId)).isEqualTo("WAITING");
-
         // 재시도 시 TTS 0.85 속도로 재생성·저장하고 IN_PROGRESS 전환
         String expectedAudio = Base64.getEncoder()
                 .encodeToString("tts:어젯밤 잠은 잘 주무셨어요?".getBytes(StandardCharsets.UTF_8));
@@ -404,15 +399,18 @@ class ElderDialogApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"));
 
-        // Q1 attempt 1: UNCONFIRMED → RETRY + 안내 + 같은 질문
+        // Q1 attempt 1: UNCONFIRMED → RETRY + 안내 + 같은 질문 (안내는 미리 만든 음성이라 TTS가 죽어 있어도 200)
+        tts.failNext = true;
         analyzer.enqueue(new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false));
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("RETRY"))
-                .andExpect(jsonPath("$.notice.text").value(ElderSessionService.RETRY_NOTICE))
-                .andExpect(jsonPath("$.notice.audio").isNotEmpty())
+                .andExpect(jsonPath("$.notice.text").value(SystemAudio.RETRY_NOTICE))
+                .andExpect(jsonPath("$.notice.audio").value(base64(stored("notice-retry"))))
                 .andExpect(jsonPath("$.question.no").value(1))
                 .andExpect(jsonPath("$.question.text").value("어젯밤 잠은 잘 주무셨어요?"));
+        assertThat(tts.failNext).isTrue();
+        tts.failNext = false;
         assertThat(Files.exists(storageDir.resolve(
                 "recordings/" + elder.elderId() + "/" + sessionId + "/1-1.webm"))).isTrue();
 
@@ -421,7 +419,7 @@ class ElderDialogApiTest {
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("RETRY"))
-                .andExpect(jsonPath("$.notice.text").value(ElderSessionService.RETRY_NOTICE))
+                .andExpect(jsonPath("$.notice.text").value(SystemAudio.RETRY_NOTICE))
                 .andExpect(jsonPath("$.question.no").value(1));
         assertThat(analyzer.callCount).isEqualTo(callsAfterQ1A1);
 
@@ -524,7 +522,53 @@ class ElderDialogApiTest {
     }
 
     @Test
-    void 위험_발언_감지시_즉시_판정하고_세션을_닫으며_TTS가_실패해도_종료된다() throws Exception {
+    void 질문_음성을_두번_다_만들지_못하면_기본_질문은_대체_문장으로_바꾸고_약_이름_질문과_직접_질문은_빈_음성으로_이어진다()
+            throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
+        insertQuestion(sessionId, 1, Category.SLEEP, "어젯밤 잠은 어떠셨어요?", null);
+        insertQuestion(sessionId, 2, Category.MEDICATION, "오늘 혈압약은 챙겨 드셨나요?", null);
+        insertQuestion(sessionId, 3, Category.CUSTOM, "손주 전화는 받으셨어요?", null);
+
+        // 기본 질문: 같은 카테고리의 대체 문장과 미리 만든 음성으로 바꿔 묻고 그날 기록에도 남긴다
+        tts.failNext = true;
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.question.text").value("어젯밤에는 잠을 잘 주무셨나요?"))
+                .andExpect(jsonPath("$.question.audio").value(base64(stored("fallback-SLEEP"))));
+        Map<String, Object> first = jdbc.queryForMap(
+                "SELECT text, source, audio_key FROM session_questions WHERE session_id = ? AND no = 1", sessionId);
+        assertThat(first.get("text")).isEqualTo("어젯밤에는 잠을 잘 주무셨나요?");
+        assertThat(first.get("source")).isEqualTo("FALLBACK");
+        assertThat(first.get("audio_key")).isEqualTo("question-audio/" + sessionId + "/1.mp3");
+        assertThat(Files.readAllBytes(storageDir.resolve((String) first.get("audio_key"))))
+                .isEqualTo(stored("fallback-SLEEP"));
+
+        // 약 이름이 들어간 질문: 문장은 그대로, 음성 없이 이어진다
+        tts.failNext = true;
+        submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("QUESTION"))
+                .andExpect(jsonPath("$.question.text").value("오늘 혈압약은 챙겨 드셨나요?"))
+                .andExpect(jsonPath("$.question.audio").value(""));
+
+        // 직접 질문: 문장은 그대로, 음성 없이 이어지고 통화는 끝까지 간다
+        tts.failNext = true;
+        submitAnswer(elder.deviceToken(), sessionId, 2, 1, sampleAudio())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("QUESTION"))
+                .andExpect(jsonPath("$.question.text").value("손주 전화는 받으셨어요?"))
+                .andExpect(jsonPath("$.question.audio").value(""));
+        submitAnswer(elder.deviceToken(), sessionId, 3, 1, sampleAudio())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("END"));
+        assertThat(jdbc.queryForObject(
+                "SELECT count(*) FROM session_questions WHERE session_id = ? AND source = 'FALLBACK'",
+                Integer.class, sessionId)).isEqualTo(1);
+    }
+
+    @Test
+    void 위험_발언_감지시_즉시_판정하고_세션을_닫고_미리_만든_안내_음성을_보낸다() throws Exception {
         LinkedElder elder = createLinkedElder();
         UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.IN_PROGRESS);
         String q1Key = audioStorage.saveQuestionAudio(sessionId, 1, "q1".getBytes(StandardCharsets.UTF_8));
@@ -533,14 +577,15 @@ class ElderDialogApiTest {
         insertQuestion(sessionId, 2, Category.MEAL, "식사는 하셨어요?", q2Key);
 
         analyzer.enqueue(new AnswerAnalysis("넘어져서 못 일어나겠어", AnswerClassification.NEGATIVE, true));
-        tts.failNext = true; // 안전 종료 안내 TTS가 실패해도 빈 음성으로 안전 종료
+        tts.failNext = true; // 안내 음성은 합성하지 않고 미리 만든 음성을 쓴다
 
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("END"))
-                .andExpect(jsonPath("$.notice.text").value(ElderSessionService.RISK_END_NOTICE))
-                .andExpect(jsonPath("$.notice.audio").value(""))
+                .andExpect(jsonPath("$.notice.text").value(SystemAudio.RISK_END_NOTICE))
+                .andExpect(jsonPath("$.notice.audio").value(base64(stored("notice-risk-end"))))
                 .andExpect(jsonPath("$.question").isEmpty());
+        assertThat(tts.failNext).isTrue();
 
         Map<String, Object> session = jdbc.queryForMap(
                 "SELECT status, result, ended_at FROM sessions WHERE id = ?", sessionId);
@@ -658,6 +703,14 @@ class ElderDialogApiTest {
                 INSERT INTO session_questions (session_id, no, category, text, source, audio_key)
                 VALUES (?, ?, ?, ?, 'LLM', ?)""",
                 sessionId, no, category.name(), text, audioKey);
+    }
+
+    private static byte[] stored(String name) throws Exception {
+        return new ClassPathResource("system-audio/" + name + ".mp3").getContentAsByteArray();
+    }
+
+    private static String base64(byte[] bytes) {
+        return Base64.getEncoder().encodeToString(bytes);
     }
 
     private String sessionStatus(UUID sessionId) {
