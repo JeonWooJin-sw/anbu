@@ -58,7 +58,8 @@ class ElderSessionController {
             @PathVariable UUID sessionId,
             @RequestParam(required = false) Integer questionNo,
             @RequestParam(required = false) Integer attempt,
-            @RequestPart(value = "audio", required = false) MultipartFile audio) {
+            @RequestPart(value = "audio", required = false) MultipartFile audio,
+            @RequestParam(defaultValue = "false") boolean noSpeech) {
         UUID elderId = resolveElder(authorization);
         Map<String, Object> fields = new LinkedHashMap<>();
         if (questionNo == null || questionNo < 1) {
@@ -81,7 +82,8 @@ class ElderSessionController {
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return service.submitAnswer(elderId, sessionId, questionNo, attempt, audioBytes, audio.getContentType());
+        return service.submitAnswer(elderId, sessionId, questionNo, attempt, audioBytes, audio.getContentType(),
+                noSpeech);
     }
 
     @PostMapping("/elder/sessions/{sessionId}/end")

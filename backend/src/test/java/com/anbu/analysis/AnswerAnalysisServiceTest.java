@@ -35,13 +35,23 @@ class AnswerAnalysisServiceTest {
         List<String> received = new ArrayList<>();
         AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType, question) -> {
             received.add(mimeType);
-            return null;
+            return new AnswerAnalysis("네", AnswerClassification.POSITIVE, false);
         });
 
         service.analyzeAnswer(QUESTION, AUDIO, null);
         service.analyzeAnswer(QUESTION, AUDIO, " ");
 
         assertThat(received).containsExactly("audio/webm", "audio/webm");
+    }
+
+    @Test
+    void 전사가_비어_있으면_분류와_상관없이_UNCONFIRMED로_본다() {
+        AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType, question) ->
+                new AnswerAnalysis(" ", AnswerClassification.POSITIVE, false));
+
+        AnswerAnalysis result = service.analyzeAnswer(QUESTION, AUDIO, "audio/webm");
+
+        assertThat(result).isEqualTo(new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false));
     }
 
     @Test

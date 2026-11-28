@@ -9,6 +9,7 @@ import com.anbu.common.ErrorCode;
 import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.dialog.api.IdleCallApi;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.dialog.turn.ElderSessionDtos.CurrentSessionResponse;
 import com.anbu.dialog.turn.ElderSessionDtos.EndSessionResponse;
@@ -19,9 +20,11 @@ import com.anbu.dialog.turn.ElderSessionDtos.SubmitAnswerResponse;
 import com.anbu.dialog.turn.TurnRepository.AnswerRow;
 import com.anbu.dialog.turn.TurnRepository.QuestionRow;
 import com.anbu.dialog.turn.TurnRepository.SessionRow;
+import com.anbu.schedule.api.CallWatchApi;
 import com.anbu.schedule.api.JudgeApi;
 import com.anbu.schedule.api.JudgeRequest;
 import com.anbu.schedule.api.Judgement;
+import com.anbu.schedule.api.PostponeApi;
 import com.anbu.summary.api.SummaryApi;
 import java.time.Clock;
 import java.time.Instant;
@@ -43,7 +46,7 @@ import org.springframework.web.server.ResponseStatusException;
  * 외부 AI(분석 · TTS)와 파일 저장은 항상 DB 트랜잭션 밖에서 부른다.
  */
 @Service
-class ElderSessionService {
+class ElderSessionService implements IdleCallApi {
 
     private static final ZoneId SEOUL = ZoneId.of("Asia/Seoul");
     private static final double SPEAKING_RATE = 0.85;
@@ -59,18 +62,22 @@ class ElderSessionService {
     private final TtsProvider tts;
     private final JudgeApi judgeApi;
     private final SummaryApi summaryApi;
+    private final PostponeApi postponeApi;
+    private final CallWatchApi callWatch;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     ElderSessionService(TurnRepository repo, QuestionAudioStorage audioStorage, AnswerAnalyzer answerAnalyzer,
-                        TtsProvider tts, JudgeApi judgeApi, SummaryApi summaryApi,
-                        TransactionTemplate transaction, Clock clock) {
+                        TtsProvider tts, JudgeApi judgeApi, SummaryApi summaryApi, PostponeApi postponeApi,
+                        CallWatchApi callWatch, TransactionTemplate transaction, Clock clock) {
         this.repo = repo;
         this.audioStorage = audioStorage;
         this.answerAnalyzer = answerAnalyzer;
         this.tts = tts;
         this.judgeApi = judgeApi;
         this.summaryApi = summaryApi;
+        this.postponeApi = postponeApi;
+        this.callWatch = callWatch;
         this.transaction = transaction;
         this.clock = clock;
     }
@@ -78,8 +85,13 @@ class ElderSessionService {
     CurrentSessionResponse getCurrentSession(UUID elderId) {
         LocalDate today = LocalDate.ofInstant(clock.instant(), SEOUL);
         return repo.findCurrentSession(elderId, today)
-                .map(s -> new CurrentSessionResponse(s.id(), s.status(), s.scheduledAt(), false))
+                .map(s -> new CurrentSessionResponse(s.id(), s.status(), s.scheduledAt(), canPostpone(s)))
                 .orElseGet(() -> new CurrentSessionResponse(null, null, null, false));
+    }
+
+    /** 나중에 받기는 통화 시작 전(WAITING)에 세션당 1회만 된다 (03 §4.2) */
+    private boolean canPostpone(SessionRow session) {
+        return session.status() == SessionStatus.WAITING && !postponeApi.isPostponed(session.id());
     }
 
     StartSessionResponse startSession(UUID elderId, UUID sessionId) {
@@ -93,22 +105,40 @@ class ElderSessionService {
         PreparedAudio audio = prepareQuestionAudio(sessionId, firstQuestion);
         Instant now = clock.instant();
 
-        transaction.executeWithoutResult(tx -> {
+        boolean started = Boolean.TRUE.equals(transaction.execute(tx -> {
             SessionRow latest = requireSession(elderId, sessionId);
             requireNotEnded(latest.status());
-            if (latest.status() == SessionStatus.WAITING) {
-                repo.startSessionIfWaiting(sessionId, now);
-            }
+            boolean startedNow = latest.status() == SessionStatus.WAITING && repo.startSessionIfWaiting(sessionId, now);
             if (audio.regeneratedKey() != null) {
                 repo.updateQuestionAudioKey(sessionId, firstQuestion.no(), audio.regeneratedKey());
             }
-        });
+            return startedNow;
+        }));
+        if (started) {
+            callWatch.watchCall(elderId, sessionId, now);   // 앱이 꺼져 대답이 끊기면 부분 완료로 닫는다 (NFR-06)
+        }
 
         return new StartSessionResponse(totalQuestions, toQuestionPayload(firstQuestion, audio.bytes()));
     }
 
+    @Override
+    public Optional<Instant> findLastActivity(UUID sessionId) {
+        return repo.findLastActivity(sessionId);
+    }
+
+    @Override
+    public void closeIdleCall(UUID elderId, UUID sessionId) {
+        try {
+            endSession(elderId, sessionId, false);
+        } catch (ApiException e) {
+            if (e.code() != ErrorCode.SESSION_ENDED) {
+                throw e;
+            }
+        }
+    }
+
     SubmitAnswerResponse submitAnswer(UUID elderId, UUID sessionId, int questionNo, int attempt,
-                                      byte[] audioBytes, String contentType) {
+                                      byte[] audioBytes, String contentType, boolean noSpeech) {
         SessionRow session = requireSession(elderId, sessionId);
         requireNotEnded(session.status());
         if (session.status() == SessionStatus.WAITING) {
@@ -129,7 +159,10 @@ class ElderSessionService {
 
         AnswerAnalysis analysis;
         try {
-            analysis = answerAnalyzer.analyzeAnswer(question.text(), audioBytes, contentType);
+            // 앱이 말소리를 듣지 못했으면 전사·분류를 부르지 않는다. 빈 녹음에 대답을 지어내는 일을 막는다
+            analysis = noSpeech
+                    ? new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false)
+                    : answerAnalyzer.analyzeAnswer(question.text(), audioBytes, contentType);
         } catch (AiUnavailableException e) {
             if (existing.isEmpty()) {
                 repo.insertFailedAnswer(sessionId, questionNo, attempt, recordingKey, clock.instant());

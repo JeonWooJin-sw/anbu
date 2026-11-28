@@ -11,5 +11,7 @@ public enum SignalType {
     /** 나중에 받기 30분 뒤 — 통화가 시작되지 않았으면 다시 알림 ({@code postpone}) */
     POSTPONE_REMIND,
     /** 나중에 받기 재알림 10분 뒤 응답 확인(정시 세션만) — 그래도 시작되지 않았으면 미응답 기록 + 보호자 알림 R-10 */
-    CHECK_POSTPONED
+    CHECK_POSTPONED,
+    /** 통화 중 대답이 끊겼는지 확인 — 정한 시간 동안 대답이 없으면 답한 데까지 판정하고 통화를 닫는다 (NFR-06) */
+    CHECK_CALL_IDLE
 }
