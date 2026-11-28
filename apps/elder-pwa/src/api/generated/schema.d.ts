@@ -201,7 +201,7 @@ export interface paths {
         put?: never;
         /**
          * 통화 시작
-         * @description 세션을 IN_PROGRESS로 바꾸고 준비해 둔 첫 질문을 돌려준다. 음성 준비에 실패한 질문이 있으면 이때 다시 만든다. 본문 없음.
+         * @description 세션을 IN_PROGRESS로 바꾸고 준비해 둔 첫 질문을 돌려준다. 세션이 이미 진행 중이면 아직 답이 끝나지 않은 첫 질문(모든 질문에 답했으면 마지막 질문)을 돌려준다. 음성 준비에 실패한 질문이 있으면 이때 다시 만든다. 본문 없음.
          */
         post: operations["startSession"];
         delete?: never;
@@ -937,7 +937,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description 첫 질문 */
+            /** @description 첫 질문 (진행 중이면 이어서 물을 질문) */
             200: {
                 headers: {
                     [name: string]: unknown;
