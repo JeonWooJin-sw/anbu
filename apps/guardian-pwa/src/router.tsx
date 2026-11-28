@@ -1,5 +1,6 @@
 import { createBrowserRouter, Link, Navigate } from 'react-router';
 import { RequireAuth } from './auth';
+import { HistoryPage } from './pages/HistoryPage';
 import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
 import { LoginPage } from './pages/LoginPage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter(
         { element: <SetupDraftProvider />, children: [{ path: '/setup/:step', element: <SetupStep /> }] },
         { path: '/link', element: <LinkPage /> },
         { path: '/home', element: <HomePage /> },
+        { path: '/history', element: <HistoryPage /> },
         { path: '/settings', element: <SettingsPage /> },
         { path: '/settings/edit/:step', element: <SettingsEditPage /> },
         { path: '/result/:date', element: <ResultPage /> }, // today 또는 YYYY-MM-DD
