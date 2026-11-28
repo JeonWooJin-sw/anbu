@@ -3,6 +3,12 @@
   --shadow-primary: 0 10px 24px 0 rgba(31, 183, 90, 0.3);
 }
 
+/* 화면을 아래로 당겨서 새로고침하지 않게 한다. 통화 중에 실수로 당기면 통화가 끊긴다 */
+html,
+body {
+  overscroll-behavior-y: none;
+}
+
 .screen {
   box-sizing: border-box;
   max-width: 480px;

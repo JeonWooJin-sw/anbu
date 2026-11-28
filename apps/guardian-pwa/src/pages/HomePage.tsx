@@ -180,7 +180,10 @@ interface TodayCardProps {
 }
 
 /** 오늘 상태 카드 — 연결 전 / 예정 / 진행 중 / 완료 · 부분 완료 / 미응답 */
-function TodayCard({ elder, today, total, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
+function TodayCard({ elder, today: loaded, total, busy, onRingNow, onLink, onDetail }: TodayCardProps) {
+  // 목록과 오늘 결과는 따로 불러온다. 통화가 막 끝나 목록만 먼저 완료로 바뀐 사이에는
+  // 진행 중에 받아 둔 결과(판정 null)를 완료 카드에 쓰지 않는다 (#121)
+  const today = loaded?.status === elder.todayStatus ? loaded : null;
   if (!elder.linked) {
     return (
       <section className="card">

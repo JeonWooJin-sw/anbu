@@ -56,6 +56,16 @@ export function App() {
     if (deviceToken.get()) refreshSubscription(); // 이미 알림을 허용한 기기면 구독을 다시 등록해 둔다
   }, [checkSession]);
 
+  // 통화 중에 새로고침 · 뒤로가기로 나가려 하면 브라우저가 "나가시겠어요?"를 묻게 한다.
+  // 폰 브라우저는 이 경고를 안 띄우기도 해서 완전히 막지는 못한다. 당겨서 새로고침은 elder.css에서 막는다.
+  const inCall = screen.kind === 'call';
+  useEffect(() => {
+    if (!inCall) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [inCall]);
+
   // 대기 화면일 때만: 앱으로 돌아오거나(화면 켜짐 · 앱 전환) 알림이 오면(sw.js) 새 안부가 있는지 본다
   const idle = screen.kind === 'idle';
   useEffect(() => {
