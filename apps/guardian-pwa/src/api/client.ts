@@ -12,11 +12,13 @@ const ELDERS = '/api/guardian/elders';
 const SETTINGS = '/api/guardian/elders/{elderId}/settings';
 const RING_NOW = '/api/guardian/elders/{elderId}/sessions/ring-now';
 const CHECKS = '/api/guardian/elders/{elderId}/checks';
+const PUSH = '/api/push/subscriptions';
 
 export type SignUpBody = JsonBody<typeof SIGN_UP, 'post'>;
 export type LoginBody = JsonBody<typeof LOGIN, 'post'>;
 export type RegisterElderBody = JsonBody<typeof ELDERS, 'post'>;
 export type SaveSettingsBody = JsonBody<typeof SETTINGS, 'put'>;
+export type PushSubscriptionBody = JsonBody<typeof PUSH, 'post'>;
 
 export type SignUpResult = JsonResponse<typeof SIGN_UP, 'post', 201>;
 export type LoginResult = JsonResponse<typeof LOGIN, 'post', 200>;
@@ -65,6 +67,9 @@ export const guardianApi = {
 
   /** 9. 지금 안부 보내기 (본문 없음) */
   ringNow: (elderId: string) => authed<RingNowResult>('POST', apiPath(RING_NOW, { elderId })),
+
+  /** 8. 푸시 구독 등록 — 알림을 허용한 뒤 부른다 (push.ts) */
+  subscribePush: (body: PushSubscriptionBody) => authed<unknown>('POST', apiPath(PUSH), body),
 
   /** 15. 그날 안부 결과 (date: YYYY-MM-DD, 한국 날짜) */
   getCheckResult: (elderId: string, date: string) =>

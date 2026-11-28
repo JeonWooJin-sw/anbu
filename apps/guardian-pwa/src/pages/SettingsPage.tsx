@@ -1,11 +1,13 @@
 // G-13 설정 — 어르신 카드 · 설정 항목 · 로그아웃 (03 §3.2 설정 조회).
 // 항목을 누르면 설정 단계 화면을 고치기 모드로 연다(SettingsEditPage). 폰은 연결 화면으로 간다.
-// 목업의 잠시 멈추기 · 알림 받기 · 하루 요약 · 어르신 삭제 · 탈퇴는 명세 · 계약에 없어 넣지 않는다.
+// 나 · 알림 받기: 알림을 아직 안 물었으면 눌러서 켠다(03 §4.2, #103). 막혔으면 폰 설정에서 풀어야 한다.
+// 목업의 잠시 멈추기 · 하루 요약 · 어르신 삭제 · 탈퇴는 명세 · 계약에 없어 넣지 않는다.
 import { Icon } from '@anbu/ui';
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router';
 import { guardianApi, type ElderSettings } from '../api/client';
 import { errorMessage, isUnauthorized } from '../auth';
+import { notificationState, requestNotifications, type NotificationState } from '../push';
 import { TabBar } from '../components/TabBar';
 import { currentElderId } from '../setup/draft';
 import { formatCallTime } from '../setup/Step4CallTime';
@@ -15,6 +17,7 @@ export function SettingsPage() {
   const elderId = currentElderId.get();
   const [settings, setSettings] = useState<ElderSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [alerts, setAlerts] = useState<NotificationState>(notificationState);
 
   useEffect(() => {
     if (!elderId) return;
@@ -71,6 +74,14 @@ export function SettingsPage() {
         />
         <SettingRow label={`${name} 폰`} value={phone} onClick={() => navigate('/link')} />
 
+        <h2 className="settings-group">나</h2>
+        <SettingRow
+          label="알림 받기"
+          value={ALERT_LABEL[alerts]}
+          onClick={alerts === 'prompt' ? () => void requestNotifications().then(setAlerts) : undefined}
+        />
+        {alerts === 'denied' && <p className="settings-hint">폰 설정 › 알림에서 안부 알림을 허용해 주세요</p>}
+
         <button type="button" className="setting-row logout" onClick={logout}>
           로그아웃
         </button>
@@ -79,6 +90,13 @@ export function SettingsPage() {
     </main>
   );
 }
+
+const ALERT_LABEL: Record<NotificationState, string> = {
+  granted: '켜짐',
+  prompt: '켜기',
+  denied: '꺼짐',
+  unsupported: '이 브라우저는 못 받아요',
+};
 
 /** 설정 한 줄: 이름 · 값 · 화살표. onClick이 없으면 보기만 한다 */
 function SettingRow({ label, value, onClick }: { label: string; value?: string | null; onClick?: () => void }) {
