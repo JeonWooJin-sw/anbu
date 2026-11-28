@@ -3,6 +3,7 @@ package com.anbu.schedule.signal;
 import com.anbu.account.api.AccountApi;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.dialog.api.DialogApi;
+import com.anbu.dialog.api.IdleCallApi;
 import com.anbu.dialog.api.SessionRecord;
 import com.anbu.dialog.api.SessionTrigger;
 import com.anbu.schedule.GuardianAlerts;
@@ -13,6 +14,7 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -29,23 +31,27 @@ public class SignalHandler {
     private static final String NO_ANSWER_RULE = "R-10";
 
     private final DialogApi dialog;
+    private final IdleCallApi idleCalls;
     private final AccountApi account;
     private final PushSender push;
     private final GuardianAlerts alerts;
     private final SessionReminderRepository reminders;
     private final SignalScheduler scheduler;
+    private final CallWatch callWatch;
     private final Clock clock;
     private final Duration checkDelay;
 
-    SignalHandler(DialogApi dialog, AccountApi account, PushSender push, GuardianAlerts alerts,
-                  SessionReminderRepository reminders, SignalScheduler scheduler, Clock clock,
+    SignalHandler(DialogApi dialog, IdleCallApi idleCalls, AccountApi account, PushSender push, GuardianAlerts alerts,
+                  SessionReminderRepository reminders, SignalScheduler scheduler, CallWatch callWatch, Clock clock,
                   @Value("${anbu.schedule.check-delay}") Duration checkDelay) {
         this.dialog = dialog;
+        this.idleCalls = idleCalls;
         this.account = account;
         this.push = push;
         this.alerts = alerts;
         this.reminders = reminders;
         this.scheduler = scheduler;
+        this.callWatch = callWatch;
         this.clock = clock;
         this.checkDelay = checkDelay;
     }
@@ -57,7 +63,24 @@ public class SignalHandler {
             case CHECK_ANSWERED_2 -> onCheckAnswered2(signal);
             case POSTPONE_REMIND -> onPostponeRemind(signal);
             case CHECK_POSTPONED -> confirmNoAnswer(signal);
+            case CHECK_CALL_IDLE -> onCheckCallIdle(signal);
         }
+    }
+
+    /**
+     * 통화 중 마지막 대답 뒤로 정한 시간이 지났으면 통화를 닫는다(답한 데까지 부분 완료).
+     * 그 사이 대답이 이어졌으면 마지막 대답 시각부터 다시 예약한다. 이미 끝난 통화면 아무것도 하지 않는다.
+     */
+    private void onCheckCallIdle(ScheduleSignal signal) {
+        Optional<Instant> lastActivity = idleCalls.findLastActivity(signal.sessionId());
+        if (lastActivity.isEmpty()) {
+            return;
+        }
+        if (clock.instant().isBefore(lastActivity.get().plus(callWatch.idleLimit()))) {
+            callWatch.watchCall(signal.elderId(), signal.sessionId(), lastActivity.get());
+            return;
+        }
+        idleCalls.closeIdleCall(signal.elderId(), signal.sessionId());
     }
 
     /**

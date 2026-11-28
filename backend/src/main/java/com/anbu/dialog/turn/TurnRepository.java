@@ -60,13 +60,26 @@ class TurnRepository {
                 TurnRepository::mapSession, sessionId, elderId).stream().findFirst();
     }
 
-    void startSessionIfWaiting(UUID sessionId, Instant startedAt) {
-        jdbc.update("""
+    /** @return 이번에 통화를 시작했으면 true */
+    boolean startSessionIfWaiting(UUID sessionId, Instant startedAt) {
+        return jdbc.update("""
                 UPDATE sessions
                 SET status = ?, started_at = ?
                 WHERE id = ? AND status = ?""",
                 SessionStatus.IN_PROGRESS.name(), startedAt.atOffset(ZoneOffset.UTC),
-                sessionId, SessionStatus.WAITING.name());
+                sessionId, SessionStatus.WAITING.name()) == 1;
+    }
+
+    /** 진행 중인 세션의 마지막 대답 시각(대답이 없으면 시작 시각). 진행 중이 아니면 비어 있다. */
+    Optional<Instant> findLastActivity(UUID sessionId) {
+        return jdbc.query("""
+                SELECT GREATEST(s.started_at, MAX(a.created_at)) AS last_activity
+                FROM sessions s
+                LEFT JOIN answers a ON a.session_id = s.id
+                WHERE s.id = ? AND s.status = ?
+                GROUP BY s.started_at""",
+                (rs, rowNum) -> rs.getObject("last_activity", OffsetDateTime.class).toInstant(),
+                sessionId, SessionStatus.IN_PROGRESS.name()).stream().findFirst();
     }
 
     List<QuestionRow> findQuestions(UUID sessionId) {
