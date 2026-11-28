@@ -6,7 +6,6 @@
 - PAIN: 아프거나 불편한 곳이 있는지
 - MEDICATION: 약을 드셨는지 (뒤에 약 이름이 있으면 그 이름을 넣어 물을 것)
 - MOOD: 기분 상태
-- MEMORY: 요일이나 어제 한 일 등 일상 기억
 - DISEASE: 뒤에 적힌 지병에 맞춘 질문 (HYPERTENSION 고혈압, DIABETES 당뇨, ARTHRITIS 관절염)
 
 규칙:
