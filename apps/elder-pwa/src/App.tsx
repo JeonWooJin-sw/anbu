@@ -47,6 +47,16 @@ export function App() {
     void checkSession();
   }, [checkSession]);
 
+  // 통화 중에 새로고침 · 뒤로가기로 나가려 하면 브라우저가 "나가시겠어요?"를 묻게 한다.
+  // 폰 브라우저는 이 경고를 안 띄우기도 해서 완전히 막지는 못한다. 당겨서 새로고침은 elder.css에서 막는다.
+  const inCall = screen.kind === 'call';
+  useEffect(() => {
+    if (!inCall) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [inCall]);
+
   const accept = (sessionId: string) => {
     if (closeCall.current) return; // [받기] 두 번 눌림 방지
     const controller = new AbortController();
