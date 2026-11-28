@@ -89,6 +89,11 @@ class DialogSessionService implements DialogApi {
     }
 
     @Override
+    public boolean isSessionOf(UUID sessionId, UUID elderId) {
+        return sessions.existsForElder(sessionId, elderId);
+    }
+
+    @Override
     public void markNoAnswer(UUID sessionId) {
         getSessionStatus(sessionId);
         sessions.updateStatus(sessionId, SessionStatus.WAITING, SessionStatus.NO_ANSWER);
