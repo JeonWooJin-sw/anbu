@@ -4,6 +4,7 @@ import { HomePage } from './pages/HomePage';
 import { LinkPage } from './pages/LinkPage';
 import { LoginPage } from './pages/LoginPage';
 import { ResultPage } from './pages/ResultPage';
+import { SettingsPage } from './pages/SettingsPage';
 import { SignupPage } from './pages/SignupPage';
 import { SetupDraftProvider } from './setup/draft';
 import { SetupStep } from './setup/SetupStep';
@@ -30,6 +31,7 @@ export const router = createBrowserRouter(
         { element: <SetupDraftProvider />, children: [{ path: '/setup/:step', element: <SetupStep /> }] },
         { path: '/link', element: <LinkPage /> },
         { path: '/home', element: <HomePage /> },
+        { path: '/settings', element: <SettingsPage /> },
         { path: '/result/:date', element: <ResultPage /> }, // today 또는 YYYY-MM-DD
       ],
     },
