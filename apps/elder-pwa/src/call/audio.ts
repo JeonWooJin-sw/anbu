@@ -1,5 +1,6 @@
 // 질문 음성 재생과 대답 녹음. poc/one-turn/client의 player.js · recorder.js를 옮겨 왔다.
-// 규칙: 마이크는 녹음하는 동안에만 켠다. 재생 중 · 준비 중에는 꺼져 있다 (AGENTS.md).
+// 규칙: 마이크는 통화를 시작할 때 한 번 열어 통화가 끝날 때까지 둔다. 녹음은 질문 재생이 끝난 뒤에만 한다.
+// 질문마다 마이크를 새로 열면 여는 시간 동안 대답 앞부분이 잘린다.
 
 // ── 재생 ────────────────────────────────────────────────────────────────
 // 안드로이드 · iOS는 사용자 탭 없이 시작한 재생을 막을 수 있다.
@@ -87,10 +88,10 @@ let meterTimer: number | null = null;
 let meterSource: MediaStreamAudioSourceNode | null = null;
 
 /**
- * 마이크를 켜고 녹음을 시작한다. onLevel이 있으면 녹음하는 동안 0.1초마다 입력 크기(0~1)를 알려 준다.
+ * 통화를 시작할 때 마이크를 연다. 통화가 끝나면 cancelRecording으로 끈다.
  * 권한이 없으면 DOMException(NotAllowedError), 지원하지 않으면 NotSupportedError를 던진다.
  */
-export async function startRecording(onLevel?: (level: number) => void): Promise<void> {
+export async function openMic(): Promise<void> {
   const supported =
     typeof MediaRecorder !== 'undefined' &&
     MediaRecorder.isTypeSupported(RECORD_TYPE) &&
@@ -99,12 +100,12 @@ export async function startRecording(onLevel?: (level: number) => void): Promise
     throw new DOMException('이 브라우저는 녹음을 지원하지 않아요 (HTTPS 또는 localhost 필요)', 'NotSupportedError');
   }
   stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-  try {
-    recorder = new MediaRecorder(stream, { mimeType: RECORD_TYPE });
-  } catch (e) {
-    releaseMic();
-    throw e;
-  }
+}
+
+/** 열어 둔 마이크로 녹음을 시작한다. onLevel이 있으면 녹음하는 동안 0.1초마다 입력 크기(0~1)를 알려 준다 */
+export function startRecording(onLevel?: (level: number) => void): void {
+  if (!stream) throw new Error('마이크가 열려 있지 않아요');
+  recorder = new MediaRecorder(stream, { mimeType: RECORD_TYPE });
   chunks = [];
   recorder.ondataavailable = (e) => {
     if (e.data.size) chunks.push(e.data);
@@ -147,21 +148,22 @@ function stopMeter(): void {
   meterSource = null;
 }
 
-/** 녹음을 끝내고 마이크를 끈다 → 녹음 파일 */
+/** 녹음을 끝낸다 → 녹음 파일. 마이크는 다음 질문을 위해 열어 둔다 */
 export function stopRecording(): Promise<Blob> {
   const rec = recorder;
   if (!rec) return Promise.reject(new Error('녹음 중이 아니에요'));
   return new Promise((resolve) => {
     rec.onstop = () => {
       const blob = new Blob(chunks, { type: 'audio/webm' });
-      releaseMic();
+      stopMeter();
+      recorder = null;
       resolve(blob);
     };
     rec.stop();
   });
 }
 
-/** 오류 · 화면 이탈 때 녹음을 버리고 마이크를 끈다 */
+/** 통화가 끝날 때(다 마침 · 닫기 · 오류) 녹음 중이면 버리고 마이크를 끈다 */
 export function cancelRecording(): void {
   if (recorder && recorder.state !== 'inactive') {
     recorder.onstop = null;

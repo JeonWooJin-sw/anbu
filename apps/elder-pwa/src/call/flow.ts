@@ -4,7 +4,7 @@
 import { elderApi, type AnswerInput, type AnswerResult, type Question } from '../api/client';
 import { NextAction } from '../api/generated/enums';
 import { ApiError, ErrorCode } from '../api/http';
-import { cancelRecording, playBase64, startRecording, stopPlayback, stopRecording } from './audio';
+import { cancelRecording, openMic, playBase64, startRecording, stopPlayback, stopRecording } from './audio';
 import { createEndpointDetector, MAX_RECORD_MS } from './endpoint';
 
 /** 진행 점 표시용: 지금 몇 번째 질문인지 / 전체 질문 수 */
@@ -14,8 +14,8 @@ export interface Progress {
 }
 
 export type Phase =
-  | { kind: 'preparing'; progress: Progress | null } // E-07a 잠시만요 (마이크 꺼짐)
-  | { kind: 'playing'; text: string; progress: Progress } // E-07b 들어 보세요 (마이크 꺼짐)
+  | { kind: 'preparing'; progress: Progress | null } // E-07a 잠시만요 (녹음 안 함)
+  | { kind: 'playing'; text: string; progress: Progress } // E-07b 들어 보세요 (녹음 안 함)
   | { kind: 'listening'; text: string; retry: boolean; progress: Progress } // E-07c 말씀하세요 · E-07e 한 번 더
   | { kind: 'checking'; text: string; progress: Progress }; // E-07d 확인하고 있어요
 
@@ -51,17 +51,19 @@ export async function runCall(sessionId: string, hooks: CallHooks): Promise<Call
   let outcome: CallOutcome = 'completed';
 
   try {
+    // 마이크는 통화 동안 열어 둔다. 질문마다 새로 열면 그 시간 동안 대답 앞부분이 잘린다
+    await openMic();
     while (question && !signal.aborted) {
       const progress = { no: question.no, total };
-      // 1) 안내(재질문이면 "한 번 더 말씀해 주세요.") → 질문 음성. 이 동안 마이크는 꺼져 있다
+      // 1) 안내(재질문이면 "한 번 더 말씀해 주세요.") → 질문 음성. 이 동안 녹음하지 않는다
       hooks.onPhase({ kind: 'playing', text: question.text, progress });
       if (notice) await playOrSkip(notice.audio, signal);
       await playOrSkip(question.audio, signal);
       if (signal.aborted) break;
 
-      // 2) 재생이 끝난 뒤에만 마이크를 켠다. 말 끝 · "다 말했어요" · 60초 · 닫기 중 먼저 오는 것까지 듣는다
+      // 2) 재생이 끝난 뒤에만 녹음한다. 말 끝 · "다 말했어요" · 60초 · 닫기 중 먼저 오는 것까지 듣는다
       const listening = listenForAnswer(hooks);
-      await startRecording(listening.onLevel);
+      startRecording(listening.onLevel);
       hooks.onPhase({ kind: 'listening', text: question.text, retry: attempt === 2, progress });
       const noSpeech = await listening.ended;
       if (signal.aborted) break;
