@@ -2,15 +2,9 @@ package com.anbu.aiadapter.google;
 
 import com.anbu.aiadapter.AiCallLimiter;
 import com.anbu.aiadapter.api.AiUnavailableException;
-import com.anbu.aiadapter.api.AnswerAnalysis;
 import com.anbu.aiadapter.api.SttProvider;
-import com.anbu.common.contract.AnswerClassification;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
@@ -22,38 +16,24 @@ import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
- * Gemini 1회 호출로 대답 녹음을 전사·분류한다. {@code anbu.ai.provider=google}일 때 쓴다.
- * 설정은 {@code anbu.ai.google.stt.*}, 프롬프트는 packages/catalog/prompts의 복사본을 읽는다.
+ * Gemini 전사 전용 모델(Interactions API) 1회 호출로 대답 녹음을 전사한다. {@code anbu.ai.provider=google}일 때 쓴다.
+ * 설정은 {@code anbu.ai.google.stt.*}. 녹음은 Google 쪽에 저장하지 않게 요청한다({@code store: false}).
  * 실패하면 1회 다시 시도한다(03-spec §8.3).
  */
 @Component
 @ConditionalOnProperty(prefix = "anbu.ai", name = "provider", havingValue = "google")
 public class GeminiSttProvider implements SttProvider {
 
-    static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
+    static final String URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
     static final String LIMIT_NAME = "stt";
-    static final String PROMPT = "catalog/prompts/answer-classify.v1.txt";
-
-    /** 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과 형식). */
-    private static final Map<String, Object> RESPONSE_SCHEMA = Map.of(
-            "type", "OBJECT",
-            "properties", Map.of(
-                    "transcript", Map.of("type", "STRING"),
-                    "answer", Map.of("type", "STRING", "enum",
-                            Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
-                    "risk", Map.of("type", "BOOLEAN")),
-            "required", List.of("transcript", "answer", "risk"));
-
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    static final String LANGUAGE = "ko-KR";
 
     private final RestClient client;
     private final String model;
     private final Integer dailyLimit;
     private final AiCallLimiter limiter;
-    private final String prompt;
 
     @Autowired
     public GeminiSttProvider(
@@ -74,22 +54,19 @@ public class GeminiSttProvider implements SttProvider {
         this.model = model;
         this.dailyLimit = dailyLimit;
         this.limiter = limiter;
-        this.prompt = readPrompt();
     }
 
     @Override
-    public AnswerAnalysis transcribeAndClassify(byte[] audio, String mimeType, String question) {
+    public String transcribe(byte[] audio, String mimeType) {
         Map<String, Object> body = Map.of(
-                "contents", List.of(Map.of("parts", List.of(
-                        Map.of("inlineData", Map.of(
-                                "mimeType", mimeType,
-                                "data", Base64.getEncoder().encodeToString(audio))),
-                        Map.of("text", prompt.replace("{question}", question))))),
-                "generationConfig", Map.of(
-                        "temperature", 0.0,
-                        "responseMimeType", "application/json",
-                        "responseSchema", RESPONSE_SCHEMA,
-                        "thinkingConfig", Map.of("thinkingLevel", "medium")));
+                "model", model,
+                "store", false,
+                "input", List.of(Map.of(
+                        "type", "audio",
+                        "data", Base64.getEncoder().encodeToString(audio),
+                        "mime_type", mimeType)),
+                "generation_config", Map.of(
+                        "transcription_config", Map.of("language_codes", List.of(LANGUAGE))));
         try {
             return call(body);
         } catch (RestClientException first) {
@@ -101,29 +78,24 @@ public class GeminiSttProvider implements SttProvider {
         }
     }
 
-    private AnswerAnalysis call(Map<String, Object> body) {
+    private String call(Map<String, Object> body) {
         limiter.acquire(LIMIT_NAME, dailyLimit);
-        GenerateResponse response = client.post().uri(URL, model).body(body).retrieve().body(GenerateResponse.class);
+        Interaction response = client.post().uri(URL).body(body).retrieve().body(Interaction.class);
         try {
-            String text = response.candidates().get(0).content().parts().get(0).text();
-            Classification c = JSON.readValue(text, Classification.class);
-            Objects.requireNonNull(c.transcript(), "transcript");
-            Objects.requireNonNull(c.answer(), "answer");
-            return new AnswerAnalysis(c.transcript(), c.answer(), c.risk());
-        } catch (RuntimeException e) {
-            // 후보·본문이 없거나, JSON이 아니거나, 필드가 빠졌거나, 분류 값이 계약에 없을 때
-            throw new RestClientException("invalid stt response", e);
-        }
-    }
-
-    private static String readPrompt() {
-        try (InputStream in = GeminiSttProvider.class.getClassLoader().getResourceAsStream(PROMPT)) {
-            if (in == null) {
-                throw new IllegalStateException("prompt not found: " + PROMPT);
+            if (!"completed".equals(response.status())) {
+                throw new IllegalStateException("status " + response.status());
             }
-            return new String(in.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            throw new IllegalStateException("prompt not readable: " + PROMPT, e);
+            // 전사 문장은 model_output 단계의 text 조각에 들어온다. 말소리가 없으면 비어 있다
+            StringBuilder text = new StringBuilder();
+            for (Step step : Objects.requireNonNull(response.steps(), "steps")) {
+                if ("model_output".equals(step.type()) && step.content() != null) {
+                    step.content().forEach(part -> text.append(Objects.requireNonNullElse(part.text(), "")));
+                }
+            }
+            return text.toString().strip();
+        } catch (RuntimeException e) {
+            // 본문이 없거나, 끝나지 않았거나, 단계 목록이 빠졌을 때
+            throw new RestClientException("invalid stt response", e);
         }
     }
 
@@ -134,21 +106,14 @@ public class GeminiSttProvider implements SttProvider {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record GenerateResponse(List<Candidate> candidates) {
+    record Interaction(String status, List<Step> steps) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Candidate(Content content) {
+    record Step(String type, List<StepContent> content) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    record Content(List<Part> parts) {
-    }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record Part(String text) {
-    }
-
-    record Classification(String transcript, AnswerClassification answer, boolean risk) {
+    record StepContent(String type, String text) {
     }
 }

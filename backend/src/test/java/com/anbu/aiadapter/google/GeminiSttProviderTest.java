@@ -13,9 +13,6 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.anbu.aiadapter.AiCallLimiter;
 import com.anbu.aiadapter.api.AiUnavailableException;
-import com.anbu.aiadapter.api.AnswerAnalysis;
-import com.anbu.common.contract.AnswerClassification;
-import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -23,9 +20,8 @@ import org.springframework.web.client.RestClient;
 
 class GeminiSttProviderTest {
 
-    private static final String MODEL = "gemini-3.5-flash-lite";
-    private static final String URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL + ":generateContent";
+    private static final String MODEL = "gemini-3.5-transcribe";
+    private static final String URL = "https://generativelanguage.googleapis.com/v1beta/interactions";
     /** 한도 없음: DB를 쓰지 않는다. */
     private static final AiCallLimiter NO_LIMIT = new AiCallLimiter(null, null);
 
@@ -36,29 +32,33 @@ class GeminiSttProviderTest {
         return new GeminiSttProvider("test-key", MODEL, null, limiter, builder);
     }
 
-    /** Gemini 응답: 분류 JSON이 문자열로 candidates[0].content.parts[0].text에 들어온다. */
-    private static String reply(String classification) {
-        return "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":"
-                + "\"" + classification.replace("\"", "\\\"") + "\"}]}}]}";
+    /** Interactions API 응답: 전사 문장이 model_output 단계의 text 조각에 들어온다. */
+    private static String reply(String transcript) {
+        return "{\"status\":\"completed\",\"steps\":[{\"type\":\"model_output\",\"content\":"
+                + "[{\"type\":\"text\",\"text\":\"" + transcript + "\"}]}]}";
     }
 
     @Test
-    void 녹음과_질문을_보내고_분류_결과를_돌려준다() {
+    void 녹음을_보내고_전사_문장을_돌려준다() {
         server.expect(requestTo(URL))
                 .andExpect(header("x-goog-api-key", "test-key"))
-                .andExpect(jsonPath("$.contents[0].parts[0].inlineData.mimeType").value("audio/webm"))
-                .andExpect(jsonPath("$.contents[0].parts[0].inlineData.data").value("AQID"))
-                .andExpect(jsonPath("$.contents[0].parts[1].text")
-                        .value(Matchers.containsString("질문: 오늘 아픈 곳은 없으세요?")))
-                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.answer.enum")
-                        .value(Matchers.contains("POSITIVE", "NEGATIVE", "UNCONFIRMED")))
-                .andRespond(withSuccess(
-                        reply("{\"transcript\":\"무릎이 좀 아파\",\"answer\":\"NEGATIVE\",\"risk\":false}"),
-                        MediaType.APPLICATION_JSON));
+                .andExpect(jsonPath("$.model").value(MODEL))
+                .andExpect(jsonPath("$.store").value(false))
+                .andExpect(jsonPath("$.input[0].type").value("audio"))
+                .andExpect(jsonPath("$.input[0].mime_type").value("audio/webm"))
+                .andExpect(jsonPath("$.input[0].data").value("AQID"))
+                .andExpect(jsonPath("$.generation_config.transcription_config.language_codes[0]").value("ko-KR"))
+                .andRespond(withSuccess(reply("무릎이 좀 아파"), MediaType.APPLICATION_JSON));
 
-        AnswerAnalysis result = stt(NO_LIMIT).transcribeAndClassify(new byte[] {1, 2, 3}, "audio/webm", "오늘 아픈 곳은 없으세요?");
+        assertThat(stt(NO_LIMIT).transcribe(new byte[] {1, 2, 3}, "audio/webm")).isEqualTo("무릎이 좀 아파");
+        server.verify();
+    }
 
-        assertThat(result).isEqualTo(new AnswerAnalysis("무릎이 좀 아파", AnswerClassification.NEGATIVE, false));
+    @Test
+    void 말소리가_없으면_빈_문자열을_돌려준다() {
+        server.expect(requestTo(URL)).andRespond(withSuccess(reply(""), MediaType.APPLICATION_JSON));
+
+        assertThat(stt(NO_LIMIT).transcribe(new byte[] {1}, "audio/webm")).isEmpty();
         server.verify();
     }
 
@@ -66,30 +66,19 @@ class GeminiSttProviderTest {
     void 두_번_실패하면_AiUnavailableException을_던진다() {
         server.expect(twice(), requestTo(URL)).andRespond(withServerError());
 
-        assertThatThrownBy(() -> stt(NO_LIMIT).transcribeAndClassify(new byte[] {1}, "audio/webm", "질문"))
+        assertThatThrownBy(() -> stt(NO_LIMIT).transcribe(new byte[] {1}, "audio/webm"))
                 .isInstanceOf(AiUnavailableException.class);
         server.verify();
     }
 
     @Test
-    void 형식이_틀린_응답은_실패로_본다() {
-        server.expect(once(), requestTo(URL)).andRespond(withSuccess("{}", MediaType.APPLICATION_JSON));
+    void 끝나지_않았거나_단계가_빠진_응답은_실패로_본다() {
         server.expect(once(), requestTo(URL)).andRespond(withSuccess(
-                reply("{\"transcript\":\"네\",\"answer\":\"GOOD\",\"risk\":false}"), MediaType.APPLICATION_JSON));
-
-        assertThatThrownBy(() -> stt(NO_LIMIT).transcribeAndClassify(new byte[] {1}, "audio/webm", "질문"))
-                .isInstanceOf(AiUnavailableException.class);
-        server.verify();
-    }
-
-    @Test
-    void 분류나_전사가_빠진_응답은_실패로_본다() {
+                "{\"status\":\"in_progress\",\"steps\":[]}", MediaType.APPLICATION_JSON));
         server.expect(once(), requestTo(URL)).andRespond(withSuccess(
-                reply("{\"transcript\":\"네\",\"answer\":null,\"risk\":false}"), MediaType.APPLICATION_JSON));
-        server.expect(once(), requestTo(URL)).andRespond(withSuccess(
-                reply("{\"answer\":\"POSITIVE\",\"risk\":false}"), MediaType.APPLICATION_JSON));
+                "{\"status\":\"completed\"}", MediaType.APPLICATION_JSON));
 
-        assertThatThrownBy(() -> stt(NO_LIMIT).transcribeAndClassify(new byte[] {1}, "audio/webm", "질문"))
+        assertThatThrownBy(() -> stt(NO_LIMIT).transcribe(new byte[] {1}, "audio/webm"))
                 .isInstanceOf(AiUnavailableException.class);
         server.verify();
     }
@@ -104,7 +93,7 @@ class GeminiSttProviderTest {
             }
         };
 
-        assertThatThrownBy(() -> stt(full).transcribeAndClassify(new byte[] {1}, "audio/webm", "질문"))
+        assertThatThrownBy(() -> stt(full).transcribe(new byte[] {1}, "audio/webm"))
                 .isInstanceOf(AiUnavailableException.class);
         server.verify();
     }
