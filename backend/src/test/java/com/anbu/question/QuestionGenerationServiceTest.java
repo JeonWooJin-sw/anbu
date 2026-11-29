@@ -26,9 +26,9 @@ class QuestionGenerationServiceTest {
 
     private static final List<String> BASIC_FALLBACKS = List.of(
             "어젯밤에는 잠을 잘 주무셨나요?",
-            "오늘 식사는 어떻게 하셨어요?",
+            "오늘 식사는 챙겨 드셨어요?",
             "오늘 몸에 아프거나 불편한 곳이 있으세요?",
-            "오늘 챙겨 드실 약은 드셨나요?",
+            "오늘 드실 약은 챙겨 드셨어요?",
             "오늘 기분은 좀 어떠세요?");
 
     @Test
@@ -76,11 +76,11 @@ class QuestionGenerationServiceTest {
         assertThat(questions).extracting(GeneratedQuestion::source).containsOnly(QuestionSource.FALLBACK);
         assertThat(questions).extracting(GeneratedQuestion::text).containsExactly(
                 "어젯밤에는 잠을 잘 주무셨나요?",
-                "오늘 식사는 어떻게 하셨어요?",
+                "오늘 식사는 챙겨 드셨어요?",
                 "오늘 몸에 아프거나 불편한 곳이 있으세요?",
-                "오늘 혈압약, 당뇨약은 챙겨 드셨나요?",
+                "오늘 드실 혈압약, 당뇨약 챙겨 드셨어요?",
                 "오늘 기분은 좀 어떠세요?",
-                "오늘 혈당은 재 보셨어요?");
+                "오늘 기운이 없거나 식은땀이 난 적 있으셨어요?");
     }
 
     @Test
@@ -117,7 +117,7 @@ class QuestionGenerationServiceTest {
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(2)),
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(3)),
                 tuple(QuestionSource.LLM, "오늘 하루 기분은 어떠셨어요?"),
-                tuple(QuestionSource.FALLBACK, "오늘 혈압은 재 보셨어요?"));
+                tuple(QuestionSource.FALLBACK, "오늘 머리가 아프거나 어지러운 적 있으셨어요?"));
     }
 
     @Test
@@ -180,7 +180,7 @@ class QuestionGenerationServiceTest {
 
         service.generateQuestions(new QuestionRequest(List.of(), List.of("혈압약"), List.of("산책은 다녀오셨어요?")));
 
-        assertThat(synthesized).containsExactly("오늘 혈압약은 챙겨 드셨나요?", "산책은 다녀오셨어요?");
+        assertThat(synthesized).containsExactly("오늘 드실 혈압약 챙겨 드셨어요?", "산책은 다녀오셨어요?");
     }
 
     @Test
