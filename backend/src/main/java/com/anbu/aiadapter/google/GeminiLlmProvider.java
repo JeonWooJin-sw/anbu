@@ -4,8 +4,10 @@ import com.anbu.aiadapter.AiCallLimiter;
 import com.anbu.aiadapter.api.AiUnavailableException;
 import com.anbu.aiadapter.api.LlmProvider;
 import com.anbu.aiadapter.api.LlmPurpose;
-import com.anbu.aiadapter.google.GeminiSttProvider.GenerateResponse;
+import com.anbu.common.contract.AnswerClassification;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,8 +29,22 @@ public class GeminiLlmProvider implements LlmProvider {
     static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
     static final String LIMIT_NAME = "llm";
 
-    /** 용도별 모델과, 그 용도의 시간 제한을 건 클라이언트. */
-    private record Target(String model, RestClient client) {
+    private static final Map<String, Object> JSON_ONLY = Map.of("responseMimeType", "application/json");
+
+    /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 answer·risk). */
+    private static final Map<String, Object> CLASSIFY_CONFIG = Map.of(
+            "responseMimeType", "application/json",
+            "responseSchema", Map.of(
+                    "type", "OBJECT",
+                    "properties", Map.of(
+                            "answer", Map.of("type", "STRING", "enum",
+                                    Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
+                            "risk", Map.of("type", "BOOLEAN")),
+                    "required", List.of("answer", "risk")),
+            "thinkingConfig", Map.of("thinkingLevel", "medium"));
+
+    /** 용도별 모델, 그 용도의 시간 제한을 건 클라이언트, 생성 설정. */
+    private record Target(String model, RestClient client, Map<String, Object> generationConfig) {
     }
 
     private final Map<LlmPurpose, Target> targets;
@@ -42,23 +58,29 @@ public class GeminiLlmProvider implements LlmProvider {
             @Value("${anbu.ai.google.llm.question-timeout}") Duration questionTimeout,
             @Value("${anbu.ai.google.llm.summary-model}") String summaryModel,
             @Value("${anbu.ai.google.llm.summary-timeout}") Duration summaryTimeout,
+            @Value("${anbu.ai.google.llm.classify-model}") String classifyModel,
+            @Value("${anbu.ai.google.llm.classify-timeout}") Duration classifyTimeout,
             @Value("${anbu.ai.google.llm.daily-limit}") Integer dailyLimit,
             AiCallLimiter limiter) {
-        this(apiKey, questionModel, summaryModel, dailyLimit, limiter,
+        this(apiKey, questionModel, summaryModel, classifyModel, dailyLimit, limiter,
                 RestClient.builder().requestFactory(timeoutFactory(questionTimeout)),
-                RestClient.builder().requestFactory(timeoutFactory(summaryTimeout)));
+                RestClient.builder().requestFactory(timeoutFactory(summaryTimeout)),
+                RestClient.builder().requestFactory(timeoutFactory(classifyTimeout)));
     }
 
-    GeminiLlmProvider(String apiKey, String questionModel, String summaryModel, Integer dailyLimit,
-            AiCallLimiter limiter, RestClient.Builder questionBuilder, RestClient.Builder summaryBuilder) {
+    GeminiLlmProvider(String apiKey, String questionModel, String summaryModel, String classifyModel,
+            Integer dailyLimit, AiCallLimiter limiter, RestClient.Builder questionBuilder,
+            RestClient.Builder summaryBuilder, RestClient.Builder classifyBuilder) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new IllegalStateException("GEMINI_API_KEY is empty (anbu.ai.provider=google)");
         }
         this.targets = Map.of(
-                LlmPurpose.QUESTION,
-                new Target(questionModel, questionBuilder.defaultHeader("x-goog-api-key", apiKey).build()),
-                LlmPurpose.SUMMARY,
-                new Target(summaryModel, summaryBuilder.defaultHeader("x-goog-api-key", apiKey).build()));
+                LlmPurpose.QUESTION, new Target(questionModel,
+                        questionBuilder.defaultHeader("x-goog-api-key", apiKey).build(), JSON_ONLY),
+                LlmPurpose.SUMMARY, new Target(summaryModel,
+                        summaryBuilder.defaultHeader("x-goog-api-key", apiKey).build(), JSON_ONLY),
+                LlmPurpose.CLASSIFY, new Target(classifyModel,
+                        classifyBuilder.defaultHeader("x-goog-api-key", apiKey).build(), CLASSIFY_CONFIG));
         this.dailyLimit = dailyLimit;
         this.limiter = limiter;
     }
@@ -68,7 +90,7 @@ public class GeminiLlmProvider implements LlmProvider {
         Target target = targets.get(purpose);
         Map<String, Object> body = Map.of(
                 "contents", List.of(Map.of("parts", List.of(Map.of("text", prompt)))),
-                "generationConfig", Map.of("responseMimeType", "application/json"));
+                "generationConfig", target.generationConfig());
         try {
             return call(target, body);
         } catch (RestClientException first) {
@@ -100,5 +122,21 @@ public class GeminiLlmProvider implements LlmProvider {
         JdkClientHttpRequestFactory factory = new JdkClientHttpRequestFactory();
         factory.setReadTimeout(timeout);
         return factory;
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record GenerateResponse(List<Candidate> candidates) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Candidate(Content content) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Content(List<Part> parts) {
+    }
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
+    record Part(String text) {
     }
 }
