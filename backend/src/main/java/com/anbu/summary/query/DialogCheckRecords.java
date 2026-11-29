@@ -43,7 +43,7 @@ class DialogCheckRecords implements CheckRecords {
                 summary.map(Summary::summary).orElse(null),
                 record.answers().stream()
                         .map(a -> new Answer(a.no(), a.category(), a.question(), a.transcript(), a.result(),
-                                a.recordingKey(), a.audioKey()))
+                                a.unconfirmedReason(), a.recordingKey(), a.audioKey()))
                         .toList());
     }
 }

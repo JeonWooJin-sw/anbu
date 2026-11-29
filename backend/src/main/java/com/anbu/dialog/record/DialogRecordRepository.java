@@ -6,6 +6,7 @@ import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.anbu.dialog.api.DayAnswers;
 import com.anbu.dialog.api.DayStatus;
 import com.anbu.dialog.api.SessionRecord;
@@ -106,19 +107,26 @@ public class DialogRecordRepository {
     private List<SessionRecord.Answer> findSessionAnswers(UUID sessionId) {
         return jdbc.query("""
                 SELECT DISTINCT ON (sq.no) sq.no, sq.category, sq.text, a.transcript, sq.result,
-                       a.recording_key, sq.audio_key
+                       a.unconfirmed_reason, a.recording_key, sq.audio_key
                 FROM session_questions sq
                 JOIN answers a ON a.session_id = sq.session_id AND a.question_no = sq.no
                 WHERE sq.session_id = ? AND a.answer IS NOT NULL
                 ORDER BY sq.no ASC, a.attempt DESC""",
-                (rs, rowNum) -> new SessionRecord.Answer(
-                        rs.getInt("no"),
-                        Category.valueOf(rs.getString("category")),
-                        rs.getString("text"),
-                        Objects.requireNonNullElse(rs.getString("transcript"), ""),
-                        enumOrNull(rs.getString("result"), QuestionResult.class),
-                        rs.getString("recording_key"),
-                        rs.getString("audio_key")),
+                (rs, rowNum) -> {
+                    QuestionResult result = enumOrNull(rs.getString("result"), QuestionResult.class);
+                    UnconfirmedReason reason = result == QuestionResult.UNCONFIRMED
+                            ? enumOrNull(rs.getString("unconfirmed_reason"), UnconfirmedReason.class)
+                            : null;
+                    return new SessionRecord.Answer(
+                            rs.getInt("no"),
+                            Category.valueOf(rs.getString("category")),
+                            rs.getString("text"),
+                            Objects.requireNonNullElse(rs.getString("transcript"), ""),
+                            result,
+                            reason,
+                            rs.getString("recording_key"),
+                            rs.getString("audio_key"));
+                },
                 sessionId);
     }
 

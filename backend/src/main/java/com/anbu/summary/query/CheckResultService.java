@@ -1,6 +1,7 @@
 package com.anbu.summary.query;
 
 import com.anbu.account.api.AccountApi;
+import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionStatus;
 import com.anbu.summary.query.CheckResultDtos.CheckResultResponse;
 import com.anbu.summary.query.CheckResultDtos.CheckResultResponse.AnswerView;
@@ -47,6 +48,7 @@ class CheckResultService {
                             s.oneLine(), s.summary(),
                             s.answers().stream()
                                     .map(a -> new AnswerView(a.category(), a.question(), a.transcript(), a.result(),
+                                            a.result() == QuestionResult.UNCONFIRMED ? a.unconfirmedReason() : null,
                                             audioUrl(a.recordingKey(), audioExpired),
                                             audioUrl(a.audioKey(), audioExpired)))
                                     .toList());

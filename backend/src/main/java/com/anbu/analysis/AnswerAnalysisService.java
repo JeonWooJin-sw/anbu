@@ -8,6 +8,7 @@ import com.anbu.aiadapter.api.SttProvider;
 import com.anbu.analysis.api.AnswerAnalyzer;
 import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
+import com.anbu.common.contract.UnconfirmedReason;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -24,7 +25,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class AnswerAnalysisService implements AnswerAnalyzer {
 
-    static final String PROMPT = "catalog/prompts/answer-classify.v3.txt";
+    static final String PROMPT = "catalog/prompts/answer-classify.v4.txt";
 
     /** 형식이 없으면 계약(openapi 녹음 파트)대로 webm으로 본다. */
     static final String DEFAULT_MIME_TYPE = "audio/webm";
@@ -44,9 +45,9 @@ public class AnswerAnalysisService implements AnswerAnalyzer {
     @Override
     public AnswerAnalysis analyzeAnswer(String questionText, Category category, byte[] audio, String mimeType) {
         String transcript = stt.transcribe(audio, baseMimeType(mimeType));
-        // 알아들은 말이 없으면 분류를 부르지 않고 알아듣지 못한 대답으로 본다
+        // 알아들은 말이 없으면 분류를 부르지 않고 인식 실패(UNRECOGNIZED)로 본다
         if (transcript == null || transcript.isBlank()) {
-            return new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false);
+            return new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false, UnconfirmedReason.UNRECOGNIZED);
         }
         String response = llm.generateText(LlmPurpose.CLASSIFY, prompt
                 .replace("{question}", questionText)
@@ -55,7 +56,10 @@ public class AnswerAnalysisService implements AnswerAnalyzer {
         try {
             Classification c = JSON.readValue(response, Classification.class);
             Objects.requireNonNull(c.answer(), "answer");
-            return new AnswerAnalysis(transcript, c.answer(), c.risk());
+            UnconfirmedReason reason = c.answer() == AnswerClassification.UNCONFIRMED
+                    ? (c.unconfirmedReason() != null ? c.unconfirmedReason() : UnconfirmedReason.UNRECOGNIZED)
+                    : null;
+            return new AnswerAnalysis(transcript, c.answer(), c.risk(), reason);
         } catch (JacksonException | NullPointerException e) {
             // JSON이 아니거나, 분류가 빠졌거나, 분류 값이 계약에 없을 때
             throw new AiUnavailableException("invalid classification", e);
@@ -83,6 +87,6 @@ public class AnswerAnalysisService implements AnswerAnalyzer {
         }
     }
 
-    record Classification(AnswerClassification answer, boolean risk) {
+    record Classification(AnswerClassification answer, boolean risk, UnconfirmedReason unconfirmedReason) {
     }
 }

@@ -12,6 +12,7 @@ import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.anbu.schedule.api.JudgeRequest;
 import com.anbu.schedule.api.JudgeRequest.Question;
 import com.anbu.schedule.api.Judgement;
@@ -51,7 +52,7 @@ class JudgeTest {
 
     @Test
     void 질병_맞춤_질문도_부정이면_CAUTION() {
-        Question disease = new Question(7, Category.DISEASE, Disease.HYPERTENSION, NEGATIVE, false);
+        Question disease = new Question(7, Category.DISEASE, Disease.HYPERTENSION, NEGATIVE, null, false);
         assertThat(result(disease)).isEqualTo(QuestionResult.CAUTION);
     }
 
@@ -71,6 +72,28 @@ class JudgeTest {
         assertThat(session(SessionStatus.COMPLETED, POSITIVE, UNCONFIRMED)).isEqualTo(SessionResult.CAUTION);      // 1/2
         assertThat(session(SessionStatus.COMPLETED, POSITIVE, POSITIVE, UNCONFIRMED)).isEqualTo(SessionResult.NORMAL); // 1/3
         assertThat(session(SessionStatus.COMPLETED, UNCONFIRMED, UNCONFIRMED)).isEqualTo(SessionResult.CAUTION);
+    }
+
+    @Test
+    void 응답이_모호한_AMBIGUOUS는_세션_CAUTION_비율에서_제외하고_인식_실패_UNRECOGNIZED만_포함한다() {
+        // 2개 모두 AMBIGUOUS → NORMAL (성실한 중립 대답으로 인한 오경보 방지)
+        assertThat(sessionOf(SessionStatus.COMPLETED,
+                new Question(1, Category.SLEEP, null, UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, false),
+                new Question(2, Category.MOOD, null, UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, false)))
+                .isEqualTo(SessionResult.NORMAL);
+
+        // 1개 UNRECOGNIZED + 1개 AMBIGUOUS → UNRECOGNIZED 비율 1/2 (0.5) → CAUTION
+        assertThat(sessionOf(SessionStatus.COMPLETED,
+                new Question(1, Category.SLEEP, null, UNCONFIRMED, UnconfirmedReason.UNRECOGNIZED, false),
+                new Question(2, Category.MOOD, null, UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, false)))
+                .isEqualTo(SessionResult.CAUTION);
+
+        // 1개 UNRECOGNIZED + 2개 AMBIGUOUS → UNRECOGNIZED 비율 1/3 → NORMAL
+        assertThat(sessionOf(SessionStatus.COMPLETED,
+                new Question(1, Category.SLEEP, null, UNCONFIRMED, UnconfirmedReason.UNRECOGNIZED, false),
+                new Question(2, Category.MEAL, null, UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, false),
+                new Question(3, Category.MOOD, null, UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, false)))
+                .isEqualTo(SessionResult.NORMAL);
     }
 
     @Test
@@ -146,7 +169,7 @@ class JudgeTest {
     }
 
     private static Question q(int no, Category category, AnswerClassification answer, boolean risk) {
-        return new Question(no, category, null, answer, risk);
+        return new Question(no, category, null, answer, null, risk);
     }
 
     private static JudgeRequest request(SessionStatus status, List<Question> questions) {

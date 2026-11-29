@@ -74,7 +74,7 @@ class DialogRecordTest {
         assertThat(dialog.getLastSessionOn(elderId, DAY)).contains(new SessionRecord(
                 latest, SessionStatus.COMPLETED, SessionResult.NORMAL, scheduledAt, startedAt, endedAt,
                 List.of(new SessionRecord.Answer(1, Category.SLEEP, "어젯밤 잘 주무셨어요?", "잘 잤어요",
-                        QuestionResult.NORMAL, recordingKey(latest, 1, 1), null))));
+                        QuestionResult.NORMAL, null, recordingKey(latest, 1, 1), null))));
     }
 
     @Test
@@ -107,11 +107,11 @@ class DialogRecordTest {
                 sessionId, SessionStatus.PARTIAL, SessionResult.CAUTION, scheduledAt, startedAt, null,
                 List.of(
                         new SessionRecord.Answer(1, Category.PAIN, "아픈 곳은 없으세요?", "무릎이 좀 아파요",
-                                QuestionResult.CAUTION, recordingKey(sessionId, 1, 2), null),
+                                QuestionResult.CAUTION, null, recordingKey(sessionId, 1, 2), null),
                         new SessionRecord.Answer(2, Category.MEAL, "아침은 드셨어요?", "", QuestionResult.UNCONFIRMED,
-                                recordingKey(sessionId, 2, 1), null),
+                                null, recordingKey(sessionId, 2, 1), null),
                         new SessionRecord.Answer(5, Category.CUSTOM, "산책은 다녀오셨어요?", "네 다녀왔어요", null,
-                                recordingKey(sessionId, 5, 1), null))));
+                                null, recordingKey(sessionId, 5, 1), null))));
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.anbu.common.contract.Category;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -27,7 +28,8 @@ record JudgeRules(
         Map<Category, Map<AnswerClassification, QuestionResult>> overrides,
         Set<SessionStatus> judgedStatus,
         List<SessionResult> severity,
-        double unconfirmedCautionRatio) {
+        double unconfirmedCautionRatio,
+        Set<UnconfirmedReason> unconfirmedCautionReasons) {
 
     static final String RESOURCE = "/catalog/rules.yaml";
 
@@ -71,8 +73,12 @@ record JudgeRules(
         double ratio = ((Number) require(s, "unconfirmed_caution_ratio")).doubleValue();
         if (ratio < 0 || ratio > 1) throw new IllegalStateException("unconfirmed_caution_ratio must be 0..1");
 
+        Set<UnconfirmedReason> cautionReasons = EnumSet.noneOf(UnconfirmedReason.class);
+        ((List<String>) require(s, "unconfirmed_caution_reasons"))
+                .forEach(v -> cautionReasons.add(UnconfirmedReason.valueOf(v)));
+
         return new JudgeRules(QuestionResult.valueOf((String) require(q, "risk")), answer, overrides,
-                judged, List.copyOf(severity), ratio);
+                judged, List.copyOf(severity), ratio, Set.copyOf(cautionReasons));
     }
 
     private static Object require(Map<String, Object> map, String key) {

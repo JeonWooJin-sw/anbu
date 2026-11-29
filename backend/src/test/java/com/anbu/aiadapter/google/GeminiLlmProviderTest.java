@@ -63,6 +63,8 @@ class GeminiLlmProviderTest {
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.answer.enum")
                         .value(Matchers.contains("POSITIVE", "NEGATIVE", "UNCONFIRMED")))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.unconfirmedReason.enum")
+                        .value(Matchers.contains("AMBIGUOUS", "UNRECOGNIZED")))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.required")
                         .value(Matchers.contains("answer", "risk")))
                 .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("medium"))

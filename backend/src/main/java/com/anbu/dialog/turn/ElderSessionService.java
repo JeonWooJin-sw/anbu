@@ -10,6 +10,7 @@ import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.anbu.dialog.api.IdleCallApi;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.dialog.turn.ElderSessionDtos.CurrentSessionResponse;
@@ -179,7 +180,7 @@ class ElderSessionService implements IdleCallApi {
         try {
             // 앱이 말소리를 듣지 못했으면 전사·분류를 부르지 않는다. 빈 녹음에 대답을 지어내는 일을 막는다
             analysis = noSpeech
-                    ? new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false)
+                    ? new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false, UnconfirmedReason.UNRECOGNIZED)
                     : answerAnalyzer.analyzeAnswer(question.text(), question.category(), audioBytes, contentType);
         } catch (AiUnavailableException e) {
             if (existing.isEmpty()) {
@@ -188,7 +189,7 @@ class ElderSessionService implements IdleCallApi {
             }
             NextAction next = nextQuestion.isPresent() ? NextAction.QUESTION : NextAction.END;
             repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, "",
-                    AnswerClassification.UNCONFIRMED, false, next, clock.instant());
+                    AnswerClassification.UNCONFIRMED, UnconfirmedReason.UNRECOGNIZED, false, next, clock.instant());
             if (next == NextAction.QUESTION) {
                 return new SubmitAnswerResponse(NextAction.QUESTION, null,
                         loadQuestionPayload(sessionId, nextQuestion.get()));
@@ -197,12 +198,15 @@ class ElderSessionService implements IdleCallApi {
         }
 
         String transcript = analysis.transcript() == null ? "" : analysis.transcript();
+        UnconfirmedReason unconfirmedReason = analysis.answer() == AnswerClassification.UNCONFIRMED
+                ? analysis.unconfirmedReason()
+                : null;
 
         if (analysis.risk()) {
             List<QuestionRow> allQuestions = repo.findQuestions(sessionId);
             Map<Integer, AnswerRow> latestAnswers = new LinkedHashMap<>(repo.findLatestAnswers(sessionId));
             latestAnswers.put(questionNo, new AnswerRow(
-                    questionNo, attempt, recordingKey, analysis.answer(), true, NextAction.END));
+                    questionNo, attempt, recordingKey, analysis.answer(), unconfirmedReason, true, NextAction.END));
 
             SessionStatus finalStatus = latestAnswers.size() < allQuestions.size()
                     ? SessionStatus.PARTIAL
@@ -214,7 +218,7 @@ class ElderSessionService implements IdleCallApi {
                 SessionRow latest = requireSession(elderId, sessionId);
                 requireNotEnded(latest.status());
                 repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
-                        analysis.answer(), true, NextAction.END, now);
+                        analysis.answer(), unconfirmedReason, true, NextAction.END, now);
                 repo.finishSession(sessionId, finalStatus, judgement.sessionResult(), now);
                 for (Judgement.QuestionJudgement qj : judgement.questions()) {
                     repo.updateQuestionResult(sessionId, qj.no(), qj.result());
@@ -226,9 +230,11 @@ class ElderSessionService implements IdleCallApi {
             return new SubmitAnswerResponse(NextAction.END, notice, null);
         }
 
-        if (analysis.answer() == AnswerClassification.UNCONFIRMED && attempt == 1) {
+        // 모호한 대답(AMBIGUOUS)은 알아들은 대답이라 다시 묻지 않고 그대로 기록한 뒤 다음으로 넘어간다
+        if (analysis.answer() == AnswerClassification.UNCONFIRMED && attempt == 1
+                && unconfirmedReason != UnconfirmedReason.AMBIGUOUS) {
             repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
-                    AnswerClassification.UNCONFIRMED, false, NextAction.RETRY, clock.instant());
+                    AnswerClassification.UNCONFIRMED, unconfirmedReason, false, NextAction.RETRY, clock.instant());
             NoticePayload notice = retryNotice();
             QuestionPayload sameQuestion = loadQuestionPayload(sessionId, question);
             return new SubmitAnswerResponse(NextAction.RETRY, notice, sameQuestion);
@@ -236,7 +242,7 @@ class ElderSessionService implements IdleCallApi {
 
         NextAction next = nextQuestion.isPresent() ? NextAction.QUESTION : NextAction.END;
         repo.upsertAnswer(sessionId, questionNo, attempt, recordingKey, transcript,
-                analysis.answer(), false, next, clock.instant());
+                analysis.answer(), unconfirmedReason, false, next, clock.instant());
         if (next == NextAction.QUESTION) {
             return new SubmitAnswerResponse(NextAction.QUESTION, null,
                     loadQuestionPayload(sessionId, nextQuestion.get()));
@@ -372,6 +378,7 @@ class ElderSessionService implements IdleCallApi {
                             q.category(),
                             q.disease(),
                             ans == null ? null : ans.answer(),
+                            ans == null ? null : ans.unconfirmedReason(),
                             ans != null && Boolean.TRUE.equals(ans.risk()));
                 })
                 .toList();

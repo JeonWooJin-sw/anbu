@@ -5,6 +5,7 @@ import com.anbu.aiadapter.api.AiUnavailableException;
 import com.anbu.aiadapter.api.LlmProvider;
 import com.anbu.aiadapter.api.LlmPurpose;
 import com.anbu.common.contract.AnswerClassification;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import java.time.Duration;
 import java.util.Arrays;
@@ -31,7 +32,7 @@ public class GeminiLlmProvider implements LlmProvider {
 
     private static final Map<String, Object> JSON_ONLY = Map.of("responseMimeType", "application/json");
 
-    /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 answer·risk). */
+    /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 answer·risk·unconfirmedReason). */
     private static final Map<String, Object> CLASSIFY_CONFIG = Map.of(
             "responseMimeType", "application/json",
             "responseSchema", Map.of(
@@ -39,7 +40,9 @@ public class GeminiLlmProvider implements LlmProvider {
                     "properties", Map.of(
                             "answer", Map.of("type", "STRING", "enum",
                                     Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
-                            "risk", Map.of("type", "BOOLEAN")),
+                            "risk", Map.of("type", "BOOLEAN"),
+                            "unconfirmedReason", Map.of("type", "STRING", "nullable", true, "enum",
+                                    Arrays.stream(UnconfirmedReason.values()).map(Enum::name).toList())),
                     "required", List.of("answer", "risk")),
             "thinkingConfig", Map.of("thinkingLevel", "medium"));
 

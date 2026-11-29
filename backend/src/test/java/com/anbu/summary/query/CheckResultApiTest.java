@@ -10,6 +10,7 @@ import com.anbu.common.contract.Category;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.jayway.jsonpath.JsonPath;
 import java.time.Duration;
 import java.time.Instant;
@@ -64,8 +65,13 @@ class CheckResultApiTest {
         records.sessions.put(elderId + "/" + DAY, new CheckRecords.Session(
                 SessionStatus.COMPLETED, SessionResult.CAUTION,
                 Instant.parse("2026-11-12T00:01:12Z"), Instant.parse("2026-11-12T00:04:51Z"), null, null,
-                List.of(new CheckRecords.Answer(3, Category.PAIN, "오늘 아프거나 불편한 곳은 없으세요?", "무릎이 좀 아파",
-                        QuestionResult.CAUTION, null, null))));
+                List.of(
+                        new CheckRecords.Answer(3, Category.PAIN, "오늘 아프거나 불편한 곳은 없으세요?", "무릎이 좀 아파",
+                                QuestionResult.CAUTION, null, null, null),
+                        new CheckRecords.Answer(5, Category.MOOD, "오늘 기분은 좀 어떠세요?", "그냥 그래요",
+                                QuestionResult.UNCONFIRMED, UnconfirmedReason.AMBIGUOUS, null, null),
+                        new CheckRecords.Answer(6, Category.SLEEP, "어젯밤 잘 주무셨어요?", "",
+                                QuestionResult.UNCONFIRMED, UnconfirmedReason.UNRECOGNIZED, null, null))));
 
         call(get("/guardian/elders/" + elderId + "/checks?date=2026-11-12"), token)
                 .andExpect(status().isOk())
@@ -80,7 +86,12 @@ class CheckResultApiTest {
                 .andExpect(jsonPath("$.answers[0].question").value("오늘 아프거나 불편한 곳은 없으세요?"))
                 .andExpect(jsonPath("$.answers[0].answer").value("무릎이 좀 아파"))
                 .andExpect(jsonPath("$.answers[0].result").value("CAUTION"))
-                .andExpect(jsonPath("$.answers[0].audioUrl").isEmpty());
+                .andExpect(jsonPath("$.answers[0].unconfirmedReason").isEmpty())
+                .andExpect(jsonPath("$.answers[0].audioUrl").isEmpty())
+                .andExpect(jsonPath("$.answers[1].result").value("UNCONFIRMED"))
+                .andExpect(jsonPath("$.answers[1].unconfirmedReason").value("AMBIGUOUS"))
+                .andExpect(jsonPath("$.answers[2].result").value("UNCONFIRMED"))
+                .andExpect(jsonPath("$.answers[2].unconfirmedReason").value("UNRECOGNIZED"));
     }
 
     @Test

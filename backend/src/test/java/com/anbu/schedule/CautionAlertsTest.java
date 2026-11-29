@@ -131,10 +131,10 @@ class CautionAlertsTest {
     }
 
     private static Question q(Category category, AnswerClassification answer) {
-        return new Question(1, category, null, answer, false);
+        return new Question(1, category, null, answer, null, false);
     }
 
     private static Question q(Category category, Disease disease, AnswerClassification answer) {
-        return new Question(1, category, disease, answer, false);
+        return new Question(1, category, disease, answer, null, false);
     }
 }
