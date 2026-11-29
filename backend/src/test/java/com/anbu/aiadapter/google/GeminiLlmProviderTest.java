@@ -14,6 +14,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.anbu.aiadapter.AiCallLimiter;
 import com.anbu.aiadapter.api.AiUnavailableException;
 import com.anbu.aiadapter.api.LlmPurpose;
+import org.hamcrest.Matchers;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
@@ -24,6 +25,7 @@ class GeminiLlmProviderTest {
     private static final String BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
     private static final String QUESTION_URL = BASE + "q-model:generateContent";
     private static final String SUMMARY_URL = BASE + "s-model:generateContent";
+    private static final String CLASSIFY_URL = BASE + "c-model:generateContent";
     /** 한도 없음: DB를 쓰지 않는다. */
     private static final AiCallLimiter NO_LIMIT = new AiCallLimiter(null, null);
 
@@ -31,7 +33,7 @@ class GeminiLlmProviderTest {
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
     private GeminiLlmProvider llm(AiCallLimiter limiter) {
-        return new GeminiLlmProvider("test-key", "q-model", "s-model", null, limiter, builder, builder);
+        return new GeminiLlmProvider("test-key", "q-model", "s-model", "c-model", null, limiter, builder, builder, builder);
     }
 
     private static String reply(String text) {
@@ -51,6 +53,24 @@ class GeminiLlmProviderTest {
 
         assertThat(llm.generateText(LlmPurpose.QUESTION, "질문 프롬프트")).isEqualTo("{\"questions\":[]}");
         assertThat(llm.generateText(LlmPurpose.SUMMARY, "요약 프롬프트")).isEqualTo("{\"oneLine\":\"\"}");
+        server.verify();
+    }
+
+    @Test
+    void 분류_용도는_응답_형식과_생각_단계를_함께_보낸다() {
+        server.expect(requestTo(CLASSIFY_URL))
+                .andExpect(jsonPath("$.contents[0].parts[0].text").value("분류 프롬프트"))
+                .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.answer.enum")
+                        .value(Matchers.contains("POSITIVE", "NEGATIVE", "UNCONFIRMED")))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.required")
+                        .value(Matchers.contains("answer", "risk")))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("medium"))
+                .andRespond(withSuccess(reply("{\"answer\":\"NEGATIVE\",\"risk\":false}"),
+                        MediaType.APPLICATION_JSON));
+
+        assertThat(llm(NO_LIMIT).generateText(LlmPurpose.CLASSIFY, "분류 프롬프트"))
+                .isEqualTo("{\"answer\":\"NEGATIVE\",\"risk\":false}");
         server.verify();
     }
 
@@ -90,7 +110,7 @@ class GeminiLlmProviderTest {
 
     @Test
     void 키가_비어_있으면_만들어지지_않는다() {
-        assertThatThrownBy(() -> new GeminiLlmProvider(" ", "q", "s", null, NO_LIMIT, builder, builder))
+        assertThatThrownBy(() -> new GeminiLlmProvider(" ", "q", "s", "c", null, NO_LIMIT, builder, builder, builder))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
