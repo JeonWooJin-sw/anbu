@@ -62,3 +62,21 @@ export function weekDates(date: string): string[] {
 }
 
 export const WEEKDAYS = ['월', '화', '수', '목', '금', '토', '일'] as const;
+
+/** 'YYYY-MM' 달력 칸: 그 달 1일이 든 주 월요일부터 말일이 든 주 일요일까지 (목업 G-11) */
+export function monthGrid(month: string): string[] {
+  const first = `${month}-01`;
+  const start = weekDates(first)[0] ?? first;
+  const last = addDays(`${addMonths(month, 1)}-01`, -1);
+  const end = weekDates(last)[6] ?? last;
+  const days: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) days.push(d);
+  return days;
+}
+
+/** 'YYYY-MM'에 n달을 더한다 */
+export function addMonths(month: string, n: number): string {
+  const d = new Date(`${month}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + n);
+  return d.toISOString().slice(0, 7);
+}
