@@ -136,7 +136,7 @@ class ElderDialogApiTest {
         }
 
         @Override
-        public AnswerAnalysis analyzeAnswer(String questionText, byte[] audio, String mimeType) {
+        public AnswerAnalysis analyzeAnswer(String questionText, Category category, byte[] audio, String mimeType) {
             callCount++;
             Supplier<AnswerAnalysis> next = responses.poll();
             if (next == null) {

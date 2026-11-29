@@ -44,8 +44,9 @@ anbu:
         daily-limit:
       stt:
         api-key: ${GEMINI_API_KEY:}
-        model: gemini-3.5-flash-lite
-        # 시도 1회당 시간 제한. 한 턴 평균 8초(NFR-01) 안에 들도록 둔다 (Q-13)
+        # 대답 녹음 전사 전용 모델. 분류는 llm.classify-model이 한다
+        model: gemini-3.5-transcribe
+        # 시도 1회당 시간 제한. 분류까지 합쳐 한 턴 평균 8초(NFR-01) 안에 들도록 둔다 (Q-13)
         timeout: 5s
         # 모든 서버를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
