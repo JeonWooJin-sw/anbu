@@ -36,6 +36,13 @@ export const AnswerClassification = {
 } as const;
 export type AnswerClassification = (typeof AnswerClassification)[keyof typeof AnswerClassification];
 
+/** UNCONFIRMED 사유 — 응답이 모호함(AMBIGUOUS) vs 음성·인식 실패(UNRECOGNIZED) */
+export const UnconfirmedReason = {
+  AMBIGUOUS: 'AMBIGUOUS',
+  UNRECOGNIZED: 'UNRECOGNIZED',
+} as const;
+export type UnconfirmedReason = (typeof UnconfirmedReason)[keyof typeof UnconfirmedReason];
+
 /** 대답 제출 후 다음 동작 (03-spec.md §1.3) */
 export const NextAction = {
   QUESTION: 'QUESTION',

@@ -223,7 +223,8 @@ export interface paths {
         put?: never;
         /**
          * 대답 제출
-         * @description 녹음을 저장하고 전사·분류한다. 알아듣지 못하면 RETRY로 한 번 더 묻고, 그래도 안 되면 UNCONFIRMED로 기록하고 다음 질문을 준다.
+         * @description 녹음을 저장하고 전사·분류한다. 알아듣지 못하면(UNRECOGNIZED) RETRY로 한 번 더 묻고, 그래도 안 되면 UNCONFIRMED로 기록하고 다음 질문을 준다.
+         *     알아들었지만 좋음·나쁨이 모호한 대답(AMBIGUOUS)은 다시 묻지 않고 UNCONFIRMED로 기록한 뒤 다음 질문을 준다.
          *     위험 발언이면 보호자에게 바로 알리고 next=END와 고정 안내(notice)를 준 뒤 세션을 닫는다.
          *     이미 처리한 (questionNo, attempt)가 다시 오면 다시 분석하지 않고 저장된 응답을 그대로 돌려준다.
          *     503을 받으면 같은 녹음을 같은 questionNo·attempt로 한 번만 다시 보낸다. 다시 받은 요청도 분석에 실패하면 서버는 503 대신 UNCONFIRMED로 기록하고 다음 질문을 준다.
@@ -396,6 +397,13 @@ export interface components {
             /** @description 질문별 판정. 통화가 끝날 때 정해지므로 진행 중(IN_PROGRESS)이면 null */
             result: components["schemas"]["QuestionResult"] | null;
             /**
+             * @description result가 UNCONFIRMED일 때의 사유.
+             *     AMBIGUOUS = 정상 인식되었으나 대답이 모호·중립,
+             *     UNRECOGNIZED = 무발화·빈 전사·잡음/오인식·AI 분석 실패.
+             *     UNCONFIRMED가 아니면 null
+             */
+            unconfirmedReason: components["schemas"]["UnconfirmedReason"] | null;
+            /**
              * Format: uri
              * @description 녹음 S3 임시 URL. 통화 종료 48시간 뒤에는 null (NFR-12)
              */
@@ -492,6 +500,11 @@ export interface components {
          * @enum {unknown}
          */
         QuestionResult: "NORMAL" | "CAUTION" | "DANGER" | "UNCONFIRMED";
+        /**
+         * @description UNCONFIRMED 사유 — 응답이 모호함(AMBIGUOUS) vs 음성·인식 실패(UNRECOGNIZED)
+         * @enum {unknown}
+         */
+        UnconfirmedReason: "AMBIGUOUS" | "UNRECOGNIZED";
         /**
          * @description 보호자 알림 종류 코드 (03-spec.md §4.1)
          * @enum {unknown}
