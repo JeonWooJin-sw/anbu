@@ -20,6 +20,10 @@
       "description": "LLM 응답 분류 (03-spec.md §1.3)",
       "enum": ["POSITIVE", "NEGATIVE", "UNCONFIRMED"]
     },
+    "UnconfirmedReason": {
+      "description": "UNCONFIRMED 사유 — 응답이 모호함(AMBIGUOUS) vs 음성·인식 실패(UNRECOGNIZED)",
+      "enum": ["AMBIGUOUS", "UNRECOGNIZED"]
+    },
     "NextAction": {
       "description": "대답 제출 후 다음 동작 (03-spec.md §1.3)",
       "enum": ["QUESTION", "RETRY", "END"]

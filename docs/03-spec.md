@@ -60,6 +60,7 @@
 | 세션 판정 `result` | `NORMAL` / `CAUTION` / `DANGER` | 정상 / 주의 / 위험 |
 | 질문별 판정 `answers[].result` | 위 3개 + `UNCONFIRMED` | 미확인 포함 |
 | 응답 분류 `answer` | `POSITIVE` / `NEGATIVE` / `UNCONFIRMED` | 상태 좋음 / 나쁨 / 판단 어려움 |
+| 미확인 사유 `unconfirmedReason` | `AMBIGUOUS` / `UNRECOGNIZED` | 알아들었지만 모호함 / 알아듣지 못함. `UNCONFIRMED`일 때만 값이 있고 아니면 null |
 | 다음 동작 `next` | `QUESTION` / `RETRY` / `END` | 다음 질문 / 같은 질문 다시 / 끝 |
 | 지병 `diseases[]` | `HYPERTENSION` / `DIABETES` / `ARTHRITIS` | 고혈압 / 당뇨 / 관절염 (최소 1개 이상 선택) |
 | 질문 카테고리 `category` | `SLEEP` / `MEAL` / `PAIN` / `MEDICATION` / `MOOD` / `DISEASE` / `CUSTOM` | 잠 / 식사 / 통증 / 복약 / 기분 / 질병 맞춤 / 직접 질문 |
@@ -299,10 +300,10 @@ Content-Type: application/json
     - `risk: true` → `DANGER`
     - `answer: "NEGATIVE"` → `CAUTION` (단, `CUSTOM` 직접 질문은 `risk: true`가 아니면 `NORMAL`로 기록하여 자유 문장 오탐 방지)
     - `answer: "POSITIVE"` → `NORMAL`
-    - `answer: "UNCONFIRMED"` (1회 재질문 후에도) → `UNCONFIRMED`
+    - `answer: "UNCONFIRMED"` (알아듣지 못해 1회 재질문한 뒤에도, 또는 모호한 대답) → `UNCONFIRMED`
   - **세션 판정 (`result`)**:
     - 질문별 판정 중 가장 심한 값을 따른다 (`DANGER` > `CAUTION` > `NORMAL`).
-    - 모든 질문이 `NORMAL`/`UNCONFIRMED`이되 답한 질문의 절반 이상이 `UNCONFIRMED`이면 `CAUTION`.
+    - 모든 질문이 `NORMAL`/`UNCONFIRMED`이되 답한 질문의 절반 이상이 알아듣지 못한(`UNRECOGNIZED`) `UNCONFIRMED`이면 `CAUTION`. 모호한 대답(`AMBIGUOUS`)은 세지 않는다(`rules.yaml`의 `unconfirmed_caution_reasons`).
     - `PARTIAL`은 답한 질문만으로 판정하며, `WAITING` · `IN_PROGRESS` · `NO_ANSWER`는 `result: null`.
   - **보호자 알림 발송 규칙 (`rules.yaml` 기준, 알림 코드 `NO_ANSWER` / `CAUTION` / `DANGER`)**:
     - `R-01` (`DANGER` · 안전 확인): 질문 중 `risk: true` 발생 시 **즉시(10초 이내)** 보호자에게 `"위험 상황이 감지되었어요"` 발송. 통화는 고정 안내 문장 뒤에 끝낸다(§5.3).
@@ -512,7 +513,8 @@ Content-Type: application/json
 
 ### 5.3 동작 규칙
 
-- 대답이 없거나 알아듣지 못하면 **1번만** 재질문(`RETRY`)하고, 그래도 안 되면 `UNCONFIRMED`로 기록 후 다음 질문 (FR-16).
+- 대답이 없거나 알아듣지 못하면(`UNRECOGNIZED`) **1번만** 재질문(`RETRY`)하고, 그래도 안 되면 `UNCONFIRMED`로 기록 후 다음 질문 (FR-16).
+- 알아들었지만 좋음·나쁨이 모호한 대답(`AMBIGUOUS`, 예: "그냥 그래요")은 다시 묻지 않고 `UNCONFIRMED`로 기록한 뒤 다음 질문 (J-08).
 - 대화가 중간에 끊겨도 그때까지의 응답은 보존하고 `PARTIAL`로 기록 (NFR-06). 앱이 `end`를 보내지 못하면 마지막 대답 뒤 10분에 서버가 닫는다(§4.1).
 - **위험 발언**: `risk: true`이면 바로 `judge`를 호출해 보호자에게 알리고(R-01), `next: END`와 고정 안내 문장(`notice`)을 돌려준 뒤 세션을 닫는다. 남은 질문이 있었으면 `PARTIAL`로 기록한다. 진단·조언은 하지 않는다. 앱은 `end`를 다시 부르지 않아도 된다(불러도 `409 SESSION_ENDED` → 완료 화면).
 - 질문·안내 음성 합성 실패는 `503`이 아니다. 안내(`notice`) 음성은 미리 만든 파일을 보내고, 질문 음성은 §6 처리 순서 6번을 따른다. 음성이 비어 있으면(`audio: ""`) 앱이 자막을 2초 보여 주고 넘어간다.
@@ -550,13 +552,15 @@ Content-Type: application/json
 - 녹음은 S3 위치가 아니라 받은 바이트를 그대로 넘긴다. 다시 읽는 시간을 없애 한 턴 8초(NFR-01) 안에 들게 한다.
 - 분류는 녹음을 듣지 않고 전사 문장만 본다. 말소리 없는 녹음에 질문에 맞춘 대답을 지어내는 일을 막는다.
 - 질문 카테고리는 분류 프롬프트가 카테고리별 '좋음'의 뜻(J-01)을 고를 때 쓴다. 위험(`risk`) 범주는 J-02 제안안을 따른다.
+- 전사가 비었거나 분류가 `UNCONFIRMED`인데 사유가 빠지면 알아듣지 못한 대답(`UNRECOGNIZED`)으로 본다.
 
 분석 결과 형식:
 ```jsonc
 {
   "transcript": "무릎이 좀 아파",   // 전사 텍스트 (알아듣지 못하면 "")
   "answer": "NEGATIVE",          // 상태 좋음 POSITIVE | 나쁨 NEGATIVE | 판단 어려움 UNCONFIRMED
-  "risk": false                  // 위험 발언 여부 (예: 넘어져 못 일어남)
+  "risk": false,                 // 위험 발언 여부 (예: 넘어져 못 일어남)
+  "unconfirmedReason": null      // answer가 UNCONFIRMED일 때 AMBIGUOUS(알아들었지만 모호함) | UNRECOGNIZED(알아듣지 못함). 아니면 null
 }
 ```
 
@@ -592,6 +596,7 @@ Content-Type: application/json
       "question": "오늘 아프거나 불편한 곳이 있으세요?",  // 실제 질문 문장
       "answer": "무릎이 좀 아파",               // 대답 원문
       "result": "CAUTION",                    // 질문별 판정 (UNCONFIRMED = 미확인). 통화가 끝날 때 정해지므로 진행 중(IN_PROGRESS)이면 null
+      "unconfirmedReason": null,              // result가 UNCONFIRMED일 때 AMBIGUOUS(모호함) | UNRECOGNIZED(알아듣지 못함). 아니면 null
       "audioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/...",  // 대답 녹음 재생 (48시간 후 null)
       "questionAudioUrl": "https://anbu-rec.s3.ap-northeast-2.amazonaws.com/..."  // AI가 읽어 준 질문 음성 재생 (48시간 후 null. 음성 없이 자막만 보낸 질문도 null)
     }
@@ -702,7 +707,7 @@ Content-Type: application/json
 | ③ | AI 요약 | 고령자 대답으로만 만든 요약을 함께 표시한다 ("어머니 대답으로만 쓴 AI 요약이에요") | `summary` |
 | ④ | 질문·대답 음성 듣기 | 질문 음성과 대답 녹음을 질문 순서대로 이어 재생한다. 원문은 48시간 동안만 유지된다 ("2일 뒤 지워져요") | `answers[].questionAudioUrl`, `answers[].audioUrl` |
 | ⑤ | 질문별 대답 | 질문 영역 · 실제 질문 문장 · 어르신 대답 원문 | `answers[].category/question/answer` |
-| ⑥ | 판정 | **색과 글자로 함께** 표시: `NORMAL` = "좋아요"(초록), `CAUTION` = "살펴봐요"(빨강/주황), `DANGER` = "바로 확인해요"(빨강 강조), `UNCONFIRMED` = "확인 필요해요"(회색, 단 전사가 있는 중립 응답은 "보통이에요") | `answers[].result` |
+| ⑥ | 판정 | **색과 글자로 함께** 표시: `NORMAL` = "좋아요"(초록), `CAUTION` = "살펴봐요"(빨강/주황), `DANGER` = "바로 확인해요"(빨강 강조), `UNCONFIRMED` = "확인 필요해요"(회색, 단 모호한 대답 `unconfirmedReason: AMBIGUOUS`는 "보통이에요") | `answers[].result`, `answers[].unconfirmedReason` |
 
 ### 9.6 예외 상황 표시 (고령자)
 
