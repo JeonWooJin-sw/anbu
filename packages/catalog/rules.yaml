@@ -27,8 +27,10 @@ session:
   judged_status: [COMPLETED, PARTIAL]
   # 답한 질문의 판정 중 가장 심한 값을 따른다 (앞이 더 심함)
   severity: [DANGER, CAUTION, NORMAL]
-  # 모두 NORMAL · UNCONFIRMED인데 답한 질문 중 UNCONFIRMED 비율이 이 값 이상이면 CAUTION
+  # 모두 NORMAL · UNCONFIRMED인데 답한 질문 중 아래 사유(unconfirmed_caution_reasons)에 해당하는 UNCONFIRMED 비율이 이 값 이상이면 CAUTION
   unconfirmed_caution_ratio: 0.5
+  # 세션 CAUTION 비율에 포함하는 UNCONFIRMED 사유. 응답이 모호한(AMBIGUOUS) 중립 대답은 제외하고 인식 실패(UNRECOGNIZED)만 포함한다
+  unconfirmed_caution_reasons: [UNRECOGNIZED]
 
 # 보호자 알림 (03 §4.1). 일정·알림이 이 항목을 읽어 보낸다
 # R-20~22: 오늘 이 카테고리의 대답이 NEGATIVE이고 연속 날수(consecutive)가 consecutive_days 이상이면 통화 종료 때 보낸다

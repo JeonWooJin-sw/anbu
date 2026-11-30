@@ -8,7 +8,7 @@ import { SessionStatus } from '../api/generated/enums';
 import { errorMessage, isUnauthorized } from '../auth';
 import { TopBar } from '../components/form';
 import { RecordingCard } from '../components/RecordingCard';
-import { answerVerdict, CATEGORY_LABEL, RESULT_LABEL } from '../results';
+import { answerVerdict, CATEGORY_LABEL, isUnrecognized, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatClock, formatDateTitle, formatDuration, seoulToday } from '../time';
 
@@ -115,8 +115,12 @@ function ResultBody({ result }: { result: CheckResult }) {
                     </span>
                   </p>
                   <p className="answer-question">{a.question}</p>
-                  <p className="answer-text" data-empty={!a.answer}>
-                    {a.answer ? `“${a.answer}”` : '대답을 알아듣지 못했어요'}
+                  <p className="answer-text" data-empty={!a.answer || isUnrecognized(a)}>
+                    {!a.answer
+                      ? '대답을 알아듣지 못했어요'
+                      : isUnrecognized(a)
+                        ? `“${a.answer}” · 잘 알아듣지 못했어요`
+                        : `“${a.answer}”`}
                   </p>
                 </li>
               );

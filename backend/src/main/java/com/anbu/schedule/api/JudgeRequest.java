@@ -4,6 +4,7 @@ import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.Disease;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -19,9 +20,11 @@ public record JudgeRequest(UUID sessionId, UUID elderId, LocalDate checkDate, Se
                            List<Question> questions) {
 
     /**
-     * @param disease `DISEASE` 질문일 때만 값이 있다
-     * @param answer  대화 분석 결과. 1회 재질문 뒤의 최종 값. 답하지 않았으면 null
-     * @param risk    위험 발언 여부
+     * @param disease           `DISEASE` 질문일 때만 값이 있다
+     * @param answer            대화 분석 결과. 1회 재질문 뒤의 최종 값. 답하지 않았으면 null
+     * @param unconfirmedReason {@code answer}가 {@code UNCONFIRMED}일 때의 사유. 그 외에는 null
+     * @param risk              위험 발언 여부
      */
-    public record Question(int no, Category category, Disease disease, AnswerClassification answer, boolean risk) {}
+    public record Question(int no, Category category, Disease disease, AnswerClassification answer,
+                           UnconfirmedReason unconfirmedReason, boolean risk) {}
 }

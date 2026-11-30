@@ -7,6 +7,7 @@ import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.QuestionResult;
 import com.anbu.common.contract.SessionResult;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.anbu.question.api.QuestionSource;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -33,7 +34,7 @@ class TurnRepository {
     }
 
     record AnswerRow(int questionNo, int attempt, String recordingKey, AnswerClassification answer,
-                     Boolean risk, NextAction next) {
+                     UnconfirmedReason unconfirmedReason, Boolean risk, NextAction next) {
     }
 
     private final JdbcTemplate jdbc;
@@ -118,7 +119,7 @@ class TurnRepository {
 
     Optional<AnswerRow> findAnswer(UUID sessionId, int questionNo, int attempt) {
         return jdbc.query("""
-                SELECT question_no, attempt, recording_key, answer, risk, next
+                SELECT question_no, attempt, recording_key, answer, unconfirmed_reason, risk, next
                 FROM answers
                 WHERE session_id = ? AND question_no = ? AND attempt = ?""",
                 TurnRepository::mapAnswer, sessionId, questionNo, attempt).stream().findFirst();
@@ -133,24 +134,27 @@ class TurnRepository {
     }
 
     void upsertAnswer(UUID sessionId, int questionNo, int attempt, String recordingKey, String transcript,
-                      AnswerClassification answer, boolean risk, NextAction next, Instant createdAt) {
+                      AnswerClassification answer, UnconfirmedReason unconfirmedReason, boolean risk,
+                      NextAction next, Instant createdAt) {
         jdbc.update("""
-                INSERT INTO answers (session_id, question_no, attempt, recording_key, transcript, answer, risk, next, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO answers (session_id, question_no, attempt, recording_key, transcript, answer, unconfirmed_reason, risk, next, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (session_id, question_no, attempt) DO UPDATE SET
                     recording_key = EXCLUDED.recording_key,
                     transcript = EXCLUDED.transcript,
                     answer = EXCLUDED.answer,
+                    unconfirmed_reason = EXCLUDED.unconfirmed_reason,
                     risk = EXCLUDED.risk,
                     next = EXCLUDED.next""",
                 sessionId, questionNo, attempt, recordingKey, transcript,
-                answer.name(), risk, next.name(), createdAt.atOffset(ZoneOffset.UTC));
+                answer.name(), unconfirmedReason == null ? null : unconfirmedReason.name(),
+                risk, next.name(), createdAt.atOffset(ZoneOffset.UTC));
     }
 
     /** 질문별로 분석이 끝난({@code answer IS NOT NULL}) 가장 마지막 시도만 돌려준다. */
     Map<Integer, AnswerRow> findLatestAnswers(UUID sessionId) {
         List<AnswerRow> rows = jdbc.query("""
-                SELECT DISTINCT ON (question_no) question_no, attempt, recording_key, answer, risk, next
+                SELECT DISTINCT ON (question_no) question_no, attempt, recording_key, answer, unconfirmed_reason, risk, next
                 FROM answers
                 WHERE session_id = ? AND answer IS NOT NULL
                 ORDER BY question_no, attempt DESC""",
@@ -197,12 +201,14 @@ class TurnRepository {
 
     private static AnswerRow mapAnswer(ResultSet rs, int rowNum) throws SQLException {
         String answer = rs.getString("answer");
+        String reason = rs.getString("unconfirmed_reason");
         String next = rs.getString("next");
         return new AnswerRow(
                 rs.getInt("question_no"),
                 rs.getInt("attempt"),
                 rs.getString("recording_key"),
                 answer == null ? null : AnswerClassification.valueOf(answer),
+                reason == null ? null : UnconfirmedReason.valueOf(reason),
                 rs.getObject("risk", Boolean.class),
                 next == null ? null : NextAction.valueOf(next));
     }

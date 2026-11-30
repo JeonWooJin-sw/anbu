@@ -9,6 +9,7 @@ import com.anbu.aiadapter.api.LlmProvider;
 import com.anbu.aiadapter.api.LlmPurpose;
 import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
+import com.anbu.common.contract.UnconfirmedReason;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -40,7 +41,7 @@ class AnswerAnalysisServiceTest {
         assertThat((String) llmReceived.get(1))
                 .contains("질문: " + QUESTION, "질문 종류: PAIN", "대답: 무릎이 좀 아파")
                 .doesNotContain("{question}", "{category}", "{transcript}");
-        assertThat(result).isEqualTo(new AnswerAnalysis("무릎이 좀 아파", AnswerClassification.NEGATIVE, false));
+        assertThat(result).isEqualTo(new AnswerAnalysis("무릎이 좀 아파", AnswerClassification.NEGATIVE, false, null));
     }
 
     @Test
@@ -68,8 +69,30 @@ class AnswerAnalysisServiceTest {
 
         AnswerAnalysis result = service.analyzeAnswer(QUESTION, Category.PAIN, AUDIO, "audio/webm");
 
-        assertThat(result).isEqualTo(new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false));
+        assertThat(result).isEqualTo(
+                new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false, UnconfirmedReason.UNRECOGNIZED));
         assertThat(called).isEmpty();
+    }
+
+    @Test
+    void UNCONFIRMED일_때_응답_모호함과_인식_실패를_사유로_구분한다() {
+        AnswerAnalysisService ambiguous = new AnswerAnalysisService((audio, mimeType) -> "그냥 그래요",
+                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
+        AnswerAnalysisService unrecognized = new AnswerAnalysisService((audio, mimeType) -> "어 음 치직",
+                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"UNRECOGNIZED\"}");
+        AnswerAnalysisService missingReason = new AnswerAnalysisService((audio, mimeType) -> "글쎄요",
+                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false}");
+        AnswerAnalysisService positiveWithReason = new AnswerAnalysisService((audio, mimeType) -> "잘 잤어요",
+                (purpose, prompt) -> "{\"answer\":\"POSITIVE\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
+
+        assertThat(ambiguous.analyzeAnswer(QUESTION, Category.MOOD, AUDIO, "audio/webm").unconfirmedReason())
+                .isEqualTo(UnconfirmedReason.AMBIGUOUS);
+        assertThat(unrecognized.analyzeAnswer(QUESTION, Category.MOOD, AUDIO, "audio/webm").unconfirmedReason())
+                .isEqualTo(UnconfirmedReason.UNRECOGNIZED);
+        assertThat(missingReason.analyzeAnswer(QUESTION, Category.MOOD, AUDIO, "audio/webm").unconfirmedReason())
+                .isEqualTo(UnconfirmedReason.UNRECOGNIZED);
+        assertThat(positiveWithReason.analyzeAnswer(QUESTION, Category.SLEEP, AUDIO, "audio/webm").unconfirmedReason())
+                .isNull();
     }
 
     @Test

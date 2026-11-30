@@ -16,6 +16,7 @@ import com.anbu.common.contract.AnswerClassification;
 import com.anbu.common.contract.Category;
 import com.anbu.common.contract.NextAction;
 import com.anbu.common.contract.SessionStatus;
+import com.anbu.common.contract.UnconfirmedReason;
 import com.anbu.dialog.storage.QuestionAudioStorage;
 import com.anbu.question.api.SystemAudio;
 import com.anbu.schedule.signal.ScheduleSignal;
@@ -140,7 +141,7 @@ class ElderDialogApiTest {
             callCount++;
             Supplier<AnswerAnalysis> next = responses.poll();
             if (next == null) {
-                return new AnswerAnalysis("네, 괜찮아요", AnswerClassification.POSITIVE, false);
+                return new AnswerAnalysis("네, 괜찮아요", AnswerClassification.POSITIVE, false, null);
             }
             return next.get();
         }
@@ -376,6 +377,32 @@ class ElderDialogApiTest {
     }
 
     @Test
+    void 모호한_대답은_재질문하지_않고_다음_질문으로_넘어간다() throws Exception {
+        LinkedElder elder = createLinkedElder();
+        UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.WAITING);
+        String q1Key = audioStorage.saveQuestionAudio(sessionId, 1, "q1-mp3".getBytes(StandardCharsets.UTF_8));
+        insertQuestion(sessionId, 1, Category.MOOD, "오늘 기분은 좀 어떠세요?", q1Key);
+        insertQuestion(sessionId, 2, Category.PAIN, "아프거나 불편한 곳이 있으세요?", null);
+        withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
+                .andExpect(status().isOk());
+
+        analyzer.enqueue(new AnswerAnalysis("그냥 그래요", AnswerClassification.UNCONFIRMED, false,
+                UnconfirmedReason.AMBIGUOUS));
+        submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.next").value("QUESTION"))
+                .andExpect(jsonPath("$.notice").isEmpty())
+                .andExpect(jsonPath("$.question.no").value(2));
+
+        assertThat(jdbc.queryForMap(
+                "SELECT answer, unconfirmed_reason, next FROM answers"
+                        + " WHERE session_id = ? AND question_no = 1 AND attempt = 1", sessionId))
+                .containsEntry("answer", "UNCONFIRMED")
+                .containsEntry("unconfirmed_reason", "AMBIGUOUS")
+                .containsEntry("next", "QUESTION");
+    }
+
+    @Test
     void 진행_중_세션의_통화_시작은_답이_끝나지_않은_첫_질문을_돌려준다() throws Exception {
         LinkedElder elder = createLinkedElder();
         UUID sessionId = insertSession(elder.elderId(), TODAY_SEOUL, NOW, SessionStatus.IN_PROGRESS);
@@ -431,7 +458,7 @@ class ElderDialogApiTest {
 
         // Q1 attempt 1: UNCONFIRMED → RETRY + 안내 + 같은 질문 (안내는 미리 만든 음성이라 TTS가 죽어 있어도 200)
         tts.failNext = true;
-        analyzer.enqueue(new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false));
+        analyzer.enqueue(new AnswerAnalysis("", AnswerClassification.UNCONFIRMED, false, UnconfirmedReason.UNRECOGNIZED));
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("RETRY"))
@@ -454,7 +481,7 @@ class ElderDialogApiTest {
         assertThat(analyzer.callCount).isEqualTo(callsAfterQ1A1);
 
         // Q1 attempt 2: POSITIVE → QUESTION (Q2 음성 없으면 재생성)
-        analyzer.enqueue(new AnswerAnalysis("잘 잤어요", AnswerClassification.POSITIVE, false));
+        analyzer.enqueue(new AnswerAnalysis("잘 잤어요", AnswerClassification.POSITIVE, false, null));
         submitAnswer(elder.deviceToken(), sessionId, 1, 2, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("QUESTION"))
@@ -472,7 +499,7 @@ class ElderDialogApiTest {
         assertThat(analyzer.callCount).isEqualTo(callsAfterQ1A2);
 
         // Q2 attempt 1 (마지막 질문): NEGATIVE → END
-        analyzer.enqueue(new AnswerAnalysis("무릎이 아파요", AnswerClassification.NEGATIVE, false));
+        analyzer.enqueue(new AnswerAnalysis("무릎이 아파요", AnswerClassification.NEGATIVE, false, null));
         submitAnswer(elder.deviceToken(), sessionId, 2, 1, sampleAudio())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.next").value("END"))
@@ -606,7 +633,7 @@ class ElderDialogApiTest {
         insertQuestion(sessionId, 1, Category.PAIN, "아픈 곳이 있으세요?", q1Key);
         insertQuestion(sessionId, 2, Category.MEAL, "식사는 하셨어요?", q2Key);
 
-        analyzer.enqueue(new AnswerAnalysis("넘어져서 못 일어나겠어", AnswerClassification.NEGATIVE, true));
+        analyzer.enqueue(new AnswerAnalysis("넘어져서 못 일어나겠어", AnswerClassification.NEGATIVE, true, null));
         tts.failNext = true; // 안내 음성은 합성하지 않고 미리 만든 음성을 쓴다
 
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
@@ -659,7 +686,7 @@ class ElderDialogApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error.code").value("VALIDATION_FAILED"));
 
-        analyzer.enqueue(new AnswerAnalysis("잘 잤어요", AnswerClassification.POSITIVE, false));
+        analyzer.enqueue(new AnswerAnalysis("잘 잤어요", AnswerClassification.POSITIVE, false, null));
         submitAnswer(elder.deviceToken(), sessionId, 1, 1, sampleAudio())
                 .andExpect(status().isOk());
 

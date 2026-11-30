@@ -68,7 +68,7 @@ class CheckResultServiceTest {
             return Optional.of(new Session(SessionStatus.COMPLETED, SessionResult.NORMAL,
                     Instant.parse("2026-11-12T00:01:12Z"), ENDED_AT, null, null,
                     List.of(new Answer(1, Category.PAIN, "아픈 곳은 없으세요?", "괜찮아요", QuestionResult.NORMAL,
-                            "rec-key", "q-key"))));
+                            null, "rec-key", "q-key"))));
         }
 
         @Override

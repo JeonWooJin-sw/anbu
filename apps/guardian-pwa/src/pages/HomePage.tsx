@@ -14,7 +14,7 @@ import { errorMessage, isUnauthorized } from '../auth';
 import { TabBar } from '../components/TabBar';
 import { WeekCard } from '../components/WeekCard';
 import { notificationState, refreshSubscription, requestNotifications } from '../push';
-import { answerVerdict, bySeverity, CATEGORY_LABEL, RESULT_LABEL } from '../results';
+import { answerVerdict, bySeverity, CATEGORY_LABEL, isUnrecognized, RESULT_LABEL } from '../results';
 import { currentElderId } from '../setup/draft';
 import { formatCallTime } from '../setup/Step4CallTime';
 import { formatClock, formatDuration, minutesUntil, seoulToday, weekDates } from '../time';
@@ -30,8 +30,8 @@ const PREVIEW = 3;
 
 const isDone = (s: SessionStatus) => s === SessionStatus.COMPLETED || s === SessionStatus.PARTIAL;
 type Answer = CheckResult['answers'][number];
-/** 묻지 못했거나 알아듣지 못한 질문(전사 없는 미확인)은 한 줄로 묶는다 (목업 G-09f) */
-const isUnheard = (a: Answer) => a.result === QuestionResult.UNCONFIRMED && !a.answer.trim();
+/** 묻지 못했거나 알아듣지 못한 질문(인식 실패 UNRECOGNIZED)은 한 줄로 묶는다 (목업 G-09f) */
+const isUnheard = (a: Answer) => isUnrecognized(a);
 /** "8개 중 3개". 전체 수를 모르면 '' */
 const ofTotal = (answered: number, total: number | null) => (total ? `${total}개 중 ${answered}개` : '');
 /** 어제 한국 날짜 'YYYY-MM-DD' (한국은 서머타임이 없어 24시간을 빼면 된다) */
