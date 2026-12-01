@@ -18,20 +18,21 @@ class AnswerAnalysisServiceTest {
 
     private static final String QUESTION = "오늘 몸에 아프거나 불편한 곳이 있으세요?";
     private static final byte[] AUDIO = {1, 2, 3};
-    private static final LlmProvider NEGATIVE = (purpose, prompt) -> "{\"answer\":\"NEGATIVE\",\"risk\":false}";
+    private static final LlmProvider NEGATIVE =
+            (purpose, prompt) -> "{\"transcript\":\"네\",\"answer\":\"NEGATIVE\",\"risk\":false}";
 
     @Test
-    void 전사한_문장을_질문_카테고리와_함께_분류해_돌려준다() {
+    void 전사한_문장을_질문_카테고리와_함께_분류하고_바로잡은_문장을_돌려준다() {
         List<Object> sttReceived = new ArrayList<>();
         List<Object> llmReceived = new ArrayList<>();
         AnswerAnalysisService service = new AnswerAnalysisService(
                 (audio, mimeType) -> {
                     sttReceived.addAll(List.of(audio, mimeType));
-                    return "무릎이 좀 아파";
+                    return "무르비 좀 아파";
                 },
                 (purpose, prompt) -> {
                     llmReceived.addAll(List.of(purpose, prompt));
-                    return "{\"answer\":\"NEGATIVE\",\"risk\":false}";
+                    return "{\"transcript\":\"무릎이 좀 아파\",\"answer\":\"NEGATIVE\",\"risk\":false}";
                 });
 
         AnswerAnalysis result = service.analyzeAnswer(QUESTION, Category.PAIN, AUDIO, "audio/webm;codecs=opus");
@@ -39,7 +40,7 @@ class AnswerAnalysisServiceTest {
         assertThat(sttReceived).containsExactly(AUDIO, "audio/webm");
         assertThat(llmReceived.get(0)).isEqualTo(LlmPurpose.CLASSIFY);
         assertThat((String) llmReceived.get(1))
-                .contains("질문: " + QUESTION, "질문 종류: PAIN", "대답: 무릎이 좀 아파")
+                .contains("질문: " + QUESTION, "질문 종류: PAIN", "대답: 무르비 좀 아파")
                 .doesNotContain("{question}", "{category}", "{transcript}");
         assertThat(result).isEqualTo(new AnswerAnalysis("무릎이 좀 아파", AnswerClassification.NEGATIVE, false, null));
     }
@@ -64,7 +65,7 @@ class AnswerAnalysisServiceTest {
         AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType) -> " ",
                 (purpose, prompt) -> {
                     called.add(purpose);
-                    return "{\"answer\":\"POSITIVE\",\"risk\":false}";
+                    return "{\"transcript\":\"네\",\"answer\":\"POSITIVE\",\"risk\":false}";
                 });
 
         AnswerAnalysis result = service.analyzeAnswer(QUESTION, Category.PAIN, AUDIO, "audio/webm");
@@ -77,13 +78,13 @@ class AnswerAnalysisServiceTest {
     @Test
     void UNCONFIRMED일_때_응답_모호함과_인식_실패를_사유로_구분한다() {
         AnswerAnalysisService ambiguous = new AnswerAnalysisService((audio, mimeType) -> "그냥 그래요",
-                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
+                (purpose, prompt) -> "{\"transcript\":\"그냥 그래요\",\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
         AnswerAnalysisService unrecognized = new AnswerAnalysisService((audio, mimeType) -> "어 음 치직",
-                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"UNRECOGNIZED\"}");
+                (purpose, prompt) -> "{\"transcript\":\"어 음 치직\",\"answer\":\"UNCONFIRMED\",\"risk\":false,\"unconfirmedReason\":\"UNRECOGNIZED\"}");
         AnswerAnalysisService missingReason = new AnswerAnalysisService((audio, mimeType) -> "글쎄요",
-                (purpose, prompt) -> "{\"answer\":\"UNCONFIRMED\",\"risk\":false}");
+                (purpose, prompt) -> "{\"transcript\":\"글쎄요\",\"answer\":\"UNCONFIRMED\",\"risk\":false}");
         AnswerAnalysisService positiveWithReason = new AnswerAnalysisService((audio, mimeType) -> "잘 잤어요",
-                (purpose, prompt) -> "{\"answer\":\"POSITIVE\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
+                (purpose, prompt) -> "{\"transcript\":\"잘 잤어요\",\"answer\":\"POSITIVE\",\"risk\":false,\"unconfirmedReason\":\"AMBIGUOUS\"}");
 
         assertThat(ambiguous.analyzeAnswer(QUESTION, Category.MOOD, AUDIO, "audio/webm").unconfirmedReason())
                 .isEqualTo(UnconfirmedReason.AMBIGUOUS);
@@ -97,7 +98,8 @@ class AnswerAnalysisServiceTest {
 
     @Test
     void 분류_결과가_형식에_맞지_않으면_AiUnavailableException을_던진다() {
-        for (String invalid : List.of("not json", "{\"risk\":false}", "{\"answer\":\"GOOD\",\"risk\":false}")) {
+        for (String invalid : List.of("not json", "{\"transcript\":\"네\",\"risk\":false}",
+                "{\"transcript\":\"네\",\"answer\":\"GOOD\",\"risk\":false}", "{\"answer\":\"NEGATIVE\",\"risk\":false}")) {
             AnswerAnalysisService service = new AnswerAnalysisService((audio, mimeType) -> "네",
                     (purpose, prompt) -> invalid);
 

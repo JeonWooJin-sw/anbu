@@ -61,12 +61,13 @@ class GeminiLlmProviderTest {
         server.expect(requestTo(CLASSIFY_URL))
                 .andExpect(jsonPath("$.contents[0].parts[0].text").value("분류 프롬프트"))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.transcript.type").value("STRING"))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.answer.enum")
                         .value(Matchers.contains("POSITIVE", "NEGATIVE", "UNCONFIRMED")))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.unconfirmedReason.enum")
                         .value(Matchers.contains("AMBIGUOUS", "UNRECOGNIZED")))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.required")
-                        .value(Matchers.contains("answer", "risk")))
+                        .value(Matchers.contains("transcript", "answer", "risk")))
                 .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("medium"))
                 .andRespond(withSuccess(reply("{\"answer\":\"NEGATIVE\",\"risk\":false}"),
                         MediaType.APPLICATION_JSON));

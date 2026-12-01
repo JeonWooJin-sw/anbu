@@ -32,18 +32,19 @@ public class GeminiLlmProvider implements LlmProvider {
 
     private static final Map<String, Object> JSON_ONLY = Map.of("responseMimeType", "application/json");
 
-    /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 answer·risk·unconfirmedReason). */
+    /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 transcript·answer·risk·unconfirmedReason). */
     private static final Map<String, Object> CLASSIFY_CONFIG = Map.of(
             "responseMimeType", "application/json",
             "responseSchema", Map.of(
                     "type", "OBJECT",
                     "properties", Map.of(
+                            "transcript", Map.of("type", "STRING"),
                             "answer", Map.of("type", "STRING", "enum",
                                     Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
                             "risk", Map.of("type", "BOOLEAN"),
                             "unconfirmedReason", Map.of("type", "STRING", "nullable", true, "enum",
                                     Arrays.stream(UnconfirmedReason.values()).map(Enum::name).toList())),
-                    "required", List.of("answer", "risk")),
+                    "required", List.of("transcript", "answer", "risk")),
             "thinkingConfig", Map.of("thinkingLevel", "medium"));
 
     /** 용도별 모델, 그 용도의 시간 제한을 건 클라이언트, 생성 설정. */

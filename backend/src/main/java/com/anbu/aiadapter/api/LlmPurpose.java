@@ -6,6 +6,6 @@ public enum LlmPurpose {
     QUESTION,
     /** 대화 요약 (I-09, {@code gemini-3.8-flash}) */
     SUMMARY,
-    /** 전사된 대답 분류 (I-08, {@code gemini-3.5-flash-lite}). 응답은 {@code {"answer", "risk"}} JSON */
+    /** 전사된 대답 바로잡기·분류 (I-08, {@code gemini-3.5-flash-lite}). 응답은 {@code {"transcript", "answer", "risk"}} JSON */
     CLASSIFY
 }
