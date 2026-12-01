@@ -53,8 +53,8 @@ anbu:
       llm:
         api-key: ${GEMINI_API_KEY:}
         question-model: gemini-4-hydrogen
-        # 시도 1회당. 재시도까지 합쳐 질문 생성 8초 제한(03-spec §6) 안에 든다 (Q-13)
-        question-timeout: 4s
+        # 시도 1회당. 재시도까지 합쳐 최대 약 20초 (Q-13)
+        question-timeout: 10s
         # 생각 단계 (Gemini thinkingLevel)
         question-thinking-level: medium
         summary-model: gemini-4-hydrogen
@@ -64,7 +64,7 @@ anbu:
         # 전사된 대답 분류 (I-08)
         classify-model: gemini-4-hydrogen
         # 시도 1회당. 전사와 합쳐 한 턴 평균 8초(NFR-01) 안에 들도록 둔다 (Q-13)
-        classify-timeout: 4s
+        classify-timeout: 8s
         classify-thinking-level: medium
         # 세 용도를 합친 하루(UTC) 호출 한도. 비우면 한도 없음 (Q-13 수치 미정)
         daily-limit:
