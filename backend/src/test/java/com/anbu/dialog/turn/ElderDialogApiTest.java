@@ -591,11 +591,11 @@ class ElderDialogApiTest {
         tts.failNext = true;
         withToken(post("/elder/sessions/" + sessionId + "/start"), elder.deviceToken())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.question.text").value("어젯밤에는 잠을 잘 주무셨나요?"))
+                .andExpect(jsonPath("$.question.text").value("어젯밤 잠자리는 좀 어떠셨어요?"))
                 .andExpect(jsonPath("$.question.audio").value(base64(stored("fallback-SLEEP"))));
         Map<String, Object> first = jdbc.queryForMap(
                 "SELECT text, source, audio_key FROM session_questions WHERE session_id = ? AND no = 1", sessionId);
-        assertThat(first.get("text")).isEqualTo("어젯밤에는 잠을 잘 주무셨나요?");
+        assertThat(first.get("text")).isEqualTo("어젯밤 잠자리는 좀 어떠셨어요?");
         assertThat(first.get("source")).isEqualTo("FALLBACK");
         assertThat(first.get("audio_key")).isEqualTo("question-audio/" + sessionId + "/1.mp3");
         assertThat(Files.readAllBytes(storageDir.resolve((String) first.get("audio_key"))))

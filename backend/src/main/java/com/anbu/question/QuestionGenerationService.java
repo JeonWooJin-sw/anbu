@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class QuestionGenerationService implements QuestionGenerator {
 
-    static final String PROMPT = "catalog/prompts/question-generate.v2.txt";
+    static final String PROMPT = "catalog/prompts/question-generate.v3.txt";
     static final String FALLBACKS = "catalog/fallback-questions.json";
     static final String RULES = "catalog/question-rules.json";
     static final double SPEAKING_RATE = 0.85;
