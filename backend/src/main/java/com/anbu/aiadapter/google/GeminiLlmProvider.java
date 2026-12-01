@@ -30,22 +30,17 @@ public class GeminiLlmProvider implements LlmProvider {
     static final String URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent";
     static final String LIMIT_NAME = "llm";
 
-    private static final Map<String, Object> JSON_ONLY = Map.of("responseMimeType", "application/json");
-
     /** 대답 분류: 응답 형식을 API 수준에서 강제한다 (03-spec §7 분석 결과의 transcript·answer·risk·unconfirmedReason). */
-    private static final Map<String, Object> CLASSIFY_CONFIG = Map.of(
-            "responseMimeType", "application/json",
-            "responseSchema", Map.of(
-                    "type", "OBJECT",
-                    "properties", Map.of(
-                            "transcript", Map.of("type", "STRING"),
-                            "answer", Map.of("type", "STRING", "enum",
-                                    Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
-                            "risk", Map.of("type", "BOOLEAN"),
-                            "unconfirmedReason", Map.of("type", "STRING", "nullable", true, "enum",
-                                    Arrays.stream(UnconfirmedReason.values()).map(Enum::name).toList())),
-                    "required", List.of("transcript", "answer", "risk")),
-            "thinkingConfig", Map.of("thinkingLevel", "medium"));
+    private static final Map<String, Object> CLASSIFY_SCHEMA = Map.of(
+            "type", "OBJECT",
+            "properties", Map.of(
+                    "transcript", Map.of("type", "STRING"),
+                    "answer", Map.of("type", "STRING", "enum",
+                            Arrays.stream(AnswerClassification.values()).map(Enum::name).toList()),
+                    "risk", Map.of("type", "BOOLEAN"),
+                    "unconfirmedReason", Map.of("type", "STRING", "nullable", true, "enum",
+                            Arrays.stream(UnconfirmedReason.values()).map(Enum::name).toList())),
+            "required", List.of("transcript", "answer", "risk"));
 
     /** 용도별 모델, 그 용도의 시간 제한을 건 클라이언트, 생성 설정. */
     private record Target(String model, RestClient client, Map<String, Object> generationConfig) {
@@ -60,19 +55,24 @@ public class GeminiLlmProvider implements LlmProvider {
             @Value("${anbu.ai.google.llm.api-key}") String apiKey,
             @Value("${anbu.ai.google.llm.question-model}") String questionModel,
             @Value("${anbu.ai.google.llm.question-timeout}") Duration questionTimeout,
+            @Value("${anbu.ai.google.llm.question-thinking-level}") String questionThinkingLevel,
             @Value("${anbu.ai.google.llm.summary-model}") String summaryModel,
             @Value("${anbu.ai.google.llm.summary-timeout}") Duration summaryTimeout,
+            @Value("${anbu.ai.google.llm.summary-thinking-level}") String summaryThinkingLevel,
             @Value("${anbu.ai.google.llm.classify-model}") String classifyModel,
             @Value("${anbu.ai.google.llm.classify-timeout}") Duration classifyTimeout,
+            @Value("${anbu.ai.google.llm.classify-thinking-level}") String classifyThinkingLevel,
             @Value("${anbu.ai.google.llm.daily-limit}") Integer dailyLimit,
             AiCallLimiter limiter) {
-        this(apiKey, questionModel, summaryModel, classifyModel, dailyLimit, limiter,
+        this(apiKey, questionModel, questionThinkingLevel, summaryModel, summaryThinkingLevel,
+                classifyModel, classifyThinkingLevel, dailyLimit, limiter,
                 RestClient.builder().requestFactory(timeoutFactory(questionTimeout)),
                 RestClient.builder().requestFactory(timeoutFactory(summaryTimeout)),
                 RestClient.builder().requestFactory(timeoutFactory(classifyTimeout)));
     }
 
-    GeminiLlmProvider(String apiKey, String questionModel, String summaryModel, String classifyModel,
+    GeminiLlmProvider(String apiKey, String questionModel, String questionThinkingLevel,
+            String summaryModel, String summaryThinkingLevel, String classifyModel, String classifyThinkingLevel,
             Integer dailyLimit, AiCallLimiter limiter, RestClient.Builder questionBuilder,
             RestClient.Builder summaryBuilder, RestClient.Builder classifyBuilder) {
         if (apiKey == null || apiKey.isBlank()) {
@@ -80,11 +80,14 @@ public class GeminiLlmProvider implements LlmProvider {
         }
         this.targets = Map.of(
                 LlmPurpose.QUESTION, new Target(questionModel,
-                        questionBuilder.defaultHeader("x-goog-api-key", apiKey).build(), JSON_ONLY),
+                        questionBuilder.defaultHeader("x-goog-api-key", apiKey).build(),
+                        jsonOnly(questionThinkingLevel)),
                 LlmPurpose.SUMMARY, new Target(summaryModel,
-                        summaryBuilder.defaultHeader("x-goog-api-key", apiKey).build(), JSON_ONLY),
+                        summaryBuilder.defaultHeader("x-goog-api-key", apiKey).build(),
+                        jsonOnly(summaryThinkingLevel)),
                 LlmPurpose.CLASSIFY, new Target(classifyModel,
-                        classifyBuilder.defaultHeader("x-goog-api-key", apiKey).build(), CLASSIFY_CONFIG));
+                        classifyBuilder.defaultHeader("x-goog-api-key", apiKey).build(),
+                        classifyConfig(classifyThinkingLevel)));
         this.dailyLimit = dailyLimit;
         this.limiter = limiter;
     }
@@ -120,6 +123,21 @@ public class GeminiLlmProvider implements LlmProvider {
             throw new RestClientException("empty llm response");
         }
         return text;
+    }
+
+    /** 질문 생성·요약: JSON으로만 응답하게 하고, 생각 단계를 정한다. */
+    private static Map<String, Object> jsonOnly(String thinkingLevel) {
+        return Map.of(
+                "responseMimeType", "application/json",
+                "thinkingConfig", Map.of("thinkingLevel", thinkingLevel));
+    }
+
+    /** 대답 분류: 응답 형식을 강제하고, 생각 단계를 정한다. */
+    private static Map<String, Object> classifyConfig(String thinkingLevel) {
+        return Map.of(
+                "responseMimeType", "application/json",
+                "responseSchema", CLASSIFY_SCHEMA,
+                "thinkingConfig", Map.of("thinkingLevel", thinkingLevel));
     }
 
     private static JdkClientHttpRequestFactory timeoutFactory(Duration timeout) {
