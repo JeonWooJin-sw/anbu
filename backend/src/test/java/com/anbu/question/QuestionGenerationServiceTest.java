@@ -97,12 +97,12 @@ class QuestionGenerationServiceTest {
     }
 
     @Test
-    void 규칙에_맞지_않거나_빠진_문장만_대체_문장으로_바꾼다() {
+    void 빠지거나_빈_문장만_대체_문장으로_바꾸고_나머지는_받은_문장을_그대로_쓴다() {
         String response = """
                 {"questions":[
                   {"no":1,"text":"잘 주무셨어요. 꿈은 꾸셨나요?"},
                   {"no":2,"text":"밥 먹었어?"},
-                  {"no":3,"text":"처방받은 곳이 아프세요?"},
+                  {"no":3,"text":"  "},
                   {"no":4,"text":"약을 안 드셨나요?"},
                   {"no":5,"text":"  오늘 하루 기분은 어떠셨어요?  "}
                 ]}""";
@@ -112,10 +112,10 @@ class QuestionGenerationServiceTest {
                 new QuestionRequest(List.of(Disease.HYPERTENSION), List.of(), List.of()));
 
         assertThat(questions).extracting(GeneratedQuestion::source, GeneratedQuestion::text).containsExactly(
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(0)),
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(1)),
+                tuple(QuestionSource.LLM, "잘 주무셨어요. 꿈은 꾸셨나요?"),
+                tuple(QuestionSource.LLM, "밥 먹었어?"),
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(2)),
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(3)),
+                tuple(QuestionSource.LLM, "약을 안 드셨나요?"),
                 tuple(QuestionSource.LLM, "오늘 하루 기분은 어떠셨어요?"),
                 tuple(QuestionSource.FALLBACK, "오늘 두통이나 어지러운 증상은 있으신가요?"));
     }
