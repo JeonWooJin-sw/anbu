@@ -52,7 +52,8 @@ class CheckResultServiceTest {
         UUID guardian = UUID.randomUUID();
         when(account.currentGuardianId()).thenReturn(guardian);
         when(account.isGuardianOf(guardian, ELDER)).thenReturn(true);
-        CheckResultService service = new CheckResultService(account, records, Clock.fixed(now, ZoneOffset.UTC));
+        CheckResultService service = new CheckResultService(account, records, mock(WrongResultMarks.class),
+                Clock.fixed(now, ZoneOffset.UTC));
         return service.getCheckResult(ELDER, DAY).answers().getFirst();
     }
 
@@ -65,7 +66,7 @@ class CheckResultServiceTest {
 
         @Override
         public Optional<Session> lastSessionOn(UUID elderId, LocalDate date) {
-            return Optional.of(new Session(SessionStatus.COMPLETED, SessionResult.NORMAL,
+            return Optional.of(new Session(UUID.randomUUID(), SessionStatus.COMPLETED, SessionResult.NORMAL,
                     Instant.parse("2026-11-12T00:01:12Z"), ENDED_AT, null, null,
                     List.of(new Answer(1, Category.PAIN, "아픈 곳은 없으세요?", "괜찮아요", QuestionResult.NORMAL,
                             null, "rec-key", "q-key"))));

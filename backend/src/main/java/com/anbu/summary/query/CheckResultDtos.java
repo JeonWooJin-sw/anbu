@@ -19,7 +19,7 @@ final class CheckResultDtos {
                                Integer durationSec, String oneLine, String summary, List<AnswerView> answers) {
 
         /** {@code audioUrl}은 대답 녹음, {@code questionAudioUrl}은 질문 음성의 임시 URL. 없거나 48시간이 지났으면 null. */
-        record AnswerView(Category category, String question, String answer, QuestionResult result,
+        record AnswerView(int questionNo, Category category, String question, String answer, QuestionResult result,
                           UnconfirmedReason unconfirmedReason, String audioUrl, String questionAudioUrl) {}
     }
 

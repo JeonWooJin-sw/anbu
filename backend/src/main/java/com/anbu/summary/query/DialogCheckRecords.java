@@ -35,6 +35,7 @@ class DialogCheckRecords implements CheckRecords {
     private Session toSession(SessionRecord record) {
         Optional<Summary> summary = summaryApi.getSummary(record.sessionId());
         return new Session(
+                record.sessionId(),
                 record.status(),
                 record.result(),
                 record.startedAt(),
