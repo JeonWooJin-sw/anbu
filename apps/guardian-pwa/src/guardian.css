@@ -1169,6 +1169,23 @@
   color: var(--color-text-disabled);
 }
 
+/* 질문별 판정 틀림 표시 (KPI 분류 오류 비율) */
+.answer-wrong {
+  margin: 0;
+  padding: 0;
+  align-self: flex-start;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: var(--font-size-14);
+  color: var(--color-text-muted);
+}
+
+button.answer-wrong {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* ── G-09 이번 주 줄 · 날짜 칸 (기록 달력도 같은 색) ── */
 .week {
   margin: 12px 0 0;
