@@ -54,13 +54,19 @@ export function ResultPage() {
           {error}
         </p>
       )}
-      {result && <ResultBody result={result} />}
+      {result && <ResultBody elderId={elderId} result={result} />}
     </main>
   );
 }
 
-function ResultBody({ result }: { result: CheckResult }) {
-  const { status, startedAt, durationSec, oneLine, summary, answers } = result;
+function ResultBody({ elderId, result }: { elderId: string; result: CheckResult }) {
+  const { date, status, startedAt, durationSec, oneLine, summary, answers } = result;
+  // 판정 틀림을 표시한 질문 번호 (KPI 분류 오류 비율). 이 화면에 있는 동안만 기억한다
+  const [marked, setMarked] = useState<ReadonlySet<number>>(new Set());
+  const markWrong = (questionNo: number) =>
+    void guardianApi
+      .markWrongResult(elderId, date, questionNo)
+      .then(() => setMarked((m) => new Set(m).add(questionNo)), () => undefined);
   const session = result.result ? RESULT_LABEL[result.result] : null;
   const ended = status === SessionStatus.COMPLETED || status === SessionStatus.PARTIAL;
 
@@ -122,6 +128,14 @@ function ResultBody({ result }: { result: CheckResult }) {
                         ? `“${a.answer}” · 잘 알아듣지 못했어요`
                         : `“${a.answer}”`}
                   </p>
+                  {a.result !== null &&
+                    (marked.has(a.questionNo) ? (
+                      <p className="answer-wrong">판정이 틀렸다고 알려 주셨어요</p>
+                    ) : (
+                      <button type="button" className="answer-wrong" onClick={() => markWrong(a.questionNo)}>
+                        판정이 틀렸어요
+                      </button>
+                    ))}
                 </li>
               );
             })}
