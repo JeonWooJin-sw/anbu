@@ -53,7 +53,7 @@ class CheckResultServiceTest {
         when(account.currentGuardianId()).thenReturn(guardian);
         when(account.isGuardianOf(guardian, ELDER)).thenReturn(true);
         CheckResultService service = new CheckResultService(account, records, mock(CheckOpens.class),
-                Clock.fixed(now, ZoneOffset.UTC));
+                mock(WrongResultMarks.class), Clock.fixed(now, ZoneOffset.UTC));
         return service.getCheckResult(ELDER, DAY).answers().getFirst();
     }
 
