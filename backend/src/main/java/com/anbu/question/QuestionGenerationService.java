@@ -31,19 +31,17 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 질문 목록을 03-spec §2 순서로 구성하고, 직접 질문 밖의 문장을 LLM 1회 호출로 만든 뒤 질문마다 음성을 만든다.
- * LLM이 실패하거나(어댑터 시간 제한 4초 + 재시도 1회 ≈ 8초) 문장이 규칙에 맞지 않으면 그 질문은 대체 문장을 쓴다.
- * 프롬프트·대체 문장·문장 규칙 단어는 packages/catalog의 복사본을 읽는다.
+ * LLM이 실패하거나(어댑터 시간 제한 10초 + 재시도 1회 ≈ 20초) 그 번호의 문장이 없으면 그 질문은 대체 문장을 쓴다.
+ * 프롬프트·대체 문장은 packages/catalog의 복사본을 읽는다.
  */
 @Service
 public class QuestionGenerationService implements QuestionGenerator {
 
-    static final String PROMPT = "catalog/prompts/question-generate.v2.txt";
+    static final String PROMPT = "catalog/prompts/question-generate.v3.txt";
     static final String FALLBACKS = "catalog/fallback-questions.json";
-    static final String RULES = "catalog/question-rules.json";
     static final double SPEAKING_RATE = 0.85;
 
     private static final List<Category> BASIC_CATEGORIES = List.of(SLEEP, MEAL, PAIN, MEDICATION, MOOD);
-    private static final String SENTENCE_ENDS = ".?!\n\r";
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     /** LLM이 문장을 만들 질문 하나. */
@@ -51,9 +49,6 @@ public class QuestionGenerationService implements QuestionGenerator {
     }
 
     record Fallbacks(Map<Category, String> categories, String medicationWithName, Map<Disease, String> diseases) {
-    }
-
-    record Rules(List<String> politeEndings, List<String> forbiddenExpressions, List<String> negativeExpressions) {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
@@ -68,7 +63,6 @@ public class QuestionGenerationService implements QuestionGenerator {
     private final TtsProvider tts;
     private final String prompt;
     private final Fallbacks fallbacks;
-    private final Rules rules;
     private final SystemAudio systemAudio;
 
     public QuestionGenerationService(LlmProvider llm, TtsProvider tts, SystemAudio systemAudio) {
@@ -77,7 +71,6 @@ public class QuestionGenerationService implements QuestionGenerator {
         this.systemAudio = systemAudio;
         this.prompt = readResource(PROMPT);
         this.fallbacks = JSON.readValue(readResource(FALLBACKS), Fallbacks.class);
-        this.rules = JSON.readValue(readResource(RULES), Rules.class);
     }
 
     @Override
@@ -95,7 +88,7 @@ public class QuestionGenerationService implements QuestionGenerator {
         List<GeneratedQuestion> questions = new ArrayList<>();
         for (Slot slot : slots) {
             String text = generated.get(slot.no());
-            if (followsRules(text)) {
+            if (text != null && !text.isEmpty()) {
                 questions.add(question(slot.no(), slot.category(), slot.disease(), QuestionSource.LLM, text));
             } else {
                 questions.add(fallbackQuestion(slot, request.medicationNames()));
@@ -135,21 +128,6 @@ public class QuestionGenerationService implements QuestionGenerator {
         } catch (AiUnavailableException | JacksonException e) {
             return Map.of();
         }
-    }
-
-    /** 한 문장 · 존댓말 의문형 끝맺음 · 진단·처방·복용 지시 표현 없음 · 부정의문 표현 없음. 단어는 question-rules.json. */
-    private boolean followsRules(String text) {
-        if (text == null || text.isEmpty()) {
-            return false;
-        }
-        for (int i = 0; i < text.length() - 1; i++) {
-            if (SENTENCE_ENDS.indexOf(text.charAt(i)) >= 0) {
-                return false;
-            }
-        }
-        return rules.politeEndings().stream().anyMatch(text::endsWith)
-                && rules.forbiddenExpressions().stream().noneMatch(text::contains)
-                && rules.negativeExpressions().stream().noneMatch(text::contains);
     }
 
     /** 대체 문장 질문. 약 이름이 들어간 문장만 음성을 합성하고, 나머지는 미리 만든 음성을 쓴다. */

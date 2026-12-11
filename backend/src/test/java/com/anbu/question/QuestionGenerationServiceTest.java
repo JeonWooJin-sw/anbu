@@ -25,11 +25,11 @@ class QuestionGenerationServiceTest {
     private static final TtsProvider TTS = (text, rate) -> text.getBytes(StandardCharsets.UTF_8);
 
     private static final List<String> BASIC_FALLBACKS = List.of(
-            "어젯밤에는 잠을 잘 주무셨나요?",
-            "오늘 식사는 챙겨 드셨어요?",
-            "오늘 몸에 아프거나 불편한 곳이 있으세요?",
-            "오늘 드실 약은 챙겨 드셨어요?",
-            "오늘 기분은 좀 어떠세요?");
+            "어젯밤 잠자리는 좀 어떠셨어요?",
+            "오늘 식사는 뭐 드셨어요?",
+            "오늘 몸 상태는 좀 어떠세요?",
+            "오늘 약은 언제 드셨어요?",
+            "오늘 기분은 어떠세요?");
 
     @Test
     void 정해진_순서로_구성하고_직접_질문은_문장_그대로_쓴다() {
@@ -75,12 +75,12 @@ class QuestionGenerationServiceTest {
 
         assertThat(questions).extracting(GeneratedQuestion::source).containsOnly(QuestionSource.FALLBACK);
         assertThat(questions).extracting(GeneratedQuestion::text).containsExactly(
-                "어젯밤에는 잠을 잘 주무셨나요?",
-                "오늘 식사는 챙겨 드셨어요?",
-                "오늘 몸에 아프거나 불편한 곳이 있으세요?",
-                "오늘 드실 혈압약, 당뇨약 챙겨 드셨어요?",
-                "오늘 기분은 좀 어떠세요?",
-                "오늘 기운이 없거나 식은땀이 난 적 있으셨어요?");
+                "어젯밤 잠자리는 좀 어떠셨어요?",
+                "오늘 식사는 뭐 드셨어요?",
+                "오늘 몸 상태는 좀 어떠세요?",
+                "오늘 혈압약, 당뇨약 언제 드셨어요?",
+                "오늘 기분은 어떠세요?",
+                "오늘 기운이 없거나 식은땀이 난 적 있으셨나요?");
     }
 
     @Test
@@ -97,12 +97,12 @@ class QuestionGenerationServiceTest {
     }
 
     @Test
-    void 규칙에_맞지_않거나_빠진_문장만_대체_문장으로_바꾼다() {
+    void 빠지거나_빈_문장만_대체_문장으로_바꾸고_나머지는_받은_문장을_그대로_쓴다() {
         String response = """
                 {"questions":[
                   {"no":1,"text":"잘 주무셨어요. 꿈은 꾸셨나요?"},
                   {"no":2,"text":"밥 먹었어?"},
-                  {"no":3,"text":"처방받은 곳이 아프세요?"},
+                  {"no":3,"text":"  "},
                   {"no":4,"text":"약을 안 드셨나요?"},
                   {"no":5,"text":"  오늘 하루 기분은 어떠셨어요?  "}
                 ]}""";
@@ -112,12 +112,12 @@ class QuestionGenerationServiceTest {
                 new QuestionRequest(List.of(Disease.HYPERTENSION), List.of(), List.of()));
 
         assertThat(questions).extracting(GeneratedQuestion::source, GeneratedQuestion::text).containsExactly(
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(0)),
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(1)),
+                tuple(QuestionSource.LLM, "잘 주무셨어요. 꿈은 꾸셨나요?"),
+                tuple(QuestionSource.LLM, "밥 먹었어?"),
                 tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(2)),
-                tuple(QuestionSource.FALLBACK, BASIC_FALLBACKS.get(3)),
+                tuple(QuestionSource.LLM, "약을 안 드셨나요?"),
                 tuple(QuestionSource.LLM, "오늘 하루 기분은 어떠셨어요?"),
-                tuple(QuestionSource.FALLBACK, "오늘 머리가 아프거나 어지러운 적 있으셨어요?"));
+                tuple(QuestionSource.FALLBACK, "오늘 두통이나 어지러운 증상은 있으신가요?"));
     }
 
     @Test
@@ -180,7 +180,7 @@ class QuestionGenerationServiceTest {
 
         service.generateQuestions(new QuestionRequest(List.of(), List.of("혈압약"), List.of("산책은 다녀오셨어요?")));
 
-        assertThat(synthesized).containsExactly("오늘 드실 혈압약 챙겨 드셨어요?", "산책은 다녀오셨어요?");
+        assertThat(synthesized).containsExactly("오늘 혈압약 언제 드셨어요?", "산책은 다녀오셨어요?");
     }
 
     @Test

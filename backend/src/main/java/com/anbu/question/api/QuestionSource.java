@@ -4,7 +4,7 @@ package com.anbu.question.api;
 public enum QuestionSource {
     /** LLM이 만든 문장 */
     LLM,
-    /** 대체 문장 (LLM 실패·8초 초과·문장 규칙 위반) */
+    /** 대체 문장 (LLM 실패·시간 제한 초과·빈 문장) */
     FALLBACK,
     /** 보호자가 쓴 직접 질문 */
     CUSTOM

@@ -1,5 +1,0 @@
-{
-  "politeEndings": ["요?", "까?"],
-  "forbiddenExpressions": ["진단", "처방", "복용하", "드세요", "하셔야", "병원에 가"],
-  "negativeExpressions": ["않", "안 ", "못 ", "없으"]
-}

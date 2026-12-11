@@ -33,7 +33,8 @@ class GeminiLlmProviderTest {
     private final MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
 
     private GeminiLlmProvider llm(AiCallLimiter limiter) {
-        return new GeminiLlmProvider("test-key", "q-model", "s-model", "c-model", null, limiter, builder, builder, builder);
+        return new GeminiLlmProvider("test-key", "q-model", "low", "s-model", "high", "c-model", "medium",
+                null, limiter, builder, builder, builder);
     }
 
     private static String reply(String text) {
@@ -41,13 +42,15 @@ class GeminiLlmProviderTest {
     }
 
     @Test
-    void 용도에_맞는_모델로_프롬프트를_보내고_받은_문자열을_돌려준다() {
+    void 용도에_맞는_모델과_생각_단계로_프롬프트를_보내고_받은_문자열을_돌려준다() {
         server.expect(requestTo(QUESTION_URL))
                 .andExpect(header("x-goog-api-key", "test-key"))
                 .andExpect(jsonPath("$.contents[0].parts[0].text").value("질문 프롬프트"))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("low"))
                 .andRespond(withSuccess(reply("{\"questions\":[]}"), MediaType.APPLICATION_JSON));
         server.expect(requestTo(SUMMARY_URL))
+                .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("high"))
                 .andRespond(withSuccess(reply("{\"oneLine\":\"\"}"), MediaType.APPLICATION_JSON));
         var llm = llm(NO_LIMIT);
 
@@ -61,12 +64,13 @@ class GeminiLlmProviderTest {
         server.expect(requestTo(CLASSIFY_URL))
                 .andExpect(jsonPath("$.contents[0].parts[0].text").value("분류 프롬프트"))
                 .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
+                .andExpect(jsonPath("$.generationConfig.responseSchema.properties.transcript.type").value("STRING"))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.answer.enum")
                         .value(Matchers.contains("POSITIVE", "NEGATIVE", "UNCONFIRMED")))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.properties.unconfirmedReason.enum")
                         .value(Matchers.contains("AMBIGUOUS", "UNRECOGNIZED")))
                 .andExpect(jsonPath("$.generationConfig.responseSchema.required")
-                        .value(Matchers.contains("answer", "risk")))
+                        .value(Matchers.contains("transcript", "answer", "risk")))
                 .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("medium"))
                 .andRespond(withSuccess(reply("{\"answer\":\"NEGATIVE\",\"risk\":false}"),
                         MediaType.APPLICATION_JSON));
@@ -112,7 +116,8 @@ class GeminiLlmProviderTest {
 
     @Test
     void 키가_비어_있으면_만들어지지_않는다() {
-        assertThatThrownBy(() -> new GeminiLlmProvider(" ", "q", "s", "c", null, NO_LIMIT, builder, builder, builder))
+        assertThatThrownBy(() -> new GeminiLlmProvider(" ", "q", "medium", "s", "medium", "c", "medium",
+                null, NO_LIMIT, builder, builder, builder))
                 .isInstanceOf(IllegalStateException.class);
     }
 }
