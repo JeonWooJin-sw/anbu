@@ -25,11 +25,13 @@ class CheckResultService {
 
     private final AccountApi account;
     private final CheckRecords records;
+    private final CheckOpens opens;
     private final Clock clock;
 
-    CheckResultService(AccountApi account, CheckRecords records, Clock clock) {
+    CheckResultService(AccountApi account, CheckRecords records, CheckOpens opens, Clock clock) {
         this.account = account;
         this.records = records;
+        this.opens = opens;
         this.clock = clock;
     }
 
@@ -40,6 +42,10 @@ class CheckResultService {
         }
         return records.lastSessionOn(elderId, date)
                 .map(s -> {
+                    // 고령자가 대답을 마친 세션이면 보호자가 결과를 연 시각을 남긴다 (KPI 당일 결과 확인 비율)
+                    if (s.status() == SessionStatus.COMPLETED || s.status() == SessionStatus.PARTIAL) {
+                        opens.record(s.sessionId());
+                    }
                     boolean audioExpired = s.endedAt() != null
                             && clock.instant().isAfter(s.endedAt().plus(AUDIO_RETENTION));
                     return new CheckResultResponse(date, s.status(), s.result(), s.startedAt(),

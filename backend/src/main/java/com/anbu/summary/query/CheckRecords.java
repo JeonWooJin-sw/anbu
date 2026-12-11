@@ -21,7 +21,7 @@ interface CheckRecords {
     /** 그날(Asia/Seoul) 마지막 세션. 즉시 안부 시작으로 여러 개면 마지막 것이 그날 결과다 (02 §5.3). 없으면 비어 있음. */
     Optional<Session> lastSessionOn(UUID elderId, LocalDate date);
 
-    record Session(SessionStatus status, SessionResult result, Instant startedAt, Instant endedAt,
+    record Session(UUID sessionId, SessionStatus status, SessionResult result, Instant startedAt, Instant endedAt,
                    String oneLine, String summary, List<Answer> answers) {}
 
     /** 저장된 음성의 임시 다운로드 주소. 키가 비었거나 녹음 버킷이 없으면(로컬 폴더 저장) 비어 있음. */
