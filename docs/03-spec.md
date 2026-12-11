@@ -592,6 +592,7 @@ Content-Type: application/json
   "summary": "잠은 6시간 정도 주무셨고 아침은 죽을 드셨어요. 무릎이 아프다고 하셨어요.",  // AI 요약
   "answers": [                                // 질문별 대답 (질문 수만큼)
     {
+      "questionNo": 1,                        // 세션 안 질문 번호 (1부터). 판정 틀림 표시에 쓴다
       "category": "PAIN",                     // 질문 영역
       "question": "오늘 아프거나 불편한 곳이 있으세요?",  // 실제 질문 문장
       "answer": "무릎이 좀 아파",               // 대답 원문
@@ -625,6 +626,13 @@ Content-Type: application/json
 
 - 보호자는 자신이 등록한 고령자의 결과만 조회 가능 (NFR-10). 연결되지 않은 고령자 조회 시의 오류 코드는 `미정`.
 - `audioUrl`(대답 녹음)과 `questionAudioUrl`(질문 음성)은 S3 임시 URL. 원본 음성은 48시간 후 삭제되며 이후 `null` (NFR-12).
+
+#### 질문별 판정 틀림 표시 — `PUT /api/guardian/elders/{elderId}/checks/{date}/answers/{questionNo}/wrong-result`
+
+인증: 보호자 · 본문 없음 · 응답 `204 No Content` (그날 세션이나 해당 질문이 없으면 `404`)
+
+- 보호자가 안부 상세에서 질문 하나의 판정이 틀렸다고 표시한다. KPI 분류 오류 비율([04 §5.3](04-execution-plan.md#53-핵심-가치-지표-kpi))을 재는 데 쓴다.
+- `{date}`는 안부 결과 조회와 같이 그날 마지막 세션을 가리킨다. 판정은 바꾸지 않고, 같은 질문을 다시 표시해도 한 번만 남는다.
 
 ### 8.3 AI 어댑터 — 함수
 
