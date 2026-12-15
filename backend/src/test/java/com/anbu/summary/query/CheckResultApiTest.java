@@ -62,7 +62,7 @@ class CheckResultApiTest {
     void 그날_세션이_있으면_질문별_대답과_판정을_준다() throws Exception {
         String token = newGuardianToken();
         UUID elderId = registerElder(token);
-        records.sessions.put(elderId + "/" + DAY, new CheckRecords.Session(
+        records.sessions.put(elderId + "/" + DAY, new CheckRecords.Session(UUID.randomUUID(),
                 SessionStatus.COMPLETED, SessionResult.CAUTION,
                 Instant.parse("2026-11-12T00:01:12Z"), Instant.parse("2026-11-12T00:04:51Z"), null, null,
                 List.of(

@@ -13,6 +13,7 @@ const SETTINGS = '/api/guardian/elders/{elderId}/settings';
 const RING_NOW = '/api/guardian/elders/{elderId}/sessions/ring-now';
 const CHECKS = '/api/guardian/elders/{elderId}/checks';
 const HISTORY = '/api/guardian/elders/{elderId}/checks/history';
+const WRONG_RESULT = '/api/guardian/elders/{elderId}/checks/{date}/answers/{questionNo}/wrong-result';
 const PUSH = '/api/push/subscriptions';
 
 export type SignUpBody = JsonBody<typeof SIGN_UP, 'post'>;
@@ -83,4 +84,8 @@ export const guardianApi = {
       'GET',
       `${apiPath(HISTORY, { elderId })}?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
     ),
+
+  /** 질문별 판정 틀림 표시 (KPI 분류 오류 비율, 본문 없음). date: YYYY-MM-DD, 한국 날짜 */
+  markWrongResult: (elderId: string, date: string, questionNo: number) =>
+    authed<unknown>('PUT', apiPath(WRONG_RESULT, { elderId, date, questionNo: String(questionNo) })),
 };

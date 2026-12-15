@@ -25,11 +25,16 @@ class CheckResultService {
 
     private final AccountApi account;
     private final CheckRecords records;
+    private final CheckOpens opens;
+    private final WrongResultMarks wrongResults;
     private final Clock clock;
 
-    CheckResultService(AccountApi account, CheckRecords records, Clock clock) {
+    CheckResultService(AccountApi account, CheckRecords records, CheckOpens opens, WrongResultMarks wrongResults,
+                       Clock clock) {
         this.account = account;
         this.records = records;
+        this.opens = opens;
+        this.wrongResults = wrongResults;
         this.clock = clock;
     }
 
@@ -40,6 +45,10 @@ class CheckResultService {
         }
         return records.lastSessionOn(elderId, date)
                 .map(s -> {
+                    // 고령자가 대답을 마친 세션이면 보호자가 결과를 연 시각을 남긴다 (KPI 당일 결과 확인 비율)
+                    if (s.status() == SessionStatus.COMPLETED || s.status() == SessionStatus.PARTIAL) {
+                        opens.record(s.sessionId());
+                    }
                     boolean audioExpired = s.endedAt() != null
                             && clock.instant().isAfter(s.endedAt().plus(AUDIO_RETENTION));
                     return new CheckResultResponse(date, s.status(), s.result(), s.startedAt(),
@@ -47,7 +56,7 @@ class CheckResultService {
                                     ? (int) Duration.between(s.startedAt(), s.endedAt()).toSeconds() : null,
                             s.oneLine(), s.summary(),
                             s.answers().stream()
-                                    .map(a -> new AnswerView(a.category(), a.question(), a.transcript(), a.result(),
+                                    .map(a -> new AnswerView(a.no(), a.category(), a.question(), a.transcript(), a.result(),
                                             a.result() == QuestionResult.UNCONFIRMED ? a.unconfirmedReason() : null,
                                             audioUrl(a.recordingKey(), audioExpired),
                                             audioUrl(a.audioKey(), audioExpired)))
@@ -56,6 +65,14 @@ class CheckResultService {
                 // 그날 세션이 아직 없으면 안부 전
                 .orElseGet(() -> new CheckResultResponse(date, SessionStatus.WAITING, null, null, null,
                         null, null, List.of()));
+    }
+
+    /** 그날 마지막 세션의 질문 하나에 판정 틀림 표시를 남긴다. 그날 세션이나 그 질문이 없으면 404. */
+    void markWrongResult(UUID elderId, LocalDate date, int questionNo) {
+        CheckRecords.Session session = records.lastSessionOn(elderId, date)
+                .filter(s -> s.answers().stream().anyMatch(a -> a.no() == questionNo))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        wrongResults.mark(session.sessionId(), questionNo);
     }
 
     private String audioUrl(String key, boolean expired) {
