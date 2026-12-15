@@ -299,6 +299,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/guardian/elders/{elderId}/checks/{date}/answers/{questionNo}/wrong-result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                elderId: components["parameters"]["ElderId"];
+                /** @description 안부 날짜 (Asia/Seoul). 그날 마지막 세션을 가리킨다 (getCheckResult와 같다) */
+                date: string;
+                /** @description AnswerView.questionNo */
+                questionNo: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 질문별 판정이 틀렸다고 표시 (KPI 분류 오류 비율)
+         * @description 보호자가 안부 상세에서 질문 하나의 판정이 틀렸다고 표시한다. 판정은 바꾸지 않는다. 같은 질문을 다시 표시해도 한 번만 남는다. 본문 없음.
+         */
+        put: operations["markWrongResult"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -389,6 +415,8 @@ export interface components {
             answers: components["schemas"]["AnswerView"][];
         };
         AnswerView: {
+            /** @description 세션 안 질문 번호 (1부터). 판정 틀림 표시(markWrongResult)에 쓴다 */
+            questionNo: number;
             category: components["schemas"]["Category"];
             /** @description 실제 질문 문장 */
             question: string;
@@ -1120,6 +1148,38 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    markWrongResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                elderId: components["parameters"]["ElderId"];
+                /** @description 안부 날짜 (Asia/Seoul). 그날 마지막 세션을 가리킨다 (getCheckResult와 같다) */
+                date: string;
+                /** @description AnswerView.questionNo */
+                questionNo: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 표시를 저장했다 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            /** @description 그날 세션이나 해당 질문이 없다 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
 }
